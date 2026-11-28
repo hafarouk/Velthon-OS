@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shade_desc">VELTHON status bar, pull-down shade and volume panel. VELTHON draws its own top bar and shade over every app and shows its own volume slider. It does not read the content of your screen.</string>
+</resources>

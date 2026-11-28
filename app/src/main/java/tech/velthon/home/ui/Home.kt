@@ -81,7 +81,7 @@ fun HomeRoot(
                     onDragEnd = {
                         if (!overlayOpen) when {
                             start.x > size.width - edgePx && total.x < -60f -> setPanel(true)
-                            total.y > 140f && kotlin.math.abs(total.y) > kotlin.math.abs(total.x) -> notifOpen = true
+                            total.y > 140f && kotlin.math.abs(total.y) > kotlin.math.abs(total.x) -> { val s = tech.velthon.home.shade.ShadeService.instance; if (s != null) s.openShade() else notifOpen = true }
                             total.y < -160f && kotlin.math.abs(total.y) > kotlin.math.abs(total.x) -> setDrawer(true)
                         }
                     },

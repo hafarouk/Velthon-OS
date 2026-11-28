@@ -238,6 +238,10 @@ private fun Notes() {
 class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(); super.onCreate(savedInstanceState)
+    }
+    // Refresh every time we come back from a phone settings screen, so each step shows its new status.
+    override fun onResume() {
+        super.onResume()
         setContent { VSettings() }
     }
 }
@@ -251,6 +255,8 @@ private fun VSettings() {
     var lockOn by remember { mutableStateOf(tech.velthon.home.LockGuard.enabled(ctx)) }
     val lockShow = remember { tech.velthon.home.LockGuard.canShow(ctx) }
     val notifOk = remember { tech.velthon.home.Notifs.allowed(ctx) }
+    var bar by remember { mutableStateOf(tech.velthon.home.shade.Shade.barEnabled(ctx)) }
+    var vol by remember { mutableStateOf(tech.velthon.home.shade.Shade.volumeEnabled(ctx)) }
     val isSms = remember { Roles.isSms(ctx) }
 
     class Item(val icon: VIcon, val title: String, val sub: String, val act: () -> Unit)
@@ -259,6 +265,15 @@ private fun VSettings() {
             Item(VIcon.Display, "Lock screen", if (!lockShow) "Tap to allow VELTHON to show its lock screen" else if (lockOn) "VELTHON lock screen is on" else "Off — tap to turn on") {
                 if (!lockShow) tech.velthon.home.LockGuard.askShow(ctx) else { lockOn = !lockOn; tech.velthon.home.LockGuard.setEnabled(ctx, lockOn) }
             },
+            Item(VIcon.Copy, "Step 1 · Allow restricted settings", "App info → ⋮ (top right) → Allow restricted settings. Needed once for the two items below.") {
+                open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)))
+            },
+            Item(VIcon.Spaces, "VELTHON shade & top bar", if (tech.velthon.home.shade.Shade.running()) "On — pull down from the top anywhere" else "Tap → Downloaded apps → VELTHON shade → On") {
+                tech.velthon.home.shade.Shade.openAccessibility(ctx)
+            },
+            Item(VIcon.Display, "Top bar in all apps", if (bar) "On" else "Off") { bar = !bar; tech.velthon.home.shade.Shade.setBar(ctx, bar) },
+            Item(VIcon.Speaker, "VELTHON volume slider", if (vol) "On" else "Off") { vol = !vol; tech.velthon.home.shade.Shade.setVolume(ctx, vol) },
+            Item(VIcon.Display, "Brightness & rotation control", if (tech.velthon.home.shade.Shade.canWrite(ctx)) "Allowed" else "Tap to allow") { tech.velthon.home.shade.Shade.askWrite(ctx) },
             Item(VIcon.Messages, "Notifications", if (notifOk) "Shown in VELTHON" else "Tap to show them in VELTHON") { tech.velthon.home.Notifs.askAccess(ctx) },
             Item(VIcon.Copy, "Clone apps", if (tech.velthon.home.Clones.ready(ctx)) "Second space ready · long-press any app → Clone" else "Set up a second space for app copies") {
                 if (!tech.velthon.home.Clones.ready(ctx)) tech.velthon.home.Clones.setup(ctx)
