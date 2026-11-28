@@ -171,5 +171,26 @@
                 <data android:scheme="mmsto" />
             </intent-filter>
         </service>
+
+        <activity android:name=".tools.CalculatorActivity" android:exported="true" android:label="Calculator" android:icon="@mipmap/ic_calculator" android:taskAffinity="tech.velthon.calculator" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".tools.NotesActivity" android:exported="true" android:label="Notes" android:icon="@mipmap/ic_notes" android:taskAffinity="tech.velthon.notes" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".tools.SettingsActivity" android:exported="true" android:label="VELTHON Settings" android:icon="@mipmap/ic_settings" android:taskAffinity="tech.velthon.settings" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
