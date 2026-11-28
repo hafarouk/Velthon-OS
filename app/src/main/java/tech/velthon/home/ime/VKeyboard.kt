@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -287,9 +288,6 @@ private fun Key(
     }
 }
 
-private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.waitForUpOrCancellation() =
-    androidx.compose.foundation.gestures.waitForUpOrCancellation()
-
 /** Backspace: tap to delete; hold to keep deleting, faster the longer you hold. */
 @Composable
 private fun BackKey(modifier: Modifier, ime: VKeyboard) {
@@ -305,7 +303,7 @@ private fun BackKey(modifier: Modifier, ime: VKeyboard) {
                     awaitFirstDown(); down = true
                     ime.tap(view); ime.backspace()
                     val job = scope.launch { delay(400); var d = 90L; while (true) { ime.backspace(); delay(d); d = (d - 6).coerceAtLeast(30) } }
-                    androidx.compose.foundation.gestures.waitForUpOrCancellation(); job.cancel(); down = false
+                    waitForUpOrCancellation(); job.cancel(); down = false
                 }
             },
         contentAlignment = Alignment.Center,
