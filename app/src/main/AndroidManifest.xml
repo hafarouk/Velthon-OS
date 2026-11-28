@@ -275,5 +275,9 @@
         </service>
 
         <activity android:name=".SetupActivity" android:exported="false" android:label="Set up VELTHON" android:theme="@style/Theme.Velthon" />
+        <service android:name=".ime.VKeyboard" android:exported="true" android:label="VELTHON keyboard" android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/method" />
+        </service>
     </application>
 </manifest>

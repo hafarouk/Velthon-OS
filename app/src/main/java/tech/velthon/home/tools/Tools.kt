@@ -263,6 +263,9 @@ private fun VSettings() {
     class Item(val icon: VIcon, val title: String, val sub: String, val act: () -> Unit)
     val sections = listOf(
         "VELTHON" to listOf(
+            Item(VIcon.Keypad, "VELTHON keyboard", if (tech.velthon.home.ime.Keys.chosen(ctx)) "On · English and العربية" else "Tap to turn on") {
+                if (tech.velthon.home.ime.Keys.enabled(ctx)) tech.velthon.home.ime.Keys.pick(ctx) else tech.velthon.home.ime.Keys.openEnable(ctx)
+            },
             Item(VIcon.Spaces, "Set up VELTHON", "${tech.velthon.home.Setup.remaining(ctx)} steps left · checklist") { open(Intent(ctx, tech.velthon.home.SetupActivity::class.java)) },
             Item(VIcon.Display, "Lock screen", if (!lockShow) "Tap to allow VELTHON to show its lock screen" else if (lockOn) "VELTHON lock screen is on" else "Off — tap to turn on") {
                 if (!lockShow) tech.velthon.home.LockGuard.askShow(ctx) else { lockOn = !lockOn; tech.velthon.home.LockGuard.setEnabled(ctx, lockOn) }
