@@ -13,6 +13,7 @@ import android.provider.Telephony
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import tech.velthon.home.ui.VIcon as I
 
 /** [vicon]: the VELTHON icon for this app, if we have one. [mono]: [icon] is a one-colour shape to tint cream. */
 data class AppEntry(
@@ -32,7 +33,6 @@ object Apps {
 
     private fun velthonIcon(label: String, pkg: String): tech.velthon.home.ui.VIcon? {
         val l = label.lowercase()
-        val I = tech.velthon.home.ui.VIcon
         return when {
             pkg == "com.android.vending" -> I.Store
             "camera" in l -> I.Camera
