@@ -256,6 +256,7 @@ private fun VSettings() {
     val lockShow = remember { tech.velthon.home.LockGuard.canShow(ctx) }
     val notifOk = remember { tech.velthon.home.Notifs.allowed(ctx) }
     var bar by remember { mutableStateOf(tech.velthon.home.shade.Shade.barEnabled(ctx)) }
+    var gest by remember { mutableStateOf(tech.velthon.home.shade.Shade.gesturesEnabled(ctx)) }
     var vol by remember { mutableStateOf(tech.velthon.home.shade.Shade.volumeEnabled(ctx)) }
     val isSms = remember { Roles.isSms(ctx) }
 
@@ -272,6 +273,7 @@ private fun VSettings() {
                 tech.velthon.home.shade.Shade.openAccessibility(ctx)
             },
             Item(VIcon.Display, "Top bar in all apps", if (bar) "On" else "Off") { bar = !bar; tech.velthon.home.shade.Shade.setBar(ctx, bar) },
+            Item(VIcon.Back, "VELTHON gestures", if (gest) "On · edges = Back, swipe up = Home, long swipe up = Recents" else "Off") { gest = !gest; tech.velthon.home.shade.Shade.setGestures(ctx, gest) },
             Item(VIcon.Speaker, "VELTHON volume slider", if (vol) "On" else "Off") { vol = !vol; tech.velthon.home.shade.Shade.setVolume(ctx, vol) },
             Item(VIcon.Display, "Brightness & rotation control", if (tech.velthon.home.shade.Shade.canWrite(ctx)) "Allowed" else "Tap to allow") { tech.velthon.home.shade.Shade.askWrite(ctx) },
             Item(VIcon.Messages, "Notifications", if (notifOk) "Shown in VELTHON" else "Tap to show them in VELTHON") { tech.velthon.home.Notifs.askAccess(ctx) },

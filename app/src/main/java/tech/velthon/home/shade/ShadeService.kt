@@ -68,13 +68,50 @@ class ShadeService : AccessibilityService() {
         wm = getSystemService(WindowManager::class.java)
         owner.start()
         if (Shade.barEnabled(this)) addBar()
+        if (Shade.gesturesEnabled(this)) addGestures()
     }
+
+    // ---- VELTHON gestures: edge swipe = Back, bottom swipe up = Home, long swipe up = Recent apps
+    private val strips = mutableListOf<View>()
+
+    fun addGestures() {
+        if (strips.isNotEmpty()) return
+        val d = resources.displayMetrics.density
+        val edge = (14 * d).toInt()
+        val bottom = (18 * d).toInt()
+        val top = statusHeight() + (40 * d).toInt()
+        fun strip(w: Int, h: Int, g: Int, y: Int, onGesture: (dx: Float, dy: Float) -> Unit): View {
+            val v = View(this)
+            var sx = 0f; var sy = 0f
+            v.setOnTouchListener { _, e ->
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY }
+                    android.view.MotionEvent.ACTION_UP -> onGesture(e.rawX - sx, e.rawY - sy)
+                }
+                true
+            }
+            val p = params(w, h, false, g).apply { this.y = y }
+            runCatching { wm.addView(v, p); strips += v }
+            return v
+        }
+        val back: (Float, Float) -> Unit = { dx, dy -> if (kotlin.math.abs(dx) > 50 * d && kotlin.math.abs(dx) > kotlin.math.abs(dy)) performGlobalAction(GLOBAL_ACTION_BACK) }
+        strip(edge, WindowManager.LayoutParams.MATCH_PARENT, Gravity.START or Gravity.TOP, top, back)
+        strip(edge, WindowManager.LayoutParams.MATCH_PARENT, Gravity.END or Gravity.TOP, top, back)
+        strip(WindowManager.LayoutParams.MATCH_PARENT, bottom, Gravity.BOTTOM or Gravity.START, 0) { _, dy ->
+            when {
+                dy < -260 * d -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+                dy < -40 * d -> performGlobalAction(GLOBAL_ACTION_HOME)
+            }
+        }
+    }
+
+    fun removeGestures() { strips.forEach { runCatching { wm.removeView(it) } }; strips.clear() }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        closeShade(); removeBar(); removeVolume()
+        closeShade(); removeBar(); removeVolume(); removeGestures()
         owner.stop()
         if (instance === this) instance = null
         super.onDestroy()
@@ -181,6 +218,11 @@ object Shade {
     fun setBar(c: Context, on: Boolean) {
         p(c).edit().putBoolean("shadeBar", on).apply()
         ShadeService.instance?.let { if (on) it.addBar() else it.removeBar() }
+    }
+    fun gesturesEnabled(c: Context) = p(c).getBoolean("gestures", true)
+    fun setGestures(c: Context, on: Boolean) {
+        p(c).edit().putBoolean("gestures", on).apply()
+        ShadeService.instance?.let { if (on) it.addGestures() else it.removeGestures() }
     }
     fun volumeEnabled(c: Context) = p(c).getBoolean("shadeVolume", true)
     fun setVolume(c: Context, on: Boolean) = p(c).edit().putBoolean("shadeVolume", on).apply()
