@@ -14,6 +14,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,12 +81,12 @@ fun PermissionGate(perms: Array<String>, roleNeeded: Boolean, roleLabel: String,
     }
     LaunchedEffect(Unit) { if (!granted) permLauncher.launch(perms) }
 
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(V.Bg).systemBarsPadding()) {
         if (!roleOk) {
             Row(
-                Modifier.systemBarsPadding().padding(16.dp).fillMaxWidth()
-                    .background(Color(0x14F8C400), RoundedCornerShape(18.dp))
-                    .border(1.dp, Color(0x55F8C400), RoundedCornerShape(18.dp))
+                Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth()
+                    .background(V.Gold.copy(alpha = .08f), RoundedCornerShape(18.dp))
+                    .border(1.dp, V.Gold.copy(alpha = .33f), RoundedCornerShape(18.dp))
                     .clickable { roleLauncher.launch(roleIntent()) }
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -100,18 +102,21 @@ fun PermissionGate(perms: Array<String>, roleNeeded: Boolean, roleLabel: String,
 @Composable
 fun Initial(letter: String, size: Dp = 44.dp, fontSize: Int = 17) {
     Box(
-        Modifier.size(size).border(1.dp, Color(0x59F8C400), CircleShape),
+        Modifier.size(size).border(1.dp, V.Gold.copy(alpha = .35f), CircleShape),
         contentAlignment = Alignment.Center,
     ) { Text(letter, color = V.Cream, fontFamily = V.Sans, fontSize = fontSize.sp) }
 }
 
 @Composable
 fun Tabs(names: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
         names.forEachIndexed { i, n ->
             val on = i == selected
             Column(Modifier.clickable { onSelect(i) }.padding(vertical = 8.dp)) {
-                Text(n, color = if (on) V.Cream else V.Dim, fontFamily = V.Sans, fontSize = 14.sp)
+                Text(n, color = if (on) V.Cream else V.Dim, fontFamily = V.Sans, fontSize = 15.sp, maxLines = 1, softWrap = false)
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.height(2.dp).width(if (on) 24.dp else 0.dp).background(V.Gold))
             }

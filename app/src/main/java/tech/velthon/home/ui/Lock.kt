@@ -40,7 +40,7 @@ fun LockScreen(space: Space, onOpen: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.radialGradient(listOf(Color(0xFF2A2106), Color.Black), radius = 1400f, center = androidx.compose.ui.geometry.Offset(540f, 2600f)))
+            .background(Brush.radialGradient(listOf(V.Gold.copy(alpha = .16f), V.Bg), radius = 1400f, center = androidx.compose.ui.geometry.Offset(540f, 2600f)))
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragEnd = { if (drag < -220f) onOpen() else drag = 0f },
@@ -54,26 +54,32 @@ fun LockScreen(space: Space, onOpen: () -> Unit) {
             Text(now.dateLong.uppercase(), color = V.Gold, fontFamily = V.Sans, fontSize = 13.sp, letterSpacing = 3.sp)
             Text(now.time, color = V.Cream, fontFamily = V.Sans, fontSize = 108.sp, letterSpacing = (-4).sp, modifier = Modifier.padding(top = 4.dp))
             Row(
-                Modifier.padding(top = 16.dp).border(1.dp, Color(0x59F8C400), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
+                Modifier.padding(top = 16.dp).border(1.dp, V.Gold.copy(alpha = .35f), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 VelthonIcon(VIcon.Spaces, 14.dp)
                 Text("  ${space.title} Space", color = V.Cream, fontFamily = V.Sans, fontSize = 13.sp)
             }
         }
-        Row(
-            Modifier.align(Alignment.Center).padding(horizontal = 18.dp).padding(top = 140.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Column(
+            Modifier.align(Alignment.TopCenter).padding(top = 300.dp).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            InfoCard("BATTERY", "${battery.percent}%" + if (battery.charging) " · charging" else "", Modifier.weight(1f))
-            InfoCard("NEXT ALARM", alarm ?: "None set", Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                InfoCard("BATTERY", "${battery.percent}%" + if (battery.charging) " · charging" else "", Modifier.weight(1f))
+                InfoCard("NEXT ALARM", alarm ?: "None set", Modifier.weight(1f))
+            }
+            val notes = tech.velthon.home.Notifs.list
+            val fmt = remember { java.text.SimpleDateFormat("h:mm", java.util.Locale.getDefault()) }
+            notes.take(4).forEach { n -> NoteCard(n, fmt, compact = true) { onOpen() } }
+            if (notes.size > 4) Text("+${notes.size - 4} more", color = V.Dim, fontFamily = V.Sans, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
         }
         Column(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp).alpha(pulse),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(48.dp, 2.dp).background(V.Gold, RoundedCornerShape(2.dp)))
-            Text("Swipe up to open", color = V.Muted, fontFamily = V.Sans, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+            Text("Swipe up to unlock", color = V.Muted, fontFamily = V.Sans, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }

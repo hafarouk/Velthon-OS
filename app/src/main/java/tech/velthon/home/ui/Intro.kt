@@ -89,7 +89,7 @@ fun BootIntro(onFinished: () -> Unit) {
                 val cx = left + w / 2f
                 drawRect(
                     Brush.horizontalGradient(
-                        0f to Color.Transparent, .2f to V.Gold, .5f to Color(0xFFFFD84D), .8f to V.Gold, 1f to Color.Transparent,
+                        0f to Color.Transparent, .2f to V.BrandGold, .5f to Color(0xFFFFD84D), .8f to V.BrandGold, 1f to Color.Transparent,
                         startX = cx - half, endX = cx + half,
                     ),
                     topLeft = Offset(cx - half, ly), size = Size(half * 2, 2.5f), alpha = lineA,
@@ -103,7 +103,7 @@ fun BootIntro(onFinished: () -> Unit) {
                     if (t > 1.2f) for (i in 0..1) {
                         val b = bounds[i]
                         withTransform({ scale(1f, bp, Offset(b.center.x, b.bottom)) }) {
-                            drawPath(parts[i].path, V.Gold)
+                            drawPath(parts[i].path, V.BrandGold)
                         }
                     }
                     // V revealed top-down
@@ -111,20 +111,20 @@ fun BootIntro(onFinished: () -> Unit) {
                     if (vp > 0f) {
                         val b = bounds[2]
                         clipRect(left = b.left - 2f, top = b.top - 2f, right = b.right + 2f, bottom = b.top + b.height * vp) {
-                            drawPath(parts[2].path, V.Ink)
+                            drawPath(parts[2].path, V.BrandInk)
                         }
                     }
                     // gold stroke
                     val sa = seg(t, 2.65f, 3.0f)
-                    if (sa > 0f) drawPath(parts[3].path, V.Gold, alpha = sa)
+                    if (sa > 0f) drawPath(parts[3].path, V.BrandGold, alpha = sa)
                     // tip drops in
                     val tp = seg(t, 2.8f, 3.3f, overshoot)
                     if (t > 2.8f) translate(0f, -26f * (1f - tp)) {
-                        drawPath(parts[4].path, V.Gold, alpha = seg(t, 2.8f, 3.1f))
+                        drawPath(parts[4].path, V.BrandGold, alpha = seg(t, 2.8f, 3.1f))
                     }
                     // wordmark
                     val wa = seg(t, 3.3f, 3.85f)
-                    if (wa > 0f) for (i in 5 until parts.size) drawPath(parts[i].path, V.Ink, alpha = wa)
+                    if (wa > 0f) for (i in 5 until parts.size) drawPath(parts[i].path, V.BrandInk, alpha = wa)
                 }
             }
 

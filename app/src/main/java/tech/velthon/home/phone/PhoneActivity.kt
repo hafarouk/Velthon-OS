@@ -120,7 +120,7 @@ fun loadPeople(ctx: Context): List<Person> {
 @Composable
 private fun PhoneApp(startTab: Int, prefill: String) {
     var tab by remember { mutableIntStateOf(startTab) }
-    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(V.Bg).systemBarsPadding()) {
         Spacer(Modifier.height(12.dp))
         Tabs(listOf("Keypad", "Recents", "Contacts", "Recordings"), tab) { tab = it }
         Box(Modifier.weight(1f)) {
@@ -145,38 +145,44 @@ private fun Keypad(prefill: String) {
         if (d.length < 3) null else people.firstOrNull { it.number.filter(Char::isDigit).endsWith(d) || it.number.filter(Char::isDigit).contains(d) }
     }
     val keys = listOf("1" to " ", "2" to "ABC", "3" to "DEF", "4" to "GHI", "5" to "JKL", "6" to "MNO", "7" to "PQRS", "8" to "TUV", "9" to "WXYZ", "*" to " ", "0" to "+", "#" to " ")
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(36.dp))
-        Text(number.ifEmpty { " " }, color = V.Cream, fontFamily = V.Sans, fontSize = 38.sp, letterSpacing = 2.sp, maxLines = 1)
-        Text(match?.name ?: " ", color = V.Muted, fontFamily = V.Sans, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        Spacer(Modifier.height(28.dp))
-        keys.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(30.dp), modifier = Modifier.padding(bottom = 16.dp)) {
-                row.forEach { (k, l) ->
-                    Column(
-                        Modifier.size(76.dp).clip(CircleShape).background(Color(0xFF121211)).border(1.dp, V.CardEdge, CircleShape)
-                            .clickable { number += k },
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(k, color = V.Cream, fontFamily = V.Sans, fontSize = 28.sp)
-                        Text(l, color = V.Dim, fontFamily = V.Sans, fontSize = 10.sp, letterSpacing = 2.sp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Fit the whole keypad on any screen: number, 4 rows of keys and the call row.
+        val keyGap = 12.dp
+        val callRow = 112.dp
+        val top = 92.dp
+        val key = ((maxHeight - top - callRow - keyGap * 4) / 4).coerceIn(52.dp, 76.dp)
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(18.dp))
+            Text(number.ifEmpty { " " }, color = V.Cream, fontFamily = V.Sans, fontSize = 36.sp, letterSpacing = 2.sp, maxLines = 1)
+            Text(match?.name ?: " ", color = V.Muted, fontFamily = V.Sans, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.weight(1f))
+            keys.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(key * 0.42f), modifier = Modifier.padding(bottom = keyGap)) {
+                    row.forEach { (k, l) ->
+                        Column(
+                            Modifier.size(key).clip(CircleShape).background(V.Surface).border(1.dp, V.CardEdge, CircleShape)
+                                .clickable { number += k },
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(k, color = V.Cream, fontFamily = V.Sans, fontSize = (key.value * 0.36f).sp)
+                            if (l.isNotBlank()) Text(l, color = V.Dim, fontFamily = V.Sans, fontSize = 10.sp, letterSpacing = 2.sp)
+                        }
                     }
                 }
             }
-        }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.padding(bottom = 30.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(34.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp).clickable { auto = !auto; Dial.setAutoRecord(ctx, auto) }) {
-                Box(
-                    Modifier.size(46.dp).clip(CircleShape).background(if (auto) V.Gold else Color.Transparent).border(1.dp, Color(0x59F8C400), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { VelthonIcon(VIcon.Record, 20.dp, line = if (auto) V.Ink else V.Cream, accent = if (auto) V.Ink else V.Gold) }
-                Text(if (auto) "Auto-record on" else "Auto-record", color = if (auto) V.Gold else V.Muted, fontFamily = V.Sans, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-            }
-            RoundAction("Call", V.Gold, dark = true) { Dial.call(ctx, number) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(70.dp).clickable { number = number.dropLast(1) }) {
-                Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { VelthonIcon(VIcon.Delete, 22.dp) }
-                Text("Delete", color = V.Muted, fontFamily = V.Sans, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.height(callRow).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(30.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp).clickable { auto = !auto; Dial.setAutoRecord(ctx, auto) }) {
+                    Box(
+                        Modifier.size(46.dp).clip(CircleShape).background(if (auto) V.Gold else V.Bg).border(1.dp, V.GoldEdge, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { VelthonIcon(VIcon.Record, 20.dp, line = if (auto) V.Ink else V.Cream, accent = if (auto) V.Ink else V.Gold) }
+                    Text(if (auto) "Auto-record on" else "Auto-record", color = if (auto) V.Gold else V.Muted, fontFamily = V.Sans, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+                }
+                RoundAction("Call", V.Gold, dark = true, size = 70.dp) { Dial.call(ctx, number) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp).clickable { number = number.dropLast(1) }) {
+                    Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) { VelthonIcon(VIcon.Delete, 22.dp) }
+                    Text("Delete", color = V.Muted, fontFamily = V.Sans, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                }
             }
         }
     }
@@ -254,7 +260,7 @@ private fun ContactsList() {
 private fun MsgButton(number: String) {
     val ctx = LocalContext.current
     Box(
-        Modifier.size(40.dp).clip(CircleShape).border(1.dp, Color(0x40F8C400), CircleShape).clickable {
+        Modifier.size(40.dp).clip(CircleShape).border(1.dp, V.Gold.copy(alpha = .25f), CircleShape).clickable {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))) }
         },
         contentAlignment = Alignment.Center,

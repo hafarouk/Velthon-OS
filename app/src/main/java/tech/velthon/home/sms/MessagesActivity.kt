@@ -128,7 +128,7 @@ private fun Inbox(v: Long, onOpen: (String) -> Unit, onNew: () -> Unit) {
         threads.firstOrNull { System.currentTimeMillis() - it.last.date < 15 * 60_000 && Sms.codeIn(it.last.body) != null }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(V.Bg)) {
         LazyColumn(Modifier.fillMaxSize().systemBarsPadding(), contentPadding = PaddingValues(bottom = 110.dp)) {
             item { Text("Messages", color = V.Cream, fontFamily = V.Sans, fontSize = 30.sp, modifier = Modifier.padding(start = 22.dp, top = 22.dp)) }
             item {
@@ -140,7 +140,7 @@ private fun Inbox(v: Long, onOpen: (String) -> Unit, onNew: () -> Unit) {
                 val code = Sms.codeIn(latestCode.last.body) ?: ""
                 Row(
                     Modifier.padding(horizontal = 18.dp).padding(top = 16.dp).fillMaxWidth()
-                        .background(V.Card, RoundedCornerShape(20.dp)).border(1.dp, Color(0x40F8C400), RoundedCornerShape(20.dp)).padding(16.dp),
+                        .background(V.Card, RoundedCornerShape(20.dp)).border(1.dp, V.Gold.copy(alpha = .25f), RoundedCornerShape(20.dp)).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -150,7 +150,7 @@ private fun Inbox(v: Long, onOpen: (String) -> Unit, onNew: () -> Unit) {
                     }
                     Text(
                         "Copy", color = V.Gold, fontFamily = V.Sans, fontSize = 13.sp,
-                        modifier = Modifier.border(1.dp, Color(0x80F8C400), RoundedCornerShape(14.dp)).clickable {
+                        modifier = Modifier.border(1.dp, V.Gold.copy(alpha = .5f), RoundedCornerShape(14.dp)).clickable {
                             ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("code", code.replace(" ", "")))
                         }.padding(horizontal = 14.dp, vertical = 10.dp),
                     )
@@ -194,7 +194,7 @@ private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
         text, color = if (on) V.Ink else V.Cream, fontFamily = V.Sans, fontSize = 13.sp,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) V.Cream else Color.Transparent)
-            .border(1.dp, if (on) V.Cream else Color(0x24F4EFE2), RoundedCornerShape(50))
+            .border(1.dp, if (on) V.Cream else V.Cream.copy(alpha = .14f), RoundedCornerShape(50))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
     )
 }
@@ -212,7 +212,7 @@ private fun Conversation(address: String, v: Long, draft: String, onDraft: (Stri
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) list.scrollToItem(msgs.size - 1) }
 
-    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
+    Column(Modifier.fillMaxSize().background(V.Bg).systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) { VelthonIcon(VIcon.Back, 22.dp) }
             if (isNew) {
@@ -227,7 +227,7 @@ private fun Conversation(address: String, v: Long, draft: String, onDraft: (Stri
                     if (name != null) Text(address, color = V.Muted, fontFamily = V.Sans, fontSize = 12.sp)
                 }
                 Box(
-                    Modifier.size(42.dp).clip(CircleShape).border(1.dp, Color(0x59F8C400), CircleShape).clickable { Dial.call(ctx, address) },
+                    Modifier.size(42.dp).clip(CircleShape).border(1.dp, V.Gold.copy(alpha = .35f), CircleShape).clickable { Dial.call(ctx, address) },
                     contentAlignment = Alignment.Center,
                 ) { VelthonIcon(VIcon.Phone, 20.dp) }
             }
@@ -240,7 +240,7 @@ private fun Conversation(address: String, v: Long, draft: String, onDraft: (Stri
                         Text(
                             m.body, color = if (m.mine) V.Ink else V.Cream, fontFamily = V.Sans, fontSize = 15.sp, lineHeight = 20.sp,
                             modifier = Modifier.widthIn(max = 280.dp)
-                                .background(if (m.mine) V.Cream else Color(0xFF1B1A17), if (m.mine) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
+                                .background(if (m.mine) V.Cream else V.Bubble, if (m.mine) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
                                 .padding(horizontal = 14.dp, vertical = 11.dp),
                         )
                         Text(whenText(m.date), color = V.Dim, fontFamily = V.Sans, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, start = 6.dp, end = 6.dp))
@@ -253,7 +253,7 @@ private fun Conversation(address: String, v: Long, draft: String, onDraft: (Stri
         }
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.weight(1f).background(Color(0xFF141413), RoundedCornerShape(24.dp)).border(1.dp, V.CardEdge, RoundedCornerShape(24.dp))
+                Modifier.weight(1f).background(V.Surface, RoundedCornerShape(24.dp)).border(1.dp, V.CardEdge, RoundedCornerShape(24.dp))
                     .padding(horizontal = 16.dp, vertical = 13.dp),
             ) {
                 if (draft.isEmpty()) Text("Text message", color = V.Dim, fontFamily = V.Sans, fontSize = 15.sp)

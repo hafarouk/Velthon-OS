@@ -119,7 +119,7 @@ private fun Calculator() {
             else -> expr + k
         }
     }
-    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(V.Bg).systemBarsPadding().padding(16.dp)) {
         Spacer(Modifier.weight(1f))
         Text(expr.ifEmpty { "0" }, color = if (preview.isNotEmpty() && preview != expr) V.Dim else V.Cream, fontFamily = V.Sans, fontSize = 26.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
         Text(if (preview.isNotEmpty()) preview else " ", color = V.Cream, fontFamily = V.Sans, fontSize = 60.sp, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp))
@@ -131,8 +131,8 @@ private fun Calculator() {
                     val eq = k == "="
                     Box(
                         Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(24.dp))
-                            .background(when { eq -> V.Gold; fn -> Color(0xFF2A2925); else -> Color(0xFF141413) })
-                            .border(1.dp, if (op) Color(0x59F8C400) else Color.Transparent, RoundedCornerShape(24.dp))
+                            .background(when { eq -> V.Gold; fn -> V.Surface2; else -> V.Surface })
+                            .border(1.dp, if (op) V.Gold.copy(alpha = .35f) else Color.Transparent, RoundedCornerShape(24.dp))
                             .clickable { press(k) },
                         contentAlignment = Alignment.Center,
                     ) { Text(k, color = when { eq -> V.Ink; op -> V.Gold; else -> V.Cream }, fontFamily = V.Sans, fontSize = 26.sp) }
@@ -188,7 +188,7 @@ private fun Notes() {
             editing = null; version++
         }
         BackHandler { close() }
-        Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding().padding(18.dp)) {
+        Column(Modifier.fillMaxSize().background(V.Bg).systemBarsPadding().imePadding().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).clickable { close() }, contentAlignment = Alignment.Center) { VelthonIcon(VIcon.Back) }
                 Spacer(Modifier.weight(1f))
@@ -207,7 +207,7 @@ private fun Notes() {
         return
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(V.Bg)) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Text("Notes", color = V.Cream, fontFamily = V.Sans, fontSize = 30.sp, modifier = Modifier.padding(start = 22.dp, top = 22.dp, bottom = 14.dp))
             if (notes.isEmpty()) Text("No notes yet. Tap + to write one.", color = V.Dim, fontFamily = V.Sans, fontSize = 14.sp, modifier = Modifier.padding(22.dp))
@@ -215,7 +215,7 @@ private fun Notes() {
                 items(notes, key = { it.id }) { n ->
                     Column(
                         Modifier.background(V.Card, RoundedCornerShape(20.dp))
-                            .border(1.dp, if (n.pinned) Color(0x59F8C400) else V.CardEdge, RoundedCornerShape(20.dp))
+                            .border(1.dp, if (n.pinned) V.Gold.copy(alpha = .35f) else V.CardEdge, RoundedCornerShape(20.dp))
                             .clickable { editing = n }.padding(14.dp),
                     ) {
                         if (n.title.isNotBlank()) Text(n.title, color = V.Cream, fontFamily = V.Sans, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -248,11 +248,25 @@ private fun VSettings() {
     var auto by remember { mutableStateOf(Dial.autoRecord(ctx)) }
     fun open(i: Intent) = runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     val isPhone = remember { Roles.isDialer(ctx) }
+    var lockOn by remember { mutableStateOf(tech.velthon.home.LockGuard.enabled(ctx)) }
+    val lockShow = remember { tech.velthon.home.LockGuard.canShow(ctx) }
+    val notifOk = remember { tech.velthon.home.Notifs.allowed(ctx) }
     val isSms = remember { Roles.isSms(ctx) }
 
     class Item(val icon: VIcon, val title: String, val sub: String, val act: () -> Unit)
     val sections = listOf(
         "VELTHON" to listOf(
+            Item(VIcon.Display, "Lock screen", if (!lockShow) "Tap to allow VELTHON to show its lock screen" else if (lockOn) "VELTHON lock screen is on" else "Off — tap to turn on") {
+                if (!lockShow) tech.velthon.home.LockGuard.askShow(ctx) else { lockOn = !lockOn; tech.velthon.home.LockGuard.setEnabled(ctx, lockOn) }
+            },
+            Item(VIcon.Messages, "Notifications", if (notifOk) "Shown in VELTHON" else "Tap to show them in VELTHON") { tech.velthon.home.Notifs.askAccess(ctx) },
+            Item(VIcon.Copy, "Clone apps", if (tech.velthon.home.Clones.ready(ctx)) "Second space ready · long-press any app → Clone" else "Set up a second space for app copies") {
+                if (!tech.velthon.home.Clones.ready(ctx)) tech.velthon.home.Clones.setup(ctx)
+                else open(Intent(ctx, tech.velthon.home.MainActivity::class.java))
+            },
+            Item(VIcon.Battery, "Keep VELTHON running", "Xiaomi: Autostart on, Battery → No restrictions, Show on lock screen") {
+                open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)))
+            },
             Item(VIcon.Spaces, "Default apps", "Home, Phone ${if (isPhone) "✓" else "—"}, Messages ${if (isSms) "✓" else "—"}") { open(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
             Item(VIcon.Record, "Call recording", if (auto) "Auto-record is on" else "Record when you tap Record") { auto = !auto; Dial.setAutoRecord(ctx, auto) },
             Item(VIcon.Play, "Boot intro", "Plays after every restart") {
@@ -270,16 +284,34 @@ private fun VSettings() {
             Item(VIcon.Settings, "All phone settings", "Everything else") { open(Intent(Settings.ACTION_SETTINGS)) },
         ),
     )
-    LazyColumn(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding(), contentPadding = PaddingValues(bottom = 30.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(V.Bg).systemBarsPadding(), contentPadding = PaddingValues(bottom = 30.dp)) {
         item { Text("Settings", color = V.Cream, fontFamily = V.Sans, fontSize = 30.sp, modifier = Modifier.padding(start = 22.dp, top = 22.dp)) }
+        item { Text("THEME", color = V.Dim, fontFamily = V.Sans, fontSize = 11.sp, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 22.dp, top = 22.dp, bottom = 8.dp)) }
+        item {
+            Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tech.velthon.home.ui.Themes.all.forEach { t ->
+                    val on = V.theme.id == t.id
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(t.bg)
+                            .border(if (on) 2.dp else 1.dp, if (on) t.accent else V.CardEdge, RoundedCornerShape(18.dp))
+                            .clickable { tech.velthon.home.ui.Themes.set(ctx, t) }.padding(10.dp),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(10.dp)).background(t.surface), contentAlignment = Alignment.CenterStart) {
+                            Box(Modifier.padding(start = 8.dp).size(14.dp).clip(CircleShape).background(t.accent))
+                        }
+                        Text(t.name, color = t.text, fontFamily = V.Sans, fontSize = 11.sp, maxLines = 2, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+        }
         sections.forEach { (label, items) ->
             item { Text(label, color = V.Dim, fontFamily = V.Sans, fontSize = 11.sp, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 22.dp, top = 22.dp, bottom = 8.dp)) }
             item {
                 Column(Modifier.padding(horizontal = 18.dp).fillMaxWidth().background(V.Card, RoundedCornerShape(20.dp)).border(1.dp, V.CardEdge, RoundedCornerShape(20.dp))) {
                     items.forEachIndexed { i, it ->
-                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x0FF4EFE2)))
+                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(V.Cream.copy(alpha = .06f)))
                         Row(Modifier.fillMaxWidth().clickable { it.act() }.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(V.Tile).border(1.dp, Color(0x33F8C400), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { VelthonIcon(it.icon, 20.dp) }
+                            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(V.Tile).border(1.dp, V.Gold.copy(alpha = .2f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { VelthonIcon(it.icon, 20.dp) }
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Text(it.title, color = V.Cream, fontFamily = V.Sans, fontSize = 15.sp)
                                 Text(it.sub, color = V.Dim, fontFamily = V.Sans, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))

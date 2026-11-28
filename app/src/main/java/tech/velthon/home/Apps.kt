@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
 import android.provider.Telephony
@@ -13,28 +14,102 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 
-data class AppEntry(val label: String, val component: ComponentName, val icon: ImageBitmap)
+/** [vicon]: the VELTHON icon for this app, if we have one. [mono]: [icon] is a one-colour shape to tint cream. */
+data class AppEntry(
+    val label: String,
+    val component: ComponentName,
+    val icon: ImageBitmap,
+    val vicon: tech.velthon.home.ui.VIcon? = null,
+    val mono: Boolean = false,
+    val clone: Boolean = false,
+    val user: android.os.UserHandle? = null,
+)
 
 object Apps {
     /** All launchable apps, alphabetical, without VELTHON Home itself. */
+    /** Labels VELTHON replaces with its own app: the phone's versions are hidden from Home. */
+    private val replaced = setOf("phone", "contacts", "messages", "messaging", "calculator", "notes", "settings")
+
+    private fun velthonIcon(label: String, pkg: String): tech.velthon.home.ui.VIcon? {
+        val l = label.lowercase()
+        val I = tech.velthon.home.ui.VIcon
+        return when {
+            pkg == "com.android.vending" -> I.Store
+            "camera" in l -> I.Camera
+            "gallery" in l || "photos" in l -> I.Gallery
+            "clock" in l || "alarm" in l -> I.Clock
+            "calendar" in l -> I.Calendar
+            "weather" in l -> I.Weather
+            "music" in l || "spotify" in l -> I.Music
+            "file" in l -> I.Files
+            "note" in l || "keep" in l -> I.Notes
+            "mail" in l -> I.Mail
+            "chrome" in l || "browser" in l -> I.Browser
+            "maps" in l -> I.Location
+            "recorder" in l -> I.Record
+            "youtube" in l || "video" in l -> I.Play
+            "contact" in l -> I.Contacts
+            "message" in l -> I.Messages
+            "phone" in l || "dialer" in l -> I.Phone
+            "calculator" in l -> I.Calc
+            "setting" in l -> I.Settings
+            "security" in l || "cleaner" in l -> I.Battery
+            "search" in l || "google" == l -> I.Search
+            else -> null
+        }
+    }
+
+    /** All launchable apps, alphabetical, in VELTHON style. */
     fun load(ctx: Context): List<AppEntry> {
         val pm = ctx.packageManager
         val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(main, 0)
             .filter { it.activityInfo.name != MainActivity::class.java.name }
-            .map {
-                val icon = runCatching { it.loadIcon(pm).toBitmap(144, 144, Bitmap.Config.ARGB_8888) }
-                    .getOrElse { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
-                AppEntry(
-                    it.loadLabel(pm).toString(),
-                    ComponentName(it.activityInfo.packageName, it.activityInfo.name),
-                    icon.asImageBitmap(),
-                )
+            .mapNotNull {
+                val pkg = it.activityInfo.packageName
+                val label = it.loadLabel(pm).toString()
+                val ours = pkg == ctx.packageName
+                if (!ours && label.lowercase() in replaced) return@mapNotNull null
+                val d = runCatching { it.loadIcon(pm) }.getOrNull()
+                var mono = false
+                val bmp = runCatching {
+                    val m = if (Build.VERSION.SDK_INT >= 33 && d is android.graphics.drawable.AdaptiveIconDrawable) d.monochrome else null
+                    if (m != null) { mono = true; m.toBitmap(160, 160, Bitmap.Config.ARGB_8888) }
+                    else d!!.toBitmap(144, 144, Bitmap.Config.ARGB_8888)
+                }.getOrElse { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+                AppEntry(label, ComponentName(pkg, it.activityInfo.name), bmp.asImageBitmap(), velthonIcon(label, pkg), mono)
             }
+            .plus(loadClones(ctx))
             .sortedBy { it.label.lowercase() }
     }
 
-    fun launch(ctx: Context, app: AppEntry) = start(
+    /** Apps copied into VELTHON's second space (see [Clones]). */
+    private fun loadClones(ctx: Context): List<AppEntry> {
+        val la = ctx.getSystemService(android.content.pm.LauncherApps::class.java) ?: return emptyList()
+        return Clones.profiles(ctx).flatMap { user ->
+            runCatching { la.getActivityList(null, user) }.getOrDefault(emptyList())
+                .filter { it.componentName.packageName != ctx.packageName }
+                .map { info ->
+                    val label = info.label.toString()
+                    val d = runCatching { info.getIcon(0) }.getOrNull()
+                    var mono = false
+                    val bmp = runCatching {
+                        val m = if (Build.VERSION.SDK_INT >= 33 && d is android.graphics.drawable.AdaptiveIconDrawable) d.monochrome else null
+                        if (m != null) { mono = true; m.toBitmap(160, 160, Bitmap.Config.ARGB_8888) } else d!!.toBitmap(144, 144, Bitmap.Config.ARGB_8888)
+                    }.getOrElse { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
+                    AppEntry(label, info.componentName, bmp.asImageBitmap(), velthonIcon(label, info.componentName.packageName), mono, clone = true, user = user)
+                }
+        }
+    }
+
+    fun launch(ctx: Context, app: AppEntry): Boolean {
+        if (app.user != null) return runCatching {
+            ctx.getSystemService(android.content.pm.LauncherApps::class.java).startMainActivity(app.component, app.user, null, null); true
+        }.getOrDefault(false)
+        return startMain(ctx, app)
+    }
+
+    private fun startMain(ctx: Context, app: AppEntry) = start(
         ctx,
         Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),

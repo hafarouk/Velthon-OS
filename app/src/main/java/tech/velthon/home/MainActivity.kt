@@ -1,5 +1,6 @@
 package tech.velthon.home
 
+import tech.velthon.home.ui.V
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (Phone.isFreshBoot(this)) stage.value = Stage.Intro
+        LockGuard.start(this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -57,10 +59,12 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(stage.value) {
                 val c = WindowCompat.getInsetsController(window, window.decorView)
                 c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                if (stage.value == Stage.Home) c.show(WindowInsetsCompat.Type.systemBars())
-                else c.hide(WindowInsetsCompat.Type.systemBars())
+                c.isAppearanceLightNavigationBars = tech.velthon.home.ui.V.theme.light
+                c.hide(WindowInsetsCompat.Type.statusBars())          // VELTHON draws its own status bar
+                if (stage.value == Stage.Home) c.show(WindowInsetsCompat.Type.navigationBars())
+                else c.hide(WindowInsetsCompat.Type.navigationBars())
             }
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Box(Modifier.fillMaxSize().background(V.Bg)) {
                 AnimatedContent(
                     stage.value,
                     transitionSpec = { fadeIn(tween(450)) togetherWith fadeOut(tween(450)) },

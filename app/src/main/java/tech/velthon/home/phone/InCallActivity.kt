@@ -50,7 +50,7 @@ class InCallActivity : ComponentActivity() {
             val call = remember(v) { Calls.current }
             LaunchedEffect(call) { if (call == null) { delay(900); finish() } }
             if (call != null) CallScreen(call, v)
-            else Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            else Box(Modifier.fillMaxSize().background(V.Bg), contentAlignment = Alignment.Center) {
                 Text("Call ended", color = V.Muted, fontFamily = V.Sans, fontSize = 16.sp)
             }
         }
@@ -86,13 +86,13 @@ private fun CallScreen(call: Call, v: Long) {
 
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.radialGradient(listOf(Color(0xFF221B05), Color.Black), radius = 1500f, center = androidx.compose.ui.geometry.Offset(540f, 0f)))
+            .background(Brush.radialGradient(listOf(V.Gold.copy(alpha = .14f), V.Bg), radius = 1500f, center = androidx.compose.ui.geometry.Offset(540f, 0f)))
             .systemBarsPadding(),
     ) {
         Column(Modifier.fillMaxWidth().padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (rec != null) {
                 Row(
-                    Modifier.background(Color(0x1FF8C400), RoundedCornerShape(50)).border(1.dp, Color(0x73F8C400), RoundedCornerShape(50))
+                    Modifier.background(V.Gold.copy(alpha = .12f), RoundedCornerShape(50)).border(1.dp, V.Gold.copy(alpha = .45f), RoundedCornerShape(50))
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -149,7 +149,7 @@ private fun CallScreen(call: Call, v: Long) {
 private fun Control(icon: VIcon, label: String, on: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(if (on) V.Gold else Color(0xFF141413))
+            Modifier.size(64.dp).clip(CircleShape).background(if (on) V.Gold else V.Surface)
                 .border(1.dp, if (on) V.Gold else V.CardEdge, CircleShape),
             contentAlignment = Alignment.Center,
         ) { VelthonIcon(icon, 24.dp, line = if (on) V.Ink else V.Cream, accent = if (on) V.Ink else V.Gold) }
@@ -175,7 +175,7 @@ private fun DtmfPad(call: Call) {
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 row.forEach { k ->
                     Box(
-                        Modifier.size(66.dp).clip(CircleShape).background(Color(0xFF121211))
+                        Modifier.size(66.dp).clip(CircleShape).background(V.Surface)
                             .clickable { call.playDtmfTone(k[0]); call.stopDtmfTone() },
                         contentAlignment = Alignment.Center,
                     ) { Text(k, color = V.Cream, fontFamily = V.Sans, fontSize = 26.sp) }
