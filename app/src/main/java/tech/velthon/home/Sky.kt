@@ -84,19 +84,3 @@ object Weather {
         ctx.assets.open("sky/$name.jpg").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
     }.getOrNull()?.also { skies[name] = it }
 }
-
-data class Verse(val text: String, val ref: String)
-
-/** One Bible verse per day (the same list as V Launcher). */
-object Verses {
-    private var list: JSONArray? = null
-    fun enabled(ctx: Context) = ctx.getSharedPreferences("velthon", Context.MODE_PRIVATE).getBoolean("verse", true)
-    fun setEnabled(ctx: Context, on: Boolean) = ctx.getSharedPreferences("velthon", Context.MODE_PRIVATE).edit().putBoolean("verse", on).apply()
-
-    fun today(ctx: Context): Verse? = runCatching {
-        val a = list ?: JSONArray(ctx.assets.open("bible_verses.json").bufferedReader().use { it.readText() }).also { list = it }
-        val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR) + Calendar.getInstance().get(Calendar.YEAR) * 7
-        val o = a.getJSONObject(day % a.length())
-        Verse(o.optString("en"), o.optString("ref_en", o.optString("ref")))
-    }.getOrNull()
-}

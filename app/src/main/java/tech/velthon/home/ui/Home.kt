@@ -121,7 +121,6 @@ private fun HomeContent(apps: List<AppEntry>, now: Now, space: Space, onSearch: 
     val ctx = LocalContext.current
     val w by tech.velthon.home.Weather.now
     LaunchedEffect(now.minute / 30) { tech.velthon.home.Weather.refresh(ctx) }
-    val verse = remember(now.dateShort) { if (tech.velthon.home.Verses.enabled(ctx)) tech.velthon.home.Verses.today(ctx) else null }
     val alarm = remember(now.minute) { Phone.nextAlarm(ctx) }
     val isHome = remember(now.minute) { tech.velthon.home.Setup.isHome(ctx) }
     val left = remember(now.minute) { tech.velthon.home.Setup.remaining(ctx) }
@@ -173,14 +172,6 @@ private fun HomeContent(apps: List<AppEntry>, now: Now, space: Space, onSearch: 
             ) {
                 Text(if (!isHome) "Make VELTHON your home screen" else "Finish setting up VELTHON · $left left", color = V.Ink, fontFamily = V.Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Text("›", color = V.Ink, fontSize = 20.sp)
-            }
-        }
-        // verse of the day
-        if (verse != null) {
-            Column(Modifier.padding(horizontal = 18.dp).padding(top = 10.dp).fillMaxWidth().then(glass).padding(16.dp)) {
-                Text("VERSE OF THE DAY", color = V.Gold, fontFamily = V.Sans, fontSize = 11.sp, letterSpacing = 1.4.sp)
-                Text("“${verse.text}”", color = Color.White, fontFamily = V.Sans, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                Text(verse.ref, color = Color.White.copy(alpha = .7f), fontFamily = V.Sans, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

@@ -256,7 +256,6 @@ private fun VSettings() {
     val lockShow = remember { tech.velthon.home.LockGuard.canShow(ctx) }
     val notifOk = remember { tech.velthon.home.Notifs.allowed(ctx) }
     var bar by remember { mutableStateOf(tech.velthon.home.shade.Shade.barEnabled(ctx)) }
-    var verse by remember { mutableStateOf(tech.velthon.home.Verses.enabled(ctx)) }
     var gest by remember { mutableStateOf(tech.velthon.home.shade.Shade.gesturesEnabled(ctx)) }
     var vol by remember { mutableStateOf(tech.velthon.home.shade.Shade.volumeEnabled(ctx)) }
     val isSms = remember { Roles.isSms(ctx) }
@@ -265,7 +264,6 @@ private fun VSettings() {
     val sections = listOf(
         "VELTHON" to listOf(
             Item(VIcon.Spaces, "Set up VELTHON", "${tech.velthon.home.Setup.remaining(ctx)} steps left · checklist") { open(Intent(ctx, tech.velthon.home.SetupActivity::class.java)) },
-            Item(VIcon.Notes, "Verse of the day", if (verse) "Shown on Home" else "Off") { verse = !verse; tech.velthon.home.Verses.setEnabled(ctx, verse) },
             Item(VIcon.Display, "Lock screen", if (!lockShow) "Tap to allow VELTHON to show its lock screen" else if (lockOn) "VELTHON lock screen is on" else "Off — tap to turn on") {
                 if (!lockShow) tech.velthon.home.LockGuard.askShow(ctx) else { lockOn = !lockOn; tech.velthon.home.LockGuard.setEnabled(ctx, lockOn) }
             },
