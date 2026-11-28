@@ -74,7 +74,7 @@ class ShadeService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        removeShade(); removeBar(); removeVolume()
+        closeShade(); removeBar(); removeVolume()
         owner.stop()
         if (instance === this) instance = null
         super.onDestroy()

@@ -53,6 +53,7 @@ enum class VIcon(val line: String, val accent: String) {
     Contacts("M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21a8 8 0 0 1 16 0", "M9 21h6"),
     Recents("M12 3a9 9 0 1 1-9 9", "M12 7v5l3 2M3 4v5h5"),
     Calc("M6 3h12v18H6z", "M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"),
+    Vault("M4 5h16v15H4zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6", "M12 8V7M12 17v-1"),
     Copy("M8 8h12v12H8z", "M4 16V4h12"),
     Edit("M4 20l4-1 11-11-3-3L5 16z", "M14 7l3 3"),
 }
