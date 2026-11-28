@@ -41,6 +41,19 @@ enum class VIcon(val line: String, val accent: String) {
     Spaces("M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4z", "M13 4h7v7h-7z"),
     Search("M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14", "M16 16l4 4"),
     Play("M7 4l12 8-12 8z", "M4 4v16"),
+    Mute("M9 4a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z", "M5 11a7 7 0 0 0 14 0M12 18v3"),
+    Speaker("M4 9h4l5-4v14l-5-4H4z", "M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"),
+    Hold("M9 6v12", "M15 6v12"),
+    Add("M12 5v14", "M5 12h14"),
+    Keypad("M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M18 17h.01", "M12 17h.01"),
+    Record("M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16", "M12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5"),
+    Back("M15 5l-7 7 7 7", "M15 5l-7 7"),
+    Send("M4 12l16-8-6 16-2-7z", "M12 13l8-9"),
+    Delete("M9 5h11v14H9l-6-7z", "M12 9l5 6M17 9l-5 6"),
+    Contacts("M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21a8 8 0 0 1 16 0", "M9 21h6"),
+    Recents("M12 3a9 9 0 1 1-9 9", "M12 7v5l3 2M3 4v5h5"),
+    Copy("M8 8h12v12H8z", "M4 16V4h12"),
+    Edit("M4 20l4-1 11-11-3-3L5 16z", "M14 7l3 3"),
 }
 
 private val parsed = HashMap<String, Path>()

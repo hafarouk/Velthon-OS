@@ -21,7 +21,7 @@ object Apps {
         val pm = ctx.packageManager
         val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(main, 0)
-            .filter { it.activityInfo.packageName != ctx.packageName }
+            .filter { it.activityInfo.name != MainActivity::class.java.name }
             .map {
                 val icon = runCatching { it.loadIcon(pm).toBitmap(144, 144, Bitmap.Config.ARGB_8888) }
                     .getOrElse { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) }
@@ -50,6 +50,10 @@ object Apps {
 
     /** Opens the phone's default app for a role (dialer, SMS, camera…). */
     fun openRole(ctx: Context, role: String, all: List<AppEntry>): Boolean {
+        when (role) {
+            "phone" -> return start(ctx, Intent(ctx, tech.velthon.home.phone.PhoneActivity::class.java))
+            "messages" -> return start(ctx, Intent(ctx, tech.velthon.home.sms.MessagesActivity::class.java))
+        }
         val pm = ctx.packageManager
         val pkg: String? = when (role) {
             "phone" -> defaultPkg(pm, Intent(Intent.ACTION_DIAL))
