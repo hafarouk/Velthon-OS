@@ -29,7 +29,7 @@ object Folders {
         Folder.Shopping to listOf("amazon", "shop", "walmart", "costco", "ebay", "temu", "aliexpress", "shein", "kijiji", "marketplace", "flipp", "ikea", "best buy", "canadian tire"),
         Folder.Health to listOf("dexcom", "libre", "health", "fit", "medical", "pharma", "doctor", "clinic", "mychart", "glucose", "insulin", "sleep", "meditation", "calm"),
         Folder.Travel to listOf("maps", "waze", "uber", "lyft", "airbnb", "booking", "expedia", "air", "transit", "presto", "go transit", "hotel", "trip", "flight"),
-        Folder.Media to listOf("youtube", "netflix", "spotify", "music", "prime video", "disney", "crave", "podcast", "radio", "player", "tv", "video", "audible", "bible"),
+        Folder.Media to listOf("youtube", "netflix", "spotify", "music", "prime video", "disney", "crave", "podcast", "radio", "player", "tv", "video", "audible"),
         Folder.Photos to listOf("camera", "gallery", "photos", "lens", "snapseed", "picsart", "canva", "capcut", "editor", "scanner"),
         Folder.Productivity to listOf("docs", "sheets", "slides", "drive", "office", "word", "excel", "powerpoint", "onenote", "notion", "calendar", "notes", "keep", "todo", "tasks", "claude", "chatgpt", "gemini", "copilot", "github", "adobe", "pdf", "dropbox"),
         Folder.Tools to listOf("settings", "clock", "calculator", "file", "recorder", "compass", "security", "cleaner", "backup", "flashlight", "weather", "download", "remote", "updater", "feedback", "theme", "launcher", "sim toolkit", "phone", "contacts", "messages"),
