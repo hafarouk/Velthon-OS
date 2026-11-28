@@ -25,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -97,91 +99,84 @@ fun VStatusBar(now: Now, modifier: Modifier = Modifier) {
 
 // ---------------------------------------------------------------- Orbit around the V
 
-/** The main apps circle slowly around the gold V. Spin them with a finger; tap to open; tap the V for all apps. */
+/**
+ * The main apps on a half-circle above the gold V, in V Launcher's gold style.
+ * Spin with a finger (it settles on a slot with a light tap of vibration); tap an app to open it; tap the V for all apps.
+ */
 @Composable
 fun OrbitDial(apps: List<AppEntry>, modifier: Modifier, onAllApps: () -> Unit) {
     val ctx = LocalContext.current
-    val items = remember(apps) {
-        val base = listOf(
-            VIcon.Phone to "phone", VIcon.Messages to "messages", VIcon.Camera to "camera", VIcon.Browser to "browser",
-            VIcon.Store to "store", VIcon.Gallery to "gallery", VIcon.Contacts to "contacts", VIcon.Settings to "settings",
-            VIcon.Clock to "clock", VIcon.Calc to "calculator",
-        )
-        base
-    }
-    val angle = remember { Animatable(0f) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val items = listOf(
+        VIcon.Phone to "phone", VIcon.Messages to "messages", VIcon.Camera to "camera", VIcon.Browser to "browser",
+        VIcon.Gallery to "gallery", VIcon.Store to "store", VIcon.Contacts to "contacts", VIcon.Settings to "settings",
+        VIcon.Clock to "clock", VIcon.Calc to "calculator", VIcon.Notes to "notes", VIcon.Music to "music",
+    )
+    val n = items.size
+    val step = 180f / 6f                                   // 7 apps visible across the top half
+    val angle = remember { Animatable(-step * 3f) }
     val scope = rememberCoroutineScope()
-    var dragging by remember { mutableStateOf(false) }
-    // gentle continuous orbit: one turn every 90 s while untouched
-    LaunchedEffect(dragging) {
-        if (!dragging) while (true) {
-            angle.animateTo(angle.value + 360f, tween(90_000, easing = LinearEasing))
-        }
-    }
+    // a welcoming half-turn when Home opens
+    LaunchedEffect(Unit) { angle.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 60f)) }
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.fillMaxWidth().height(330.dp)) {
+    var lastSlot by remember { mutableIntStateOf(0) }
+    var rPx by remember { mutableFloatStateOf(400f) }
+    BoxWithConstraints(modifier.fillMaxWidth().height(290.dp).clipToBounds().pointerInput(Unit) {
+        detectDragGestures(
+            onDragEnd = { scope.launch { angle.animateTo(Math.round(angle.value / step) * step, androidx.compose.animation.core.spring(dampingRatio = 0.7f)) } },
+        ) { change, amount ->
+            change.consume()
+            val deg = amount.x / rPx * (180f / PI.toFloat())
+            scope.launch {
+                angle.snapTo(angle.value + deg)
+                val slot = Math.round(angle.value / step)
+                if (slot != lastSlot) { lastSlot = slot; haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
+            }
+        }
+    }) {
         val w = with(density) { maxWidth.toPx() }
         val h = with(density) { maxHeight.toPx() }
         val cx = w / 2f
-        val cy = h - with(density) { 118.dp.toPx() }
-        val r = with(density) { 126.dp.toPx() }
-        val tile = 62.dp
+        val cy = h - with(density) { 62.dp.toPx() }
+        val r = (w / 2f - with(density) { 42.dp.toPx() }).coerceAtMost(with(density) { 160.dp.toPx() })
+        val tile = 64.dp
         val half = with(density) { (tile / 2).toPx() }
+        rPx = r
 
-        // orbit ring
+        // the orbit line
         Box(
             Modifier.offset { IntOffset((cx - r).roundToInt(), (cy - r).roundToInt()) }
                 .size(with(density) { (r * 2).toDp() })
-                .border(1.dp, V.GoldEdge, CircleShape)
-                .background(Brush.radialGradient(listOf(V.Gold.copy(alpha = .07f), Color.Transparent)), CircleShape),
+                .border(1.dp, V.Gold.copy(alpha = .35f), CircleShape),
         )
-        // spin gesture over the whole dial
-        Box(
-            Modifier.fillMaxSize().pointerInput(Unit) {
-                val tracker = VelocityTracker()
-                detectDragGestures(
-                    onDragStart = { dragging = true; tracker.resetTracking(); scope.launch { angle.stop() } },
-                    onDragEnd = {
-                        val v = tracker.calculateVelocity().x
-                        scope.launch {
-                            angle.animateDecay(v / r * (180f / PI.toFloat()) * 0.6f, exponentialDecay(1.6f))
-                            dragging = false
-                        }
-                    },
-                    onDragCancel = { dragging = false },
-                ) { change, amount ->
-                    change.consume()
-                    tracker.addPosition(change.uptimeMillis, change.position)
-                    val dir = if (change.position.y < cy) 1f else -1f
-                    scope.launch { angle.snapTo(angle.value + dir * amount.x / r * (180f / PI.toFloat())) }
-                }
-            },
-        )
-        val n = items.size
         items.forEachIndexed { i, (icon, role) ->
-            val deg = angle.value + i * 360f / n - 90f
-            val a = deg * PI.toFloat() / 180f
-            val x = cx + r * cos(a)
-            val y = cy + r * sin(a)
-            val below = ((y - cy) / r).coerceIn(-1f, 1f)            // 1 = bottom of the circle
-            val vis = (1f - (below + 0.15f).coerceAtLeast(0f) * 1.3f).coerceIn(0f, 1f)
-            if (vis > 0.02f) {
+            // place every app around the full circle; only the top half is shown
+            var deg = (180f + i * step + angle.value) % (n * step)
+            if (deg < 0) deg += n * step
+            val d = if (deg < 90f) deg + 360f else deg
+            if (d in 168f..372f) {
+                val a = d * PI.toFloat() / 180f
+                val x = cx + r * cos(a)
+                val y = cy + r * sin(a)
+                val edge = kotlin.math.min(d - 168f, 372f - d).coerceIn(0f, 12f) / 12f
                 Box(
                     Modifier.offset { IntOffset((x - half).roundToInt(), (y - half).roundToInt()) }
-                        .size(tile).alpha(vis).scale(0.86f + 0.14f * vis)
-                        .clip(RoundedCornerShape(20.dp)).background(V.Tile).border(1.dp, V.GoldEdge, RoundedCornerShape(20.dp))
-                        .clickable { openRole(ctx, role, apps) },
+                        .size(tile).alpha(edge).scale(0.8f + 0.2f * edge)
+                        .clip(RoundedCornerShape(20.dp)).background(Color(0xFF0B0B0B)).border(1.dp, V.Gold.copy(alpha = .55f), RoundedCornerShape(20.dp))
+                        .clickable { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); openRole(ctx, role, apps) },
                     contentAlignment = Alignment.Center,
-                ) { VelthonIcon(icon, 28.dp) }
+                ) { VelthonIcon(icon, 30.dp, line = V.Gold, accent = V.Gold) }
             }
         }
         // the V
         Box(
-            Modifier.offset { IntOffset((cx - with(density) { 40.dp.toPx() }).roundToInt(), (cy - with(density) { 40.dp.toPx() }).roundToInt()) }
-                .size(80.dp).clip(CircleShape).background(V.Gold).clickable(onClick = onAllApps),
+            Modifier.offset { IntOffset((cx - with(density) { 44.dp.toPx() }).roundToInt(), (cy - with(density) { 44.dp.toPx() }).roundToInt()) }
+                .size(88.dp).clip(CircleShape).background(V.Gold).clickable {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onAllApps()
+                },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(34.dp)) {
+            Canvas(Modifier.size(38.dp)) {
                 val k = size.width / 24f
                 val p = androidx.compose.ui.graphics.Path().apply { moveTo(4 * k, 5 * k); lineTo(12 * k, 19 * k); lineTo(20 * k, 5 * k) }
                 drawPath(p, V.Ink, style = Stroke(2.4f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -195,8 +190,10 @@ private fun openRole(ctx: Context, role: String, apps: List<AppEntry>) {
         "contacts" to tech.velthon.home.phone.ContactsActivity::class.java,
         "settings" to tech.velthon.home.tools.SettingsActivity::class.java,
         "calculator" to tech.velthon.home.tools.CalculatorActivity::class.java,
+        "notes" to tech.velthon.home.tools.NotesActivity::class.java,
     )
     ours[role]?.let { Apps.start(ctx, android.content.Intent(ctx, it)); return }
+    if (role == "music") { Apps.find(apps, "music", "spotify", "youtube music")?.let { Apps.launch(ctx, it) }; return }
     if (role == "clock") { Apps.find(apps, "clock")?.let { Apps.launch(ctx, it) } ?: Apps.start(ctx, android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); return }
     Apps.openRole(ctx, role, apps)
 }
@@ -277,6 +274,11 @@ fun FolderDrawer(apps: List<AppEntry>, onClose: () -> Unit) {
     var mode by remember { mutableIntStateOf(0) }        // 0 folders, 1 A–Z
     var open by remember { mutableStateOf<Folder?>(null) }
     var menuFor by remember { mutableStateOf<AppEntry?>(null) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { if (DrawerOpen.focusSearch) { DrawerOpen.focusSearch = false; runCatching { focus.requestFocus() } } }
+    val people = remember { if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) tech.velthon.home.phone.loadPeople(ctx) else emptyList() }
+    val sum = remember(q) { if (q.any { it in "+-×÷*/%" } && q.any(Char::isDigit)) tech.velthon.home.tools.Calc.eval(q.trim())?.let { tech.velthon.home.tools.Calc.show(it) } else null }
+    val foundPeople = remember(q) { if (q.trim().length < 2) emptyList() else people.filter { it.name.contains(q.trim(), true) || it.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "##" }) }.take(4) }
     val groups = remember(apps) { Folders.group(ctx, apps) }
     val shown = remember(apps, q) { if (q.isBlank()) apps else apps.filter { it.label.contains(q.trim(), true) } }
 
@@ -289,7 +291,7 @@ fun FolderDrawer(apps: List<AppEntry>, onClose: () -> Unit) {
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f)) {
                 if (q.isEmpty()) Text("Search ${apps.size} apps", color = V.Dim, fontFamily = V.Sans, fontSize = 15.sp)
-                BasicTextField(q, { q = it }, singleLine = true, cursorBrush = SolidColor(V.Gold), textStyle = TextStyle(color = V.Cream, fontFamily = V.Sans, fontSize = 15.sp), modifier = Modifier.fillMaxWidth())
+                BasicTextField(q, { q = it }, singleLine = true, cursorBrush = SolidColor(V.Gold), textStyle = TextStyle(color = V.Cream, fontFamily = V.Sans, fontSize = 15.sp), modifier = Modifier.fillMaxWidth().focusRequester(focus))
             }
             Text("Close", color = V.Gold, fontFamily = V.Sans, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onClose).padding(start = 12.dp))
         }
@@ -308,7 +310,7 @@ fun FolderDrawer(apps: List<AppEntry>, onClose: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box {
-                    AppIcon(a, 56.dp)
+                    AppIcon(a, 62.dp)
                     if (a.clone) Box(Modifier.align(Alignment.BottomEnd).size(18.dp).clip(CircleShape).background(V.Gold), contentAlignment = Alignment.Center) {
                         Text("2", color = V.Ink, fontFamily = V.Sans, fontSize = 10.sp)
                     }
@@ -324,6 +326,21 @@ fun FolderDrawer(apps: List<AppEntry>, onClose: () -> Unit) {
                 Text(folder.title, color = V.Cream, fontFamily = V.Sans, fontSize = 22.sp, modifier = Modifier.padding(start = 6.dp))
             }
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                if (q.isNotBlank()) {
+                    if (sum != null) item(span = { GridItemSpan(maxLineSpan) }) {
+                        SearchRow(VIcon.Calc, "= $sum", "Tap to copy") {
+                            ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("sum", sum))
+                        }
+                    }
+                    items(foundPeople, span = { GridItemSpan(maxLineSpan) }) { pp ->
+                        SearchRow(VIcon.Contacts, pp.name, pp.number) { tech.velthon.home.phone.Dial.call(ctx, pp.number); onClose() }
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SearchRow(VIcon.Browser, "Search the web for “${q.trim()}”", "") {
+                            Apps.start(ctx, android.content.Intent(android.content.Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, q.trim())); onClose()
+                        }
+                    }
+                }
                 items(list, key = { it.component.flattenToString() + it.clone }) { cell(it) }
             }
         } else {
@@ -373,6 +390,23 @@ fun FolderDrawer(apps: List<AppEntry>, onClose: () -> Unit) {
                     Text(t, color = V.Cream, fontFamily = V.Sans, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { act() }.padding(vertical = 13.dp))
                 }
             }
+        }
+    }
+}
+
+object DrawerOpen { var focusSearch = false }
+
+@Composable
+private fun SearchRow(icon: VIcon, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(V.Card, RoundedCornerShape(16.dp)).border(1.dp, V.CardEdge, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        VelthonIcon(icon, 22.dp, line = V.Gold, accent = V.Gold)
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(title, color = V.Cream, fontFamily = V.Sans, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotBlank()) Text(sub, color = V.Dim, fontFamily = V.Sans, fontSize = 12.sp)
         }
     }
 }

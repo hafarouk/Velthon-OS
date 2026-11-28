@@ -57,6 +57,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LaunchedEffect(stage.value) {
+                // First time on Home: open the setup checklist once.
+                val prefs = getSharedPreferences("velthon", MODE_PRIVATE)
+                if (stage.value == Stage.Home && !prefs.getBoolean("setupShown", false) && Setup.remaining(this@MainActivity) > 0) {
+                    prefs.edit().putBoolean("setupShown", true).apply()
+                    startActivity(Intent(this@MainActivity, SetupActivity::class.java))
+                }
                 val c = WindowCompat.getInsetsController(window, window.decorView)
                 c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 c.isAppearanceLightNavigationBars = tech.velthon.home.ui.V.theme.light

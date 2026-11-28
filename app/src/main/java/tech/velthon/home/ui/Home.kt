@@ -23,8 +23,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -88,9 +91,11 @@ fun HomeRoot(
                 ) { change, amount -> change.consume(); total += amount }
             },
     ) {
-        HomeContent(apps, now, space) { space = it; manual = true }
-        OrbitDial(apps, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) { setDrawer(true) }
-
+        LivingSky()
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).clipToBounds()) { HomeContent(apps, now, space, onSearch = { DrawerOpen.focusSearch = true; setDrawer(true) }) { space = it; manual = true } }
+            OrbitDial(apps, Modifier.navigationBarsPadding()) { setDrawer(true) }
+        }
         AnimatedVisibility(drawerOpen, enter = fadeIn() + slideInVertically { it / 3 }, exit = fadeOut() + slideOutVertically { it / 3 }) {
             FolderDrawer(apps) { setDrawer(false) }
         }
@@ -112,43 +117,91 @@ fun HomeRoot(
 }
 
 @Composable
-private fun HomeContent(apps: List<AppEntry>, now: Now, space: Space, onSpace: (Space) -> Unit) {
+private fun HomeContent(apps: List<AppEntry>, now: Now, space: Space, onSearch: () -> Unit, onSpace: (Space) -> Unit) {
     val ctx = LocalContext.current
-    val battery = remember(now.minute) { Phone.battery(ctx) }
+    val w by tech.velthon.home.Weather.now
+    LaunchedEffect(now.minute / 30) { tech.velthon.home.Weather.refresh(ctx) }
+    val verse = remember(now.dateShort) { if (tech.velthon.home.Verses.enabled(ctx)) tech.velthon.home.Verses.today(ctx) else null }
     val alarm = remember(now.minute) { Phone.nextAlarm(ctx) }
-    val spaceApps = remember(apps, space) { Apps.forSpace(apps, space.wanted) }
+    val isHome = remember(now.minute) { tech.velthon.home.Setup.isHome(ctx) }
+    val left = remember(now.minute) { tech.velthon.home.Setup.remaining(ctx) }
+    val clockFont = remember { androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(tech.velthon.home.R.font.clock_sofia)) }
+    val glass = Modifier.background(V.Bg.copy(alpha = .38f), RoundedCornerShape(22.dp)).border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(22.dp))
 
     Column(Modifier.fillMaxSize()) {
         VStatusBar(now, Modifier.padding(top = 4.dp))
-        Row(Modifier.padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        Row(Modifier.padding(horizontal = 22.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Space.entries.forEach { s ->
                 val on = s == space
                 Text(
-                    s.title,
-                    color = if (on) V.Cream else V.Dim,
-                    fontFamily = V.Sans, fontSize = 14.sp,
-                    modifier = Modifier
-                        .clickable { onSpace(s) }
+                    s.title, color = if (on) Color.White else Color.White.copy(alpha = .6f), fontFamily = V.Sans, fontSize = 14.sp,
+                    modifier = Modifier.clickable { onSpace(s) }
                         .drawBehind { if (on) drawRect(V.Gold, topLeft = Offset(0f, size.height - 4f), size = androidx.compose.ui.geometry.Size(size.width, 4f)) }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = 8.dp),
                 )
             }
         }
-        Text(space.greeting, color = V.Cream, fontFamily = V.Sans, fontSize = 28.sp, modifier = Modifier.padding(start = 22.dp, top = 12.dp))
-        Text(space.why, color = V.Muted, fontFamily = V.Sans, fontSize = 13.sp, modifier = Modifier.padding(start = 22.dp, top = 4.dp))
-
-        Column(Modifier.padding(horizontal = 18.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SpaceCard("TODAY", "${now.time} · ${now.dateShort}", "${Space.forHour(now.hour).title} by the clock", Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SpaceCard("NEXT ALARM", alarm ?: "None set", "Tap Clock to change", Modifier.weight(1f))
-                SpaceCard("BATTERY", "${battery.percent}%", if (battery.charging) "Charging" else "On battery", Modifier.weight(1f))
+        // big clock
+        Text(now.time, color = Color.White, fontFamily = clockFont, fontSize = 96.sp, lineHeight = 96.sp, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
+        Text(
+            now.dateLong + (alarm?.let { "  ·  ⏰ $it" } ?: ""),
+            color = V.Gold, fontFamily = V.Sans, fontSize = 13.sp, letterSpacing = 1.sp, modifier = Modifier.padding(start = 24.dp),
+        )
+        w?.let {
+            Text(
+                "${it.tempC}°  ${tech.velthon.home.Weather.label(it.code)}" + (if (it.city.isNotBlank()) "  ·  ${it.city}" else ""),
+                color = Color.White.copy(alpha = .9f), fontFamily = V.Sans, fontSize = 15.sp, modifier = Modifier.padding(start = 24.dp, top = 6.dp),
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        // smart search
+        Row(
+            Modifier.padding(horizontal = 18.dp).fillMaxWidth().then(glass).clickable(onClick = onSearch).padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VelthonIcon(VIcon.Search, 20.dp, line = Color.White, accent = V.Gold)
+            Text("  Search apps, contacts, the web, or type a sum", color = Color.White.copy(alpha = .75f), fontFamily = V.Sans, fontSize = 14.sp, maxLines = 1)
+        }
+        // finish setting up
+        if (!isHome || left > 0) {
+            Row(
+                Modifier.padding(horizontal = 18.dp).padding(top = 10.dp).fillMaxWidth()
+                    .background(V.Gold.copy(alpha = .9f), RoundedCornerShape(18.dp))
+                    .clickable { if (!isHome) tech.velthon.home.Setup.askHome(ctx) else Apps.start(ctx, Intent(ctx, tech.velthon.home.SetupActivity::class.java)) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(if (!isHome) "Make VELTHON your home screen" else "Finish setting up VELTHON · $left left", color = V.Ink, fontFamily = V.Sans, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("›", color = V.Ink, fontSize = 20.sp)
             }
         }
-
-        Text("FOR THIS SPACE", color = V.Dim, fontFamily = V.Sans, fontSize = 11.sp, letterSpacing = 1.4.sp, modifier = Modifier.padding(start = 22.dp, top = 14.dp, bottom = 8.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            spaceApps.forEach { a -> AppCell(a, 54.dp) { Apps.launch(ctx, a) } }
+        // verse of the day
+        if (verse != null) {
+            Column(Modifier.padding(horizontal = 18.dp).padding(top = 10.dp).fillMaxWidth().then(glass).padding(16.dp)) {
+                Text("VERSE OF THE DAY", color = V.Gold, fontFamily = V.Sans, fontSize = 11.sp, letterSpacing = 1.4.sp)
+                Text("“${verse.text}”", color = Color.White, fontFamily = V.Sans, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                Text(verse.ref, color = Color.White.copy(alpha = .7f), fontFamily = V.Sans, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
         }
+    }
+}
+
+/** The living sky behind Home: picture follows the weather and time of day, drifting slowly. */
+@Composable
+private fun LivingSky() {
+    val ctx = LocalContext.current
+    val w by tech.velthon.home.Weather.now
+    val name = tech.velthon.home.Weather.sky(w)
+    val img = remember(name) { tech.velthon.home.Weather.skyImage(ctx, name) }
+    val drift by androidx.compose.animation.core.rememberInfiniteTransition(label = "sky").animateFloat(
+        -1f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(40_000), androidx.compose.animation.core.RepeatMode.Reverse), label = "d",
+    )
+    Box(Modifier.fillMaxSize().background(V.Bg)) {
+        if (img != null) Image(
+            img, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.08f; scaleY = 1.08f; translationX = drift * 24f; translationY = drift * 10f },
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = .35f), .45f to Color.Transparent, 1f to Color.Black.copy(alpha = .7f))))
     }
 }
 
