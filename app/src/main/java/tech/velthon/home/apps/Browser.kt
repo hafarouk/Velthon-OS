@@ -87,7 +87,7 @@ private fun BrowserScreen(start: String?) {
     val ctx = LocalContext.current
     val focus = LocalFocusManager.current
     var nextId by remember { mutableIntStateOf(1) }
-    val tabs = remember { mutableStateListOf(Tab(0, false)) }
+    val tabs = remember { mutableStateListOf(Tab(0, false).also { it.url.value = start ?: "" }) }
     var current by remember { mutableIntStateOf(0) }
     var showTabs by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -128,7 +128,6 @@ private fun BrowserScreen(start: String?) {
     }
 
     fun go(text: String) { focus.clearFocus(); val u = Browse.toUrl(text); tab.url.value = u; tab.view?.loadUrl(u) }
-    LaunchedEffect(Unit) { if (start != null) { tab.url.value = start } }
     BackHandler(showTabs || menu || tab.view?.canGoBack() == true) {
         when { showTabs -> showTabs = false; menu -> menu = false; else -> tab.view?.goBack() }
     }

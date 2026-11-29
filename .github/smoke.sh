@@ -54,7 +54,7 @@ shot() { # name, activity, extra args...
   if adb logcat -d | grep -q "FATAL EXCEPTION"; then
     crashes=$((crashes+1)); echo "CRASH  $name" >> $R
     adb logcat -d | grep -A 25 "FATAL EXCEPTION" >> $R
-  elif ! adb shell dumpsys activity activities | grep -q "mResumedActivity.*$P"; then
+  elif ! adb shell dumpsys activity activities | grep -qE "(topResumedActivity|mResumedActivity|ResumedActivity).*$P"; then
     echo "CLOSED $name (no crash logged, screen not in front)" >> $R
   else
     echo "OK     $name" >> $R

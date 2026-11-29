@@ -71,7 +71,7 @@ class ShadeService : AccessibilityService() {
         if (Shade.gesturesEnabled(this)) addGestures()
         if (tech.velthon.home.system.Edge.enabled(this)) addEdge()
         // locked apps lock again when the screen turns off
-        registerReceiver(screenOff, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
+        runCatching { registerReceiver(screenOff, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)) }
     }
 
     private val screenOff = object : android.content.BroadcastReceiver() {

@@ -89,7 +89,7 @@ private fun CameraScreen(videoFirst: Boolean, captureFor: Uri?, onCaptured: (Uri
     val videoCapture = remember { VideoCapture.withOutput(recorder) }
 
     LaunchedEffect(front, video, imageCapture) {
-        val provider = ProcessCameraProvider.getInstance(ctx).get()
+        val provider = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ProcessCameraProvider.getInstance(ctx).get() }
         val p = Preview.Builder().build().also { it.setSurfaceProvider(preview.surfaceProvider) }
         val selector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
         runCatching {

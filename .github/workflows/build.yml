@@ -31,6 +31,8 @@ jobs:
   test:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -56,3 +58,11 @@ jobs:
         with:
           name: VELTHON-test-results
           path: shots/
+      - name: Save screenshots to the test-shots branch
+        if: always()
+        run: |
+          cd shots
+          git init -q && git checkout -q -b test-shots
+          git config user.name "VELTHON test" && git config user.email "test@velthon.tech"
+          git add -A && git commit -qm "Test screenshots for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-shots

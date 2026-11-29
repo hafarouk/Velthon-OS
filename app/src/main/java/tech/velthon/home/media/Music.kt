@@ -132,7 +132,7 @@ class MusicService : Service() {
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         when (i?.action) {
             "toggle" -> Player.toggle(this); "next" -> Player.next(this); "prev" -> Player.prev(this)
-            "close" -> { Player.stop(this); return START_NOT_STICKY }
+            "close" -> { Player.stop(this); stopSelf(); return START_NOT_STICKY }
         }
         post()
         return START_NOT_STICKY
@@ -141,7 +141,7 @@ class MusicService : Service() {
     private fun act(a: String) = PendingIntent.getService(this, a.hashCode(), Intent(this, MusicService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)
 
     private fun post() {
-        val s = Player.current ?: return
+        val s = Player.current ?: run { stopSelf(); return }
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel("velthon_music") == null) nm.createNotificationChannel(NotificationChannel("velthon_music", "Music", NotificationManager.IMPORTANCE_LOW))
         val ses = session ?: MediaSession(this, "VELTHON Music").also { session = it }
