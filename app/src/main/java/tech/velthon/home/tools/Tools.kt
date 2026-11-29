@@ -256,6 +256,7 @@ private fun VSettings() {
     val lockShow = remember { tech.velthon.home.LockGuard.canShow(ctx) }
     val notifOk = remember { tech.velthon.home.Notifs.allowed(ctx) }
     var bar by remember { mutableStateOf(tech.velthon.home.shade.Shade.barEnabled(ctx)) }
+    var edge by remember { mutableStateOf(tech.velthon.home.system.Edge.enabled(ctx)) }
     var gest by remember { mutableStateOf(tech.velthon.home.shade.Shade.gesturesEnabled(ctx)) }
     var vol by remember { mutableStateOf(tech.velthon.home.shade.Shade.volumeEnabled(ctx)) }
     val isSms = remember { Roles.isSms(ctx) }
@@ -265,6 +266,19 @@ private fun VSettings() {
         "VELTHON" to listOf(
             Item(VIcon.Keypad, "VELTHON keyboard", if (tech.velthon.home.ime.Keys.chosen(ctx)) "On · English and العربية" else "Tap to turn on") {
                 if (tech.velthon.home.ime.Keys.enabled(ctx)) tech.velthon.home.ime.Keys.pick(ctx) else tech.velthon.home.ime.Keys.openEnable(ctx)
+            },
+            Item(VIcon.Vault, "App lock", if (tech.velthon.home.system.AppLock.hasPin(ctx)) "${tech.velthon.home.system.AppLock.locked(ctx).size} apps locked · PIN or fingerprint" else "Lock apps with a PIN or fingerprint") {
+                open(Intent(ctx, tech.velthon.home.system.AppLockActivity::class.java))
+            },
+            Item(VIcon.Spaces, "Recent apps & screen time", if (tech.velthon.home.system.Usage.allowed(ctx)) "On · long swipe up from the bottom" else "Tap to allow usage access") {
+                if (tech.velthon.home.system.Usage.allowed(ctx)) open(Intent(ctx, tech.velthon.home.system.RecentsActivity::class.java)) else tech.velthon.home.system.Usage.ask(ctx)
+            },
+            Item(VIcon.Spaces, "Edge panel", if (edge) "On · swipe the gold tab on the right edge" else "Off") {
+                edge = !edge; tech.velthon.home.system.Edge.setEnabled(ctx, edge)
+                tech.velthon.home.shade.ShadeService.instance?.let { if (edge) it.addEdge() else it.removeEdge() }
+            },
+            Item(VIcon.Speaker, "VELTHON sounds", "Use VELTHON ringtone, notification and alarm sounds") {
+                if (tech.velthon.home.system.VSounds.install(ctx)) android.widget.Toast.makeText(ctx, "VELTHON sounds are on", android.widget.Toast.LENGTH_SHORT).show()
             },
             Item(VIcon.Spaces, "Set up VELTHON", "${tech.velthon.home.Setup.remaining(ctx)} steps left · checklist") { open(Intent(ctx, tech.velthon.home.SetupActivity::class.java)) },
             Item(VIcon.Display, "Lock screen", if (!lockShow) "Tap to allow VELTHON to show its lock screen" else if (lockOn) "VELTHON lock screen is on" else "Off — tap to turn on") {

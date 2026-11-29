@@ -69,7 +69,61 @@ class ShadeService : AccessibilityService() {
         owner.start()
         if (Shade.barEnabled(this)) addBar()
         if (Shade.gesturesEnabled(this)) addGestures()
+        if (tech.velthon.home.system.Edge.enabled(this)) addEdge()
+        // locked apps lock again when the screen turns off
+        registerReceiver(screenOff, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
     }
+
+    private val screenOff = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { tech.velthon.home.system.AppLock.relockAll(); closeEdge() }
+    }
+
+    // ---- edge panel: a small gold handle on the right edge; swipe it (or tap) for apps and tools
+    private var edgeHandle: View? = null
+    private var edgePanel: ComposeView? = null
+
+    fun addEdge() {
+        if (edgeHandle != null) return
+        val d = resources.displayMetrics.density
+        val v = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 6 * d; setColor(0x99F8C400.toInt()) }
+            var sx = 0f
+            setOnTouchListener { _, e ->
+                when (e.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> sx = e.rawX
+                    android.view.MotionEvent.ACTION_UP -> if (sx - e.rawX > 20 * d || kotlin.math.abs(sx - e.rawX) < 8 * d) openEdge()
+                }
+                true
+            }
+        }
+        val p = params((7 * d).toInt(), (90 * d).toInt(), false, Gravity.END or Gravity.TOP).apply { y = (resources.displayMetrics.heightPixels * 0.28f).toInt() }
+        runCatching { wm.addView(v, p); edgeHandle = v }
+    }
+
+    fun removeEdge() { closeEdge(); edgeHandle?.let { runCatching { wm.removeView(it) } }; edgeHandle = null }
+
+    fun openEdge() {
+        if (edgePanel != null) return
+        val all = runCatching { tech.velthon.home.Apps.load(this) }.getOrDefault(emptyList())
+        val favs = listOf("phone", "messages", "camera", "gallery", "browser", "settings").mapNotNull { r ->
+            all.firstOrNull { it.component.packageName == packageName && it.label.lowercase().startsWith(r.take(5)) }
+        }.ifEmpty { all.take(6) }
+        val v = compose {
+            tech.velthon.home.system.EdgePanel(favs, onTool = { t ->
+                closeEdge()
+                when (t) {
+                    "torch" -> tech.velthon.home.Phone.toggleTorch(this)
+                    "shot" -> if (Build.VERSION.SDK_INT >= 28) main.postDelayed({ performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT) }, 350)
+                    "calc" -> launch(Intent(this, tech.velthon.home.tools.CalculatorActivity::class.java))
+                    "rec" -> launch(Intent(this, tech.velthon.home.media.RecorderActivity::class.java))
+                    "lock" -> if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+                }
+            }, onApp = { a -> closeEdge(); tech.velthon.home.Apps.launch(this, a) }, onClose = { closeEdge() })
+        }
+        runCatching { wm.addView(v, params(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, false)); edgePanel = v }
+    }
+
+    fun closeEdge() { edgePanel?.let { runCatching { wm.removeView(it) } }; edgePanel = null }
 
     // ---- VELTHON gestures: edge swipe = Back, bottom swipe up = Home, long swipe up = Recent apps
     private val strips = mutableListOf<View>()
@@ -99,7 +153,7 @@ class ShadeService : AccessibilityService() {
         strip(edge, WindowManager.LayoutParams.MATCH_PARENT, Gravity.END or Gravity.TOP, top, back)
         strip(WindowManager.LayoutParams.MATCH_PARENT, bottom, Gravity.BOTTOM or Gravity.START, 0) { _, dy ->
             when {
-                dy < -260 * d -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+                dy < -260 * d -> if (tech.velthon.home.system.Usage.allowed(this)) launch(Intent(this, tech.velthon.home.system.RecentsActivity::class.java)) else performGlobalAction(GLOBAL_ACTION_RECENTS)
                 dy < -40 * d -> performGlobalAction(GLOBAL_ACTION_HOME)
             }
         }
@@ -107,11 +161,17 @@ class ShadeService : AccessibilityService() {
 
     fun removeGestures() { strips.forEach { runCatching { wm.removeView(it) } }; strips.clear() }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = event.packageName?.toString() ?: return
+            tech.velthon.home.system.AppLock.onForeground(this, pkg)
+        }
+    }
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        closeShade(); removeBar(); removeVolume(); removeGestures()
+        closeShade(); removeBar(); removeVolume(); removeGestures(); removeEdge()
+        runCatching { unregisterReceiver(screenOff) }
         owner.stop()
         if (instance === this) instance = null
         super.onDestroy()

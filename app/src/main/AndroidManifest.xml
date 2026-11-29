@@ -25,6 +25,7 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
@@ -347,5 +348,8 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <activity android:name=".system.RecentsActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="tech.velthon.recents" android:theme="@style/Theme.Velthon" android:launchMode="singleTask" />
+        <activity android:name=".system.LockAppActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="tech.velthon.applock" android:launchMode="singleTask" />
+        <activity android:name=".system.AppLockActivity" android:exported="false" android:label="App lock" />
     </application>
 </manifest>

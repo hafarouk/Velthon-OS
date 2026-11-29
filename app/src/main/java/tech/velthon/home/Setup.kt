@@ -58,6 +58,7 @@ object Setup {
         Step("Brightness and rotation", "Allow “Modify system settings”.", { Shade.canWrite(it) }, { Shade.askWrite(it) }),
         Step("Turn on VELTHON keyboard", "Switch on “VELTHON keyboard”, then come back.", { tech.velthon.home.ime.Keys.enabled(it) }, { tech.velthon.home.ime.Keys.openEnable(it) }),
         Step("Use VELTHON keyboard", "Choose “VELTHON keyboard” in the list.", { tech.velthon.home.ime.Keys.chosen(it) }, { tech.velthon.home.ime.Keys.pick(it) }),
+        Step("Recent apps & screen time", "Find VELTHON and switch on usage access.", { tech.velthon.home.system.Usage.allowed(it) }, { tech.velthon.home.system.Usage.ask(it) }),
         Step("Make VELTHON your phone app", "Calls open in VELTHON Phone, with call recording.", { Roles.isDialer(it) }, { Apps.start(it, Roles.dialerRequest(it)) }),
         Step("Make VELTHON your messages app", "Texts open in VELTHON Messages.", { Roles.isSms(it) }, { Apps.start(it, Roles.smsRequest(it)) }),
         Step("Keep VELTHON running (Xiaomi)", "Other permissions: Autostart, Show on lock screen, Pop-up windows in background. Battery saver: No restrictions.",
