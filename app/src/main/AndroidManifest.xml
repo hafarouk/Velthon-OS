@@ -293,7 +293,7 @@
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/shade_service" />
         </service>
 
-        <activity android:name=".SetupActivity" android:exported="false" android:label="Set up VELTHON" android:theme="@style/Theme.Velthon" />
+        <activity android:name=".SetupActivity" android:exported="true" android:label="Set up VELTHON" android:theme="@style/Theme.Velthon" />
         <service android:name=".ime.VKeyboard" android:exported="true" android:label="VELTHON keyboard" android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/method" />
@@ -348,7 +348,7 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
-        <activity android:name=".system.RecentsActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="tech.velthon.recents" android:theme="@style/Theme.Velthon" android:launchMode="singleTask" />
+        <activity android:name=".system.RecentsActivity" android:exported="true" android:excludeFromRecents="true" android:taskAffinity="tech.velthon.recents" android:theme="@style/Theme.Velthon" android:launchMode="singleTask" />
         <activity android:name=".system.LockAppActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="tech.velthon.applock" android:launchMode="singleTask" />
         <activity android:name=".system.AppLockActivity" android:exported="false" android:label="App lock" />
     </application>

@@ -83,10 +83,14 @@ shot 19_notes .tools.NotesActivity
 shot 20_recents .system.RecentsActivity
 shot 21_app_lock .system.AppLockActivity
 
-# keyboard: open the browser and tap the address bar
-adb shell am force-stop $P; adb shell am start -n $P/.apps.BrowserActivity > /dev/null; sleep 4
+# a real web page in the VELTHON browser
+WAIT=10 shot 15b_browser_page .apps.BrowserActivity -d https://example.com
+# keyboard: force-stop above resets the keyboard choice, so choose VELTHON keyboard again
+adb shell am force-stop $P
+adb shell ime enable $P/.ime.VKeyboard > /dev/null; adb shell ime set $P/.ime.VKeyboard >> $R 2>&1
+ adb shell am start -n $P/.apps.BrowserActivity > /dev/null; sleep 4
 read W H < <(adb shell wm size | sed 's/.*: //; s/x/ /')
-adb shell input tap $((W/2)) $((H*9/100)); sleep 3
+adb shell input tap $((W/2)) $((H*7/100)); sleep 4
 adb exec-out screencap -p > shots/22_keyboard.png
 adb logcat -d | grep -q "FATAL EXCEPTION" && { crashes=$((crashes+1)); echo "CRASH  22_keyboard" >> $R; adb logcat -d | grep -A 25 "FATAL EXCEPTION" >> $R; } || echo "OK     22_keyboard" >> $R
 

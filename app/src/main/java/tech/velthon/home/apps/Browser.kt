@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -97,6 +98,8 @@ private fun BrowserScreen(start: String?) {
     var address by remember(tab.id, tab.url.value) { mutableStateOf(tab.url.value) }
 
     fun make(c: Context, t: Tab): WebView = WebView(c).apply {
+        setBackgroundColor(android.graphics.Color.BLACK)
+        layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
         settings.javaScriptEnabled = true; settings.domStorageEnabled = true
         settings.loadWithOverviewMode = true; settings.useWideViewPort = true
         settings.builtInZoomControls = true; settings.displayZoomControls = false
@@ -127,7 +130,7 @@ private fun BrowserScreen(start: String?) {
         }
     }
 
-    fun go(text: String) { focus.clearFocus(); val u = Browse.toUrl(text); tab.url.value = u; tab.view?.loadUrl(u) }
+    fun go(text: String) { focus.clearFocus(); val u = Browse.toUrl(text); val fresh = tab.view == null; tab.url.value = u; if (!fresh) tab.view?.loadUrl(u) }
     BackHandler(showTabs || menu || tab.view?.canGoBack() == true) {
         when { showTabs -> showTabs = false; menu -> menu = false; else -> tab.view?.goBack() }
     }
@@ -201,10 +204,10 @@ private fun BrowserScreen(start: String?) {
             }
         }
 
-        Box(Modifier.weight(1f)) {
-            key(tab.id) {
-                AndroidView({ c -> (tab.view ?: make(c, tab).also { tab.view = it }).also { (it.parent as? android.view.ViewGroup)?.removeView(it); if (tab.url.value.isNotBlank()) it.loadUrl(tab.url.value) } },
-                    Modifier.fillMaxSize())
+        Box(Modifier.weight(1f).clipToBounds()) {
+            if (tab.url.value.isNotBlank()) key(tab.id) {
+                AndroidView({ c -> (tab.view ?: make(c, tab).also { tab.view = it; it.loadUrl(tab.url.value) }).also { (it.parent as? android.view.ViewGroup)?.removeView(it) } },
+                    Modifier.fillMaxSize().clipToBounds())
             }
             if (tab.url.value.isBlank()) StartPage(ver) { go(it) }
         }
