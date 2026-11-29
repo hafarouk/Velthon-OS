@@ -29,7 +29,7 @@ data class AppEntry(
 object Apps {
     /** All launchable apps, alphabetical, without VELTHON Home itself. */
     /** Labels VELTHON replaces with its own app: the phone's versions are hidden from Home. */
-    private val replaced = setOf("phone", "contacts", "messages", "messaging", "calculator", "notes", "settings")
+    private val replaced = setOf("phone", "contacts", "messages", "messaging", "calculator", "notes", "settings", "clock")
 
     private fun velthonIcon(label: String, pkg: String): tech.velthon.home.ui.VIcon? {
         val l = label.lowercase()

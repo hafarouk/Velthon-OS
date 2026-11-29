@@ -88,7 +88,7 @@ class LockService : Service() {
 /** Starts VELTHON's background parts again after a restart. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == Intent.ACTION_MY_PACKAGE_REPLACED) LockGuard.start(c)
+        if (i.action == Intent.ACTION_BOOT_COMPLETED || i.action == Intent.ACTION_MY_PACKAGE_REPLACED) { LockGuard.start(c); tech.velthon.home.clock.Alarms.rescheduleAll(c) }
     }
 }
 

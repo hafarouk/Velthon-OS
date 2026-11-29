@@ -194,7 +194,7 @@ private fun openRole(ctx: Context, role: String, apps: List<AppEntry>) {
     )
     ours[role]?.let { Apps.start(ctx, android.content.Intent(ctx, it)); return }
     if (role == "music") { Apps.find(apps, "music", "spotify", "youtube music")?.let { Apps.launch(ctx, it) }; return }
-    if (role == "clock") { Apps.find(apps, "clock")?.let { Apps.launch(ctx, it) } ?: Apps.start(ctx, android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)); return }
+    if (role == "clock") { Apps.start(ctx, android.content.Intent(ctx, tech.velthon.home.clock.ClockActivity::class.java)); return }
     Apps.openRole(ctx, role, apps)
 }
 
