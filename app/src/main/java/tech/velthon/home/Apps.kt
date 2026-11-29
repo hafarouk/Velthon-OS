@@ -29,7 +29,7 @@ data class AppEntry(
 object Apps {
     /** All launchable apps, alphabetical, without VELTHON Home itself. */
     /** Labels VELTHON replaces with its own app: the phone's versions are hidden from Home. */
-    private val replaced = setOf("phone", "contacts", "messages", "messaging", "calculator", "notes", "settings", "clock", "gallery", "camera", "photos")
+    private val replaced = setOf("phone", "contacts", "messages", "messaging", "calculator", "notes", "settings", "clock", "gallery", "camera", "photos", "file manager", "files", "music", "recorder", "sound recorder", "calendar", "weather", "browser", "mi browser")
 
     private fun velthonIcon(label: String, pkg: String): tech.velthon.home.ui.VIcon? {
         val l = label.lowercase()
@@ -128,6 +128,15 @@ object Apps {
         when (role) {
             "phone" -> return start(ctx, Intent(ctx, tech.velthon.home.phone.PhoneActivity::class.java))
             "messages" -> return start(ctx, Intent(ctx, tech.velthon.home.sms.MessagesActivity::class.java))
+            "camera" -> return start(ctx, Intent(ctx, tech.velthon.home.media.CameraActivity::class.java))
+            "gallery" -> return start(ctx, Intent(ctx, tech.velthon.home.media.GalleryActivity::class.java))
+            "browser" -> return start(ctx, Intent(ctx, tech.velthon.home.apps.BrowserActivity::class.java))
+            "music" -> return start(ctx, Intent(ctx, tech.velthon.home.media.MusicActivity::class.java))
+            "files" -> return start(ctx, Intent(ctx, tech.velthon.home.apps.FilesActivity::class.java))
+            "calendar" -> return start(ctx, Intent(ctx, tech.velthon.home.apps.CalendarActivity::class.java))
+            "weather" -> return start(ctx, Intent(ctx, tech.velthon.home.apps.WeatherActivity::class.java))
+            "recorder" -> return start(ctx, Intent(ctx, tech.velthon.home.media.RecorderActivity::class.java))
+            "clock" -> return start(ctx, Intent(ctx, tech.velthon.home.clock.ClockActivity::class.java))
         }
         val pm = ctx.packageManager
         val pkg: String? = when (role) {
