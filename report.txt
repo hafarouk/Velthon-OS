@@ -1,0 +1,30 @@
+Performing Streamed Install
+Success
+Input method tech.velthon.home/.ime.VKeyboard: now enabled for user #0
+Input method tech.velthon.home/.ime.VKeyboard selected for user #0
+OK     01_boot_intro
+OK     02_home
+OK     03_setup
+OK     04_settings
+OK     05_phone
+OK     06_contacts
+OK     07_messages
+OK     08_clock
+CLOSED 09_alarm_ringing (no crash logged, screen not in front)
+OK     10_camera
+OK     11_gallery
+OK     12_music
+OK     13_recorder
+OK     14_weather
+OK     15_browser
+OK     16_calendar
+OK     17_files
+OK     18_calculator
+OK     19_notes
+OK     20_recents
+CLOSED 21_app_lock (no crash logged, screen not in front)
+OK     15b_browser_page
+Input method tech.velthon.home/.ime.VKeyboard selected for user #0
+OK     22_keyboard
+
+Crashes: 0
