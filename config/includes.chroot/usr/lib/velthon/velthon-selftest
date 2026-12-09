@@ -9,7 +9,7 @@ sleep 25
 log "== VELTHON self-test"; uname -a >> $O/report.txt
 # the intro, frame by frame
 velthon-intro --force >$O/intro.log 2>&1 &
-for f in 0.9 1.7 2.4 3.0 3.6 4.3 5.6 6.4 6.9; do sleep 0.45; grim "$O/00_intro_$f.png"; done
+for f in a b c d e f g h i j k l m n; do sleep 0.25; grim "$O/00_intro_$f.png"; done
 sleep 3
 for p in labwc waybar swaync velthon/dock.py velthon/home.py nm-applet lxpolkit; do alive "$p"; done
 shot 01_first_login 2
@@ -20,6 +20,10 @@ velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pki
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
 for p in setup wifi appearance dock android keyboard about; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
+velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
+velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
+for a in notes calendar clock; do velthon-$a >$O/app-$a.log 2>&1 & shot 19_app_$a 5; pkill -f "velthon/apps.py $a"; done
+velthon-clock >/dev/null 2>&1 & sleep 4; pkill -f "velthon/apps.py clock"
 velthon-android >$O/android.log 2>&1 & shot 09_android_setup 5; pkill -f velthon/android.py
 thunar >/dev/null 2>&1 & shot 10_files 6; pkill -x thunar
 foot >/dev/null 2>&1 & shot 11_terminal 4; pkill -x foot

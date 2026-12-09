@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+Comment=World clock, alarms, timer and stopwatch
+Exec=velthon-clock
+Icon=preferences-system-time
+Categories=Utility;Clock;
+Keywords=clock;alarm;timer;stopwatch;

@@ -418,12 +418,54 @@ class Settings(Gtk.Window):
         self.row("Processor", cpu, None, "cpu")
         self.row("Memory", f"{mem / 1024:.1f} GB", None, "media-flash")
         self.row("Storage", f"{st.f_bavail * st.f_frsize / 1e9:.1f} GB free of {st.f_blocks * st.f_frsize / 1e9:.1f} GB", None, "drive-harddisk")
+        self.h2("Legal")
+        self.row("© 2026 VELTHON Design & Development", "All rights reserved. The VELTHON name, the V mark, the VELTHON interface, "
+                 "icons, intro, wallpapers and VELTHON apps are owned by VELTHON Design & Development, Milton, Ontario.", None, "Vault")
         self.row("Designed by Hany Salama", "velthon.tech", None, None)
+        self.row("Open-source software", "VELTHON OS is built on Debian GNU/Linux and other open-source software. "
+                 "Each part keeps its own licence (GPL, LGPL, MIT, MPL and others); VELTHON's rights apply only to VELTHON's own work.",
+                 self.button("Licences", self.licences, False), "Document")
+        self.row("Terms of use", "Read the VELTHON OS terms and notices", self.button("Open", lambda: C.run("xdg-open", "/usr/share/velthon/legal/NOTICE.txt"), False), "Document")
+
+    def licences(self):
+        win = Gtk.Window(title="Open-source licences")
+        win.set_default_size(620, 560)
+        win.set_transient_for(self)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.set_border_width(16)
+        box.get_style_context().add_class("st-main")
+        win.add(box)
+        pk = sorted(d for d in os.listdir("/usr/share/doc") if os.path.exists(f"/usr/share/doc/{d}/copyright"))
+        head = Gtk.Label(label=f"{len(pk)} open-source packages. Select one to read its licence.", xalign=0)
+        head.get_style_context().add_class("st-sub")
+        box.pack_start(head, False, False, 0)
+        ent = Gtk.SearchEntry(placeholder_text="Search packages")
+        box.pack_start(ent, False, False, 0)
+        lb = Gtk.ListBox()
+        for d in pk:
+            r = Gtk.ListBoxRow()
+            r.pkg = d
+            l = Gtk.Label(label=d, xalign=0)
+            l.get_style_context().add_class("st-txt")
+            r.add(l)
+            lb.add(r)
+        lb.set_filter_func(lambda r: ent.get_text().lower() in r.pkg)
+        ent.connect("search-changed", lambda *_: lb.invalidate_filter())
+        lb.connect("row-activated", lambda _l, r: C.run("mousepad", f"/usr/share/doc/{r.pkg}/copyright"))
+        sc = Gtk.ScrolledWindow()
+        sc.add(lb)
+        box.pack_start(sc, True, True, 0)
+        win.show_all()
+        return win
 
 
 def main():
     start = sys.argv[1] if len(sys.argv) > 1 else "setup"
-    Settings(start)
+    w = Settings("about" if start in ("legal", "licences") else start)
+    if start == "legal":       # About, scrolled to the copyright and licences
+        GLib.timeout_add(600, lambda: [sw.get_vadjustment().set_value(sw.get_vadjustment().get_upper()) for sw in [w.body.get_parent().get_parent()] if isinstance(sw, Gtk.ScrolledWindow)] and False)
+    if start == "licences":
+        GLib.timeout_add(600, lambda: w.licences() and False)
     Gtk.main()
 
 

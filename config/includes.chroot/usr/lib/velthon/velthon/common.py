@@ -31,7 +31,7 @@ DEFAULTS = {
     "dock_size": 52,
     "dock_magnify": True,
     "dock_autohide": False,
-    "dock_pins": ["firefox-esr", "thunar", "velthon-android", "foot", "mousepad", "celluloid", "evince", "velthon-settings"],
+    "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-clock", "velthon-android", "celluloid", "foot", "velthon-settings"],
     "city": "",
 }
 
@@ -159,7 +159,10 @@ APP_ICONS = {
     "firefox-esr": "Browser", "firefox": "Browser", "chromium": "Browser", "thunar": "Files", "foot": "Terminal",
     "mousepad": "Edit", "ristretto": "Gallery", "celluloid": "Play", "evince": "Document", "galculator": "Calc",
     "velthon-settings": "Settings", "velthon-android": "Android", "velthon-install": "Install", "velthon-launchpad": "Launchpad",
-    "velthon-search": "Search", "calamares": "Install", "blueman-manager": "Bluetooth", "pavucontrol": "Speaker",
+    "velthon-search": "Search", "velthon-notes": "Notes", "velthon-calendar": "Calendar", "velthon-clock": "Clock",
+    "guvcview": "Camera", "audacious": "Music", "lxtask": "Spaces", "xsane": "Copy", "simple-scan": "Copy",
+    "abiword": "Notes", "gnumeric": "Calc", "org.xfce.screenshooter": "Gallery", "gnome-disks": "Files",
+    "accessories-text-editor": "Notes", "x-office-calendar": "Calendar", "preferences-system-time": "Clock", "calamares": "Install", "blueman-manager": "Bluetooth", "pavucontrol": "Speaker",
     "nm-connection-editor": "Wifi", "xarchiver": "Vault", "wdisplays": "Display", "user-trash": "Trash", "folder-download": "Download",
     "system-search": "Search", "android": "Android", "web-browser": "Browser", "accessories-calculator": "Calc",
     "network-wireless": "Wifi", "bluetooth": "Bluetooth", "video-display": "Display", "audio-volume-high": "Speaker",

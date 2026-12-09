@@ -1,0 +1,28 @@
+VELTHON OS 1.0
+© 2026 VELTHON Design & Development, Milton, Ontario, Canada. All rights reserved.
+Designed by Hany Salama · velthon.tech
+
+1. VELTHON's own work
+The VELTHON name and V mark, the VELTHON interface (menu bar, Dock, Launchpad, Search,
+Settings, Control Center look), the VELTHON icons, boot intro, wallpapers and skies,
+themes, and the VELTHON apps (Notes, Calendar, Clock, Android apps, Settings) are owned by
+VELTHON Design & Development. They may not be copied, rebranded or sold without written
+permission.
+
+2. Open-source software
+VELTHON OS is built on Debian GNU/Linux and includes many open-source programs (for example
+the Linux kernel, labwc, Firefox ESR, Thunar, Waydroid and LibreOffice components). Each of
+them is licensed by its own authors under its own licence (GPL, LGPL, MIT, MPL, Apache and
+others). Nothing in this notice limits the rights those licences give you. The full licence
+of every package is in /usr/share/doc/<package>/copyright and in Settings › About › Licences.
+Source code for these packages is available from Debian (https://www.debian.org).
+
+3. Android apps
+Android apps run through Waydroid. Each app is covered by its own developer's terms.
+Google apps (when the "With Google apps" option is chosen) are subject to Google's terms.
+
+4. No warranty
+VELTHON OS is provided "as is", without warranty of any kind, to the extent the law allows.
+
+5. Contact
+VELTHON Design & Development · velthon.tech

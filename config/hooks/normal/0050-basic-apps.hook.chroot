@@ -1,0 +1,6 @@
+#!/bin/sh
+# Basic apps for a complete desktop. Each one is optional, so a package missing from the archive never breaks the build.
+export DEBIAN_FRONTEND=noninteractive
+for p in libnotify-bin sound-theme-freedesktop xarchiver lxtask guvcview audacious abiword gnumeric simple-scan gnome-disk-utility; do
+  apt-get install -y --no-install-recommends "$p" || echo "VELTHON: skipped $p"
+done

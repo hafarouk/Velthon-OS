@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+Comment=Your month and your events
+Exec=velthon-calendar
+Icon=x-office-calendar
+Categories=Office;Calendar;
+Keywords=calendar;events;date;
