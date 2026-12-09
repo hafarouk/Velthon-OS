@@ -117,11 +117,19 @@ class Home(Gtk.Window):
         if left:
             self.setup_label.set_text(f"Finish setting up VELTHON · {len(left)} left  ›")
             self.next_step = left[0][2]
-        sky = C.sky_name(w)
+        wp = C.settings().get("wallpaper", "dusk")
+        if wp.startswith("#"):
+            sky, path = wp, None
+        elif wp != "sky" and os.path.exists(C.wallpaper_file(wp)):
+            sky, path = wp, C.wallpaper_file(wp)
+        else:
+            sky = C.sky_name(w)
+            path = f"{C.SHARE}/sky/{sky}.jpg"
         if sky != self.sky_name:
             self.sky_name = sky
             try:
-                self.sky = GdkPixbuf.Pixbuf.new_from_file(f"{C.SHARE}/sky/{sky}.jpg")
+                self.sky = GdkPixbuf.Pixbuf.new_from_file(path) if path else None
+                self.cache = None
             except Exception:
                 self.sky = None
             self.area.queue_draw()
@@ -133,19 +141,25 @@ class Home(Gtk.Window):
     def animate(self):
         # a very slow drift so the sky feels alive (cheap: redraw a few times a second)
         self.drift = (self.drift + 0.004) % 2.0
-        self.area.queue_draw()
+        if C.settings().get("wallpaper", "dusk") == "sky":
+            self.area.queue_draw()
         return True
 
     def paint(self, w, cr):
         a = w.get_allocation()
-        cr.set_source_rgb(0.04, 0.04, 0.05)
+        wp = self.sky_name or ""
+        if wp.startswith("#"):
+            cr.set_source_rgb(*[int(wp[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+        else:
+            cr.set_source_rgb(0.04, 0.04, 0.05)
         cr.paint()
+        moving = not (wp.startswith("#") or os.path.exists(C.wallpaper_file(wp)))   # only the living sky drifts
         if self.sky is not None:
             # scale the sky once per size, then only slide it (cheap on a small laptop)
             key = (self.sky_name, a.width, a.height)
             if self.cache is None or self.cache[0] != key:
                 sw, sh = self.sky.get_width(), self.sky.get_height()
-                scale = max(a.width / sw, a.height / sh) * 1.06
+                scale = max(a.width / sw, a.height / sh) * (1.06 if moving else 1.0)
                 pb = self.sky.scale_simple(int(sw * scale), int(sh * scale), GdkPixbuf.InterpType.BILINEAR)
                 surf = cairo.ImageSurface(cairo.FORMAT_RGB24, pb.get_width(), pb.get_height())
                 c2 = cairo.Context(surf)
@@ -153,7 +167,7 @@ class Home(Gtk.Window):
                 c2.paint()
                 self.cache = (key, surf)
             surf = self.cache[1]
-            d = self.drift if self.drift < 1 else 2 - self.drift
+            d = (self.drift if self.drift < 1 else 2 - self.drift) if moving else 0.5
             ox = (a.width - surf.get_width()) / 2 + (d - 0.5) * 22
             oy = (a.height - surf.get_height()) / 2 + (d - 0.5) * 8
             cr.set_source_surface(surf, round(ox), round(oy))

@@ -294,11 +294,46 @@ class Settings(Gtk.Window):
             b.connect("clicked", lambda _b, c=code: (C.save(icon_color=c), self.refresh_icons()))
             row.pack_start(b, False, False, 0)
         self.body.pack_start(row, False, False, 0)
+        self.h2("Wallpaper")
+        cur = s.get("wallpaper", "dusk")
+        from gi.repository import GdkPixbuf
+        flow = Gtk.FlowBox(max_children_per_line=5, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE,
+                           column_spacing=10, row_spacing=10, homogeneous=True)
+        for code, name in C.WALLPAPERS:
+            f = f"{C.SHARE}/sky/{C.sky_name(None)}.jpg" if code == "sky" else C.wallpaper_file(code)
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 128, -1, True)
+                if code == "sky":          # portrait sky photo: crop to a 16:9 thumbnail
+                    pb = pb.new_subpixbuf(0, max(0, pb.get_height() // 2 - 36), 128, min(72, pb.get_height()))
+                pb = pb.scale_simple(128, 72, GdkPixbuf.InterpType.BILINEAR)
+            except Exception:
+                pb = None
+            flow.add(self.wall_tile(Gtk.Image.new_from_pixbuf(pb) if pb else Gtk.Label(label=name), name, code, cur))
+        for code, name in C.SOLIDS:
+            da = Gtk.DrawingArea()
+            da.set_size_request(128, 72)
+            da.connect("draw", lambda w, cr, c=code: (cr.set_source_rgb(*[int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]), cr.paint()))
+            flow.add(self.wall_tile(da, name, code, cur))
+        self.body.pack_start(flow, False, False, 0)
         self.h2("Desktop")
-        self.row("Living sky", "The desktop follows your weather and the time of day", None, "weather-few-clouds")
         self.row("VELTHON intro", "Play the VELTHON logo animation when the laptop starts",
                  self.switch(s.get("intro", True), lambda v: C.save(intro=v)), "start-here")
         self.row("Watch the intro now", None, self.button("Play", lambda: C.run("velthon-intro", "--force"), False), "media-playback-start")
+
+    def wall_tile(self, pic, name, code, cur):
+        b = Gtk.Button()
+        b.get_style_context().add_class("v-flat")
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        v.get_style_context().add_class("st-swatch")
+        if code == cur:
+            v.get_style_context().add_class("on")
+        v.pack_start(pic, False, False, 0)
+        lab = Gtk.Label(label=name)
+        lab.get_style_context().add_class("st-sub")
+        v.pack_start(lab, False, False, 0)
+        b.add(v)
+        b.connect("clicked", lambda *_: (C.save(wallpaper=code), self.p_appearance()))
+        return b
 
     def refresh_icons(self):
         import shutil

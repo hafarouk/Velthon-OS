@@ -27,6 +27,7 @@ DEFAULTS = {
     "theme": "gold-night",
     "gold_icons": True,
     "icon_color": "theme",
+    "wallpaper": "dusk",
     "intro": True,
     "dock_size": 42,
     "dock_magnify": True,
@@ -69,6 +70,16 @@ def theme():
 
 
 ICON_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#C9CDD3", "Silver"), ("#F4EFE2", "Cream"), ("#5B8CFF", "Royal Blue"), ("#E8A0B4", "Rose")]
+
+
+WALLPAPERS = [("sky", "Living sky"), ("dusk", "Dusk"), ("gold-silk", "Gold silk"), ("midnight", "Midnight"), ("royal", "Royal"),
+              ("aurora", "Aurora"), ("dunes", "Dunes"), ("graphite", "Graphite"), ("ivory", "Ivory")]
+SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#14213D", "Navy"), ("#1F3B2D", "Forest"), ("#3B1F3A", "Plum"),
+          ("#6B4E16", "Bronze"), ("#F4EFE2", "Ivory"), ("#C9CDD3", "Silver")]
+
+
+def wallpaper_file(name):
+    return f"{SHARE}/wallpapers/{name}.jpg"
 
 
 def icon_color():

@@ -37,6 +37,10 @@ velthon-session apply-theme >/dev/null 2>&1; velthon-launchpad >/dev/null 2>&1 &
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="gold-night", icon_color="#C9CDD3")'
 velthon-session apply-theme >/dev/null 2>&1; shot 17_icons_silver 8
 velthon-settings appearance >/dev/null 2>&1 & shot 18_settings_icon_colours 6; pkill -f velthon/settings.py
+for w in gold-silk ivory "#14213D" dusk; do
+  python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(wallpaper='$w')"
+  shot "20_wallpaper_$(echo $w | tr -d '#')" 6
+done
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="gold-night", icon_color="theme")'
 velthon-session apply-theme >/dev/null 2>&1; sleep 4
 log "== Android support"

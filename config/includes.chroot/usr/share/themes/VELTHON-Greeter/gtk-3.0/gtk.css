@@ -1,0 +1,50 @@
+/* VELTHON sign-in screen (LightDM GTK greeter) */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+* { font-family: Inter, sans-serif; }
+
+#panel_window { background: transparent; color: #F4EFE2; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+#panel_window menubar, #panel_window menuitem { background: transparent; color: #F4EFE2; box-shadow: none; border: none; }
+#panel_window label { color: #F4EFE2; font-weight: 600; }
+
+#login_window, #restart_dialog, #shutdown_dialog {
+  background-color: rgba(11, 11, 14, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  padding: 18px;
+}
+#login_window #content_frame, #login_window #buttonbox_frame, #login_window #greeter_infobar { background: transparent; border: none; }
+#login_window label, #login_window #message_label { color: #F4EFE2; }
+
+#login_window entry {
+  background: rgba(255, 255, 255, 0.07);
+  color: #F4EFE2;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 8px 12px;
+  min-height: 22px;
+  box-shadow: none;
+  caret-color: #F8C400;
+}
+#login_window entry:focus { border-color: #F8C400; }
+#login_window entry placeholder { color: rgba(244, 239, 226, 0.45); }
+
+#login_window button {
+  background: rgba(255, 255, 255, 0.08);
+  color: #F4EFE2;
+  border: none;
+  border-radius: 12px;
+  padding: 6px 18px;
+  box-shadow: none;
+  text-shadow: none;
+}
+#login_window #login_button, #login_window button.default, #login_window button.suggested-action {
+  background: #F8C400;
+  color: #0B0B0B;
+  font-weight: 700;
+}
+#login_window #login_button:hover { background: #FFD84D; }
+#login_window combobox button { background: rgba(255,255,255,0.07); }
+infobar, infobar revealer > box { background: transparent; border: none; }
+infobar.error label { color: #FF8A80; }
