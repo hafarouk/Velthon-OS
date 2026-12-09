@@ -1,0 +1,72 @@
+#!/bin/sh
+# VELTHON session helper: start, autostart, theme, lock, on-screen display, night light.
+CONF="$HOME/.config/velthon"
+cmd="$1"; shift
+gtk_theme() {
+  dark=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print(int(C.theme()["dark"]))' 2>/dev/null || echo 1)
+  if [ "$dark" = 1 ]; then g=WhiteSur-Dark; i=WhiteSur-dark; s=prefer-dark; l=VELTHON-Dark; else g=WhiteSur-Light; i=WhiteSur-light; s=prefer-light; l=VELTHON-Light; fi
+  [ -d /usr/share/themes/$g ] || g=$( [ "$dark" = 1 ] && echo Adwaita-dark || echo Adwaita )
+  [ -d /usr/share/icons/$i ] || i=Papirus
+  gsettings set org.gnome.desktop.interface gtk-theme "$g"
+  gsettings set org.gnome.desktop.interface icon-theme "$i"
+  gsettings set org.gnome.desktop.interface color-scheme "$s"
+  sed -i "s#<name>VELTHON-[A-Za-z]*</name>#<name>$l</name>#" "$HOME/.config/labwc/rc.xml" 2>/dev/null
+}
+case "$cmd" in
+  start)
+    export XDG_CURRENT_DESKTOP=labwc:wlroots XDG_SESSION_DESKTOP=velthon MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" \
+           GDK_BACKEND="wayland,x11" SDL_VIDEODRIVER=wayland _JAVA_AWT_WM_NONREPARENTING=1 XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+    # first login: give the user the VELTHON desktop files
+    [ -f "$HOME/.config/labwc/rc.xml" ] || { mkdir -p "$HOME/.config"; cp -rn /etc/skel/.config/. "$HOME/.config/"; }
+    exec labwc ;;
+  autostart)
+    dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP >/dev/null 2>&1
+    python3 /usr/lib/velthon/velthon/style.py
+    gtk_theme
+    velthon-home &
+    waybar -c /etc/velthon/waybar/config.jsonc -s "$CONF/waybar.css" &
+    velthon-dock &
+    swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &
+    nm-applet --indicator &
+    blueman-applet &
+    lxpolkit &
+    swayidle -w timeout 300 'velthon-session lock' timeout 330 'wlopm --off "*"' resume 'wlopm --on "*"' before-sleep 'velthon-session lock' &
+    [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
+    xdg-user-dirs-update
+    grep -q velthon.test /proc/cmdline && /usr/lib/velthon/velthon-selftest &
+    # first run: open the setup checklist once
+    [ -f "$CONF/welcomed" ] || { mkdir -p "$CONF"; touch "$CONF/welcomed"; sleep 3; velthon-settings setup & }
+    ;;
+  apply-theme)
+    python3 /usr/lib/velthon/velthon/style.py
+    gtk_theme
+    labwc --reconfigure
+    pkill -x waybar; waybar -c /etc/velthon/waybar/config.jsonc -s "$CONF/waybar.css" >/dev/null 2>&1 &
+    swaync-client -rs >/dev/null 2>&1
+    rm -rf "$HOME/.cache/velthon/icons"; pkill -f velthon/dock.py; sleep 0.3; velthon-dock >/dev/null 2>&1 &
+    ;;
+  lock)
+    pgrep -x swaylock >/dev/null && exit 0
+    exec swaylock -f -i /usr/share/velthon/sky/night.jpg -s fill --indicator-radius 70 --inside-color 0b0b0bcc --ring-color f8c400 \
+      --key-hl-color f4efe2 --line-color 00000000 --text-color f4efe2 --font Inter ;;
+  confirm)
+    a=$(printf 'Cancel\n%s\n' "$([ "$1" = reboot ] && echo 'Restart now' || echo 'Shut down now')" | fuzzel --dmenu --config "$HOME/.config/velthon/fuzzel.ini" --lines 2 --width 20 --prompt "")
+    case "$a" in "Restart now") systemctl reboot ;; "Shut down now") systemctl poweroff ;; esac ;;
+  osd)  # volume / brightness keys with a small on-screen indicator
+    case "$1" in
+      up) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;; down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+      mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+      bup) brightnessctl -q s 8%+ ;; bdown) brightnessctl -q -n2 s 8%- ;;
+    esac
+    case "$1" in
+      up|down|mute) v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{print int($2*100)}'); m=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q MUTED && echo " (muted)")
+        notify-send -t 1200 -h string:x-canonical-private-synchronous:osd -h int:value:$v -i audio-volume-high "Volume$m" ;;
+      *) v=$(( $(brightnessctl g) * 100 / $(brightnessctl m) ))
+        notify-send -t 1200 -h string:x-canonical-private-synchronous:osd -h int:value:$v -i display-brightness "Brightness" ;;
+    esac ;;
+  night-light) pgrep -x wlsunset >/dev/null || wlsunset -t 3800 -T 6500 >/dev/null 2>&1 & ;;
+  screenshot)
+    mkdir -p "$HOME/Pictures/Screenshots"; f="$HOME/Pictures/Screenshots/Screenshot $(date '+%Y-%m-%d at %H.%M.%S').png"
+    if [ "$1" = area ]; then g=$(slurp) || exit 0; grim -g "$g" "$f"; else grim "$f"; fi
+    wl-copy < "$f"; notify-send -i "$f" "Screenshot saved" "Copied too — paste it anywhere" ;;
+esac

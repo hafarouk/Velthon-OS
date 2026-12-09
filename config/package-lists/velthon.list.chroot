@@ -1,0 +1,23 @@
+# --- base system
+linux-image-amd64 live-boot live-config live-config-systemd systemd-sysv systemd-timesyncd sudo dbus-user-session polkitd pkexec
+locales tzdata ca-certificates curl wget less nano zstd bash-completion man-db pciutils usbutils lshw dmidecode efibootmgr
+network-manager wpasupplicant iw rfkill wireless-regdb bluez bluez-obexd
+# --- drivers for the ThinkPad 11e Chromebook (Bay Trail) and similar laptops
+firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-intel-sound firmware-sof-signed firmware-intel-graphics firmware-realtek firmware-atheros intel-microcode
+mesa-vulkan-drivers libgl1-mesa-dri libegl-mesa0 i965-va-driver intel-media-va-driver mesa-va-drivers va-driver-all
+pipewire pipewire-pulse pipewire-alsa wireplumber alsa-ucm-conf alsa-utils
+keyd iio-sensor-proxy tlp zram-tools earlyoom udisks2 gvfs gvfs-backends upower
+# --- VELTHON desktop (Wayland)
+labwc xwayland waybar sway-notification-center swayidle swaylock fuzzel wlsunset wlrctl wlopm wlr-randr wdisplays
+grim slurp wl-clipboard wtype brightnessctl playerctl libnotify-bin xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs shared-mime-info desktop-file-utils
+lightdm lightdm-gtk-greeter lxpolkit gnome-keyring libpam-gnome-keyring network-manager-gnome blueman pavucontrol
+python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 librsvg2-common librsvg2-bin
+dconf-gsettings-backend dconf-cli gsettings-desktop-schemas adwaita-icon-theme papirus-icon-theme hicolor-icon-theme
+fonts-inter fonts-noto-core fonts-noto-color-emoji fonts-font-awesome fonts-dejavu-core
+plymouth plymouth-label
+# --- apps (light ones, chosen for 4 GB RAM and 16 GB storage)
+firefox-esr thunar thunar-archive-plugin thunar-volman tumbler xarchiver foot mousepad ristretto celluloid evince galculator nwg-look
+# --- installer
+calamares calamares-settings-debian
+# --- Android apps (Waydroid itself comes from Debian backports in a hook)
+lxc python3-gbinder

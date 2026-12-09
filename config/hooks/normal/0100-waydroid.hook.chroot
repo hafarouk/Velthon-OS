@@ -1,0 +1,6 @@
+#!/bin/sh
+# Android apps: Waydroid 1.6 from Debian 13 backports
+set -e
+apt-get update
+apt-get install -y --no-install-recommends -t trixie-backports waydroid python3-gbinder
+systemctl disable waydroid-container.service || true

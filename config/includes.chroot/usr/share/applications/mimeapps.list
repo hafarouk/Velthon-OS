@@ -1,0 +1,12 @@
+[Default Applications]
+application/vnd.android.package-archive=velthon-apk.desktop
+inode/directory=thunar.desktop
+text/plain=org.xfce.mousepad.desktop
+image/png=org.xfce.ristretto.desktop
+image/jpeg=org.xfce.ristretto.desktop
+video/mp4=io.github.celluloid_player.Celluloid.desktop
+audio/mpeg=io.github.celluloid_player.Celluloid.desktop
+application/pdf=org.gnome.Evince.desktop
+x-scheme-handler/http=firefox-esr.desktop
+x-scheme-handler/https=firefox-esr.desktop
+text/html=firefox-esr.desktop

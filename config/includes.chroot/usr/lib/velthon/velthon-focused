@@ -1,0 +1,7 @@
+#!/bin/sh
+# Name of the focused app for the menu bar (like the app name on a Mac); "VELTHON" on the desktop.
+name=$(wlrctl toplevel list state:active 2>/dev/null | head -1 | cut -d: -f1)
+[ -z "$name" ] && { echo "VELTHON"; exit 0; }
+f=$(grep -lis "^StartupWMClass=$name\$" /usr/share/applications/*.desktop 2>/dev/null | head -1)
+[ -z "$f" ] && f=$(ls "/usr/share/applications/$name.desktop" "$HOME/.local/share/applications/$name.desktop" 2>/dev/null | head -1)
+if [ -n "$f" ]; then sed -n 's/^Name=//p' "$f" | head -1; else echo "$name" | sed 's/.*\.//' | awk '{print toupper(substr($0,1,1)) substr($0,2)}'; fi

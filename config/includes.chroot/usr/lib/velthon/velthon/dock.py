@@ -1,0 +1,302 @@
+"""VELTHON Dock — the launcher's bottom bar for the laptop.
+
+Gold VELTHON icons on dark glass tiles, the gold V in the middle opens Launchpad (all apps),
+icons grow under the pointer, a gold dot marks open apps, right-click to keep or remove.
+"""
+import os
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C  # noqa: E402
+
+PAD = 8
+
+
+class Item:
+    def __init__(self, dock, app=None, kind="app"):
+        self.dock, self.app, self.kind = dock, app, kind
+        self.scale = 1.0
+        self.base = None
+        self.box = Gtk.EventBox()
+        self.box.set_visible_window(False)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        col.set_valign(Gtk.Align.END)
+        self.tile = Gtk.Box()
+        self.tile.get_style_context().add_class("v-gold-v" if kind == "v" else "v-tile")
+        self.tile.set_halign(Gtk.Align.CENTER)
+        self.img = Gtk.Image()
+        self.img.set_halign(Gtk.Align.CENTER)
+        self.img.set_valign(Gtk.Align.CENTER)
+        self.img.set_hexpand(True)
+        self.tile.add(self.img)
+        self.dot = Gtk.Box()
+        self.dot.set_size_request(5, 5)
+        self.dot.set_halign(Gtk.Align.CENTER)
+        self.dot.get_style_context().add_class("v-dot")
+        col.pack_start(self.tile, False, False, 0)
+        col.pack_start(self.dot, False, False, 0)
+        self.box.add(col)
+        name = {"v": "All apps", "trash": "Trash", "downloads": "Downloads"}.get(kind) or app.get_display_name()
+        self.box.set_tooltip_text(name)
+        self.box.connect("button-release-event", self.on_click)
+        self.load()
+
+    def load(self):
+        size = self.dock.size
+        big = int(size * 1.55)
+        if self.kind == "v":
+            self.base = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-mark-ink.svg", big, big)
+        elif self.kind == "trash":
+            self.base = C.icon("user-trash", big)
+        elif self.kind == "downloads":
+            self.base = C.icon("folder-download", big)
+        else:
+            self.base = C.icon(self.app, big)
+        self.apply(1.0)
+
+    def apply(self, scale):
+        self.scale = scale
+        size = self.dock.size
+        tile = int(size * scale)
+        inner = int(tile * (0.5 if self.kind == "v" else 0.66))
+        self.tile.set_size_request(tile, tile)
+        if self.base is not None:
+            self.img.set_from_pixbuf(self.base.scale_simple(max(inner, 8), max(inner, 8), GdkPixbuf.InterpType.BILINEAR))
+
+    def set_running(self, on):
+        ctx = self.dot.get_style_context()
+        (ctx.add_class if on else ctx.remove_class)("on")
+
+    def on_click(self, _w, ev):
+        if ev.button == 3 and self.kind == "app":
+            self.dock.menu(self, ev)
+            return True
+        if ev.button != 1:
+            return False
+        self.bounce()
+        if self.kind == "v":
+            C.run("velthon-launchpad")
+        elif self.kind == "trash":
+            C.run("thunar", "trash:///")
+        elif self.kind == "downloads":
+            C.run("thunar", os.path.join(C.HOME, "Downloads"))
+        else:
+            C.launch(self.app)
+        return True
+
+    def bounce(self):
+        steps = [1.08, 1.16, 1.1, 1.04, 1.0]
+
+        def tick():
+            if not steps:
+                self.dock.relayout()
+                return False
+            self.apply(max(self.scale, steps.pop(0)))
+            return True
+        GLib.timeout_add(45, tick)
+
+
+class Dock(Gtk.Window):
+    def __init__(self):
+        super().__init__()
+        self.s = C.settings()
+        self.size = int(self.s["dock_size"])
+        self.items = []
+        self.mouse_x = None
+        self.set_app_paintable(True)
+        vis = self.get_screen().get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_namespace(self, "velthon-dock")
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 6)
+
+        self.outer = Gtk.EventBox()
+        self.outer.set_visible_window(False)
+        self.outer.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK)
+        self.outer.connect("motion-notify-event", self.on_motion)
+        self.outer.connect("leave-notify-event", self.on_leave)
+        self.outer.connect("enter-notify-event", lambda *_: self.reveal(True))
+        self.add(self.outer)
+        self.css = None
+        self.build()
+        self.connect("destroy", Gtk.main_quit)
+        self.show_all()
+        GLib.timeout_add_seconds(2, self.poll)
+        mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        mon.connect("changed", lambda *_: GLib.timeout_add(300, self.reload))
+        self._mon = mon
+        Gio.AppInfoMonitor.get().connect("changed", lambda *_: GLib.timeout_add(800, self.reload))
+
+    # ---------------------------------------------------------- style
+    def style(self):
+        t = C.theme()
+        extra = f"""
+        window {{ background: transparent; }}
+        .v-dock {{ background: {t['glass']}; border: 1px solid {t['edge']}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
+                   box-shadow: 0 10px 30px rgba(0,0,0,0.35); }}
+        .v-tile {{ background: {'#0B0B0B' if t['dark'] else '#FFFFFF'}; border: 1px solid alpha({t['accent']}, 0.55); border-radius: 30%; }}
+        .v-gold-v {{ background: {t['accent']}; border-radius: 999px; box-shadow: 0 0 18px alpha({t['accent']}, 0.45); }}
+        .v-dot {{ border-radius: 3px; background: transparent; }}
+        .v-dot.on {{ background: {t['accent']}; }}
+        .v-sep {{ background: {t['edge']}; min-width: 1px; margin: 8px 6px 10px 6px; }}
+        """
+        self.css = C.apply_css(extra)
+
+    # ---------------------------------------------------------- content
+    def pinned_apps(self):
+        by_id = {C.app_id(a): a for a in C.all_apps()}
+        return [by_id[p] for p in self.s["dock_pins"] if p in by_id]
+
+    def build(self):
+        self.style()
+        for c in self.outer.get_children():
+            self.outer.remove(c)
+        self.items = []
+        row = Gtk.Box(spacing=7)
+        row.get_style_context().add_class("v-dock")
+        row.set_valign(Gtk.Align.END)
+        pins = self.pinned_apps()
+        half = (len(pins) + 1) // 2
+        # left apps · gold V · right apps — like the launcher's orbit around the V
+        for a in pins[:half]:
+            self.add_item(row, Item(self, a))
+        self.add_item(row, Item(self, kind="v"))
+        for a in pins[half:]:
+            self.add_item(row, Item(self, a))
+        self.extra_box = Gtk.Box(spacing=7)
+        row.pack_start(self.extra_box, False, False, 0)
+        sep = Gtk.Box()
+        sep.get_style_context().add_class("v-sep")
+        row.pack_start(sep, False, False, 0)
+        self.add_item(row, Item(self, kind="downloads"))
+        self.add_item(row, Item(self, kind="trash"))
+        holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        holder.set_size_request(-1, int(self.size * 1.6) + PAD + 16)
+        holder.pack_end(row, False, False, 0)
+        self.outer.add(holder)
+        self.extras = []
+        self.update_exclusive()
+        self.outer.show_all()
+        self.poll()
+
+    def add_item(self, row, item):
+        self.items.append(item)
+        row.pack_start(item.box, False, False, 0)
+
+    def update_exclusive(self):
+        if self.s["dock_autohide"]:
+            GtkLayerShell.set_exclusive_zone(self, 0)
+        else:
+            GtkLayerShell.set_exclusive_zone(self, self.size + PAD + 18)
+
+    def reload(self):
+        self.s = C.settings()
+        self.size = int(self.s["dock_size"])
+        self.build()
+        return False
+
+    # ---------------------------------------------------------- open apps
+    def poll(self):
+        ids = C.running_ids()
+        pinned = {C.app_id(a) for a in self.pinned_apps()}
+        for it in self.items:
+            if it.kind == "app":
+                it.set_running(C.is_running(it.app, ids))
+        # open apps that are not pinned appear after the pinned ones
+        running = [a for a in C.all_apps() if C.app_id(a) not in pinned and C.is_running(a, ids)]
+        want = [C.app_id(a) for a in running]
+        have = [C.app_id(i.app) for i in self.extras]
+        if want != have:
+            for i in self.extras:
+                self.extra_box.remove(i.box)
+                self.items.remove(i)
+            self.extras = []
+            for a in running:
+                it = Item(self, a)
+                it.set_running(True)
+                self.extras.append(it)
+                self.items.append(it)
+                self.extra_box.pack_start(it.box, False, False, 0)
+            self.extra_box.show_all()
+        return True
+
+    # ---------------------------------------------------------- magnification
+    def on_motion(self, _w, ev):
+        if not self.s["dock_magnify"]:
+            return False
+        self.mouse_x = ev.x
+        self.relayout()
+        return False
+
+    def on_leave(self, _w, ev):
+        if ev.detail == Gdk.NotifyType.INFERIOR:
+            return False
+        self.mouse_x = None
+        self.relayout()
+        if self.s["dock_autohide"]:
+            GLib.timeout_add(700, lambda: self.reveal(False))
+        return False
+
+    def relayout(self):
+        span = self.size * 2.6
+        for it in self.items:
+            if self.mouse_x is None:
+                target = 1.0
+            else:
+                alloc = it.box.get_allocation()
+                ok, x, _y = it.box.translate_coordinates(self.outer, 0, 0)
+                cx = (x if ok else alloc.x) + alloc.width / 2
+                d = abs(self.mouse_x - cx)
+                target = 1.0 + 0.5 * max(0.0, 1.0 - d / span)
+            if abs(target - it.scale) > 0.03:
+                it.apply(target)
+        return False
+
+    def reveal(self, show):
+        if not self.s["dock_autohide"]:
+            return False
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 6 if show else -(self.size + 18))
+        return False
+
+    # ---------------------------------------------------------- right-click menu
+    def menu(self, item, ev):
+        m = Gtk.Menu()
+        pins = list(self.s["dock_pins"])
+        aid = C.app_id(item.app)
+
+        def add(label, fn):
+            mi = Gtk.MenuItem(label=label)
+            mi.connect("activate", lambda *_: fn())
+            m.append(mi)
+        add("Open", lambda: C.launch(item.app))
+        add("New window", lambda: item.app.launch([], None))
+        if aid in pins:
+            add("Remove from Dock", lambda: C.save(dock_pins=[p for p in pins if p != aid]))
+        else:
+            add("Keep in Dock", lambda: C.save(dock_pins=pins + [aid]))
+        if item in self.extras or C.is_running(item.app, C.running_ids()):
+            m.append(Gtk.SeparatorMenuItem())
+            add("Quit", lambda: C.close_app(item.app))
+        m.show_all()
+        m.popup_at_pointer(ev)
+
+
+def main():
+    sock = C.single_instance("dock")
+    if sock is None:
+        return
+    Dock()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs as root (through pkexec) from the Android set-up window.
+set -e
+TYPE="${1:-VANILLA}"
+case "$TYPE" in VANILLA|GAPPS) ;; *) echo "bad type"; exit 2 ;; esac
+modprobe binder_linux devices=binder,hwbinder,vndbinder 2>/dev/null || true
+echo "Downloading Android ($TYPE)…"
+waydroid init -s "$TYPE" -f 2>&1
+echo "Starting the Android service…"
+systemctl enable --now waydroid-container 2>&1
+echo "Done"

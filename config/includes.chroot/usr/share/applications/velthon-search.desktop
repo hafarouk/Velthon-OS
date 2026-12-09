@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=VELTHON Search
+Comment=Find apps, files and settings
+Exec=velthon-search
+Icon=system-search
+Categories=Utility;
+NoDisplay=true\n

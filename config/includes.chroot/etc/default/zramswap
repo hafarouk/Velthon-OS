@@ -1,0 +1,4 @@
+# VELTHON: compressed memory instead of a swap file (4 GB RAM, eMMC storage)
+ALGO=zstd
+PERCENT=60
+PRIORITY=100

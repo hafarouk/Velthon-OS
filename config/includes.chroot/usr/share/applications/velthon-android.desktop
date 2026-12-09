@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Android apps
+Comment=Run Android apps and install APKs
+Exec=velthon-android
+Icon=android
+Categories=System;
+Keywords=apk;android;google;play;\n

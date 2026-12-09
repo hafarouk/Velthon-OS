@@ -1,0 +1,1 @@
+EARLYOOM_ARGS="-m 4 -s 10 -r 0 --avoid '(^|/)(labwc|waybar|swaync|Xwayland|python3)$' --prefer '(^|/)(Web Content|Isolated Web Co|firefox-esr)$'"

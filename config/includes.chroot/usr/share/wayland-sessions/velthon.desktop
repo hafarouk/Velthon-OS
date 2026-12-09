@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=VELTHON
+Comment=VELTHON OS desktop
+Exec=velthon-session start
+Type=Application
+DesktopNames=labwc;wlroots

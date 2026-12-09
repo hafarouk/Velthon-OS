@@ -1,0 +1,19 @@
+#!/bin/sh
+# Mac-style GTK theme and icons (WhiteSur, open source), with the VELTHON mark in place of any vendor logo.
+set -x
+apt-get install -y --no-install-recommends git sassc libglib2.0-bin libxml2-utils
+cd /tmp
+git clone --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git && cd WhiteSur-gtk-theme && \
+  (./install.sh -d /usr/share/themes -c dark -c light -N stable || ./install.sh -d /usr/share/themes -c Dark -c Light)
+cd /tmp
+git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git && cd WhiteSur-icon-theme && ./install.sh -d /usr/share/icons
+cd /
+rm -rf /tmp/WhiteSur-gtk-theme /tmp/WhiteSur-icon-theme
+# VELTHON mark instead of any vendor logo
+for f in $(find /usr/share/icons/WhiteSur* \( -iname 'start-here*' -o -iname 'distributor-logo*' -o -iname '*apple*' -o -iname 'view-app-grid*' \) -name '*.svg' 2>/dev/null); do
+  case "$f" in *view-app-grid*) ;; *) cp /usr/share/velthon/brand/velthon-mark.svg "$f" ;; esac
+done
+ls /usr/share/themes /usr/share/icons
+apt-get purge -y git sassc libxml2-utils || true
+apt-get autoremove -y --purge || true
+exit 0

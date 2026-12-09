@@ -1,0 +1,115 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 28,
+  "spacing": 0,
+  "exclusive": true,
+  "modules-left": [
+    "image#velthon",
+    "custom/app"
+  ],
+  "modules-center": [],
+  "modules-right": [
+    "tray",
+    "custom/android",
+    "bluetooth",
+    "network",
+    "pulseaudio",
+    "battery",
+    "custom/search",
+    "custom/control",
+    "clock"
+  ],
+  "image#velthon": {
+    "path": "/usr/share/velthon/brand/velthon-mark.svg",
+    "size": 17,
+    "on-click": "velthon-menu",
+    "tooltip": false
+  },
+  "custom/app": {
+    "exec": "/usr/lib/velthon/velthon-focused",
+    "interval": 1,
+    "tooltip": false,
+    "on-click": "velthon-launchpad"
+  },
+  "tray": {
+    "icon-size": 15,
+    "spacing": 8
+  },
+  "custom/android": {
+    "exec": "waydroid status 2>/dev/null | grep -q 'Session:.*RUNNING' && echo '' || echo ''",
+    "interval": 10,
+    "tooltip-format": "Android is running — click to stop it and free memory",
+    "on-click": "velthon-android stop"
+  },
+  "bluetooth": {
+    "format": "",
+    "format-disabled": "",
+    "format-off": "",
+    "format-connected": " {num_connections}",
+    "tooltip-format": "{controller_alias}",
+    "on-click": "velthon-settings bluetooth"
+  },
+  "network": {
+    "format-wifi": "",
+    "format-ethernet": "",
+    "format-disconnected": "",
+    "tooltip-format-wifi": "{essid} · {signalStrength}%",
+    "on-click": "velthon-settings wifi"
+  },
+  "pulseaudio": {
+    "format": "{icon}",
+    "format-muted": "",
+    "format-icons": {
+      "default": [
+        "",
+        "",
+        ""
+      ]
+    },
+    "scroll-step": 5,
+    "tooltip-format": "Volume {volume}%",
+    "on-click": "velthon-settings sound"
+  },
+  "battery": {
+    "format": "{icon}  {capacity}%",
+    "format-charging": "  {capacity}%",
+    "format-icons": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "states": {
+      "warning": 25,
+      "critical": 10
+    },
+    "tooltip-format": "{timeTo}",
+    "on-click": "velthon-settings battery"
+  },
+  "custom/search": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "velthon-search"
+  },
+  "custom/control": {
+    "exec": "swaync-client -swb",
+    "return-type": "json",
+    "format": "{icon}",
+    "format-icons": {
+      "notification": "<span foreground='#F8C400'></span>",
+      "none": "",
+      "dnd-notification": "",
+      "dnd-none": ""
+    },
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "escape": true
+  },
+  "clock": {
+    "format": "{:%a %b %-d  %-I:%M %p}",
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "on-click": "velthon-settings"
+  }
+}

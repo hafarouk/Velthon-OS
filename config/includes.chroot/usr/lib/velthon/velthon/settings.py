@@ -1,0 +1,399 @@
+"""VELTHON Settings — one place for everything, in the VELTHON style."""
+import os
+import re
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C  # noqa: E402
+
+PANELS = [
+    ("setup", "Set up VELTHON", "emblem-default"), ("wifi", "Wi‑Fi", "network-wireless"), ("bluetooth", "Bluetooth", "bluetooth"),
+    ("display", "Display", "video-display"), ("sound", "Sound", "audio-volume-high"), ("appearance", "Appearance", "preferences-desktop-theme"),
+    ("dock", "Dock", "user-desktop"), ("android", "Android apps", "android"), ("keyboard", "Keyboard", "input-keyboard"),
+    ("battery", "Battery", "battery"), ("about", "About", "computer"),
+]
+
+
+def sh(*cmd, timeout=6):
+    try:
+        return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+class Settings(Gtk.Window):
+    def __init__(self, start):
+        super().__init__(title="Settings")
+        self.set_default_size(900, 600)
+        self.set_icon_name("preferences-system")
+        t = C.theme()
+        C.apply_css(f"""
+        .st-side {{ background: {t['surface']}; }}
+        .st-main {{ background: {t['bg']}; }}
+        .st-h1 {{ color: {t['text']}; font-size: 26px; font-weight: 600; }}
+        .st-h2 {{ color: {t['accent']}; font-size: 11px; letter-spacing: 1px; }}
+        .st-row {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 14px; padding: 12px 14px; }}
+        .st-txt {{ color: {t['text']}; font-size: 14px; }}
+        .st-sub {{ color: {t['muted']}; font-size: 12px; }}
+        .st-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 6px 14px; font-weight: 600; box-shadow: none; }}
+        .st-btn2 {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; padding: 6px 14px; box-shadow: none; }}
+        .st-swatch {{ border-radius: 16px; border: 2px solid transparent; padding: 8px; }}
+        .st-swatch.on {{ border-color: {t['accent']}; }}
+        list {{ background: transparent; }}
+        .st-side row {{ border-radius: 10px; padding: 7px 10px; margin: 1px 8px; }}
+        .st-side row:selected {{ background: alpha({t['accent']}, 0.22); }}
+        .st-side label {{ color: {t['text']}; }}
+        scale highlight {{ background: {t['accent']}; }}
+        switch:checked {{ background: {t['accent']}; }}
+        """)
+        paned = Gtk.Box()
+        self.add(paned)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        side.get_style_context().add_class("st-side")
+        side.set_size_request(220, -1)
+        search = Gtk.SearchEntry()
+        search.set_placeholder_text("Search")
+        search.set_margin_top(12)
+        search.set_margin_start(10)
+        search.set_margin_end(10)
+        search.set_margin_bottom(8)
+        side.pack_start(search, False, False, 0)
+        self.nav = Gtk.ListBox()
+        for key, name, icon in PANELS:
+            r = Gtk.ListBoxRow()
+            h = Gtk.Box(spacing=10)
+            h.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 22)), False, False, 0)
+            h.pack_start(Gtk.Label(label=name, xalign=0), True, True, 0)
+            r.add(h)
+            r.key, r.name = key, name
+            self.nav.add(r)
+        self.nav.connect("row-selected", lambda _l, r: r and self.show_panel(r.key))
+        search.connect("search-changed", lambda e: self.nav.set_filter_func(lambda r: e.get_text().lower() in r.name.lower()))
+        side.pack_start(self.nav, True, True, 0)
+        foot = Gtk.Label(label="Designed by Hany Salama")
+        foot.get_style_context().add_class("st-sub")
+        foot.set_margin_bottom(10)
+        side.pack_end(foot, False, False, 0)
+        paned.pack_start(side, False, False, 0)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.get_style_context().add_class("st-main")
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.body.set_margin_top(24)
+        self.body.set_margin_start(30)
+        self.body.set_margin_end(30)
+        self.body.set_margin_bottom(30)
+        ev = Gtk.EventBox()
+        ev.get_style_context().add_class("st-main")
+        ev.add(self.body)
+        scroller.add(ev)
+        paned.pack_start(scroller, True, True, 0)
+        self.connect("destroy", Gtk.main_quit)
+        self.show_all()
+        keys = [p[0] for p in PANELS]
+        self.nav.select_row(self.nav.get_row_at_index(keys.index(start) if start in keys else 0))
+
+    # ---------------------------------------------------------- building blocks
+    def clear(self, title):
+        for c in self.body.get_children():
+            self.body.remove(c)
+        h = Gtk.Label(label=title, xalign=0)
+        h.get_style_context().add_class("st-h1")
+        self.body.pack_start(h, False, False, 6)
+
+    def h2(self, text):
+        l = Gtk.Label(label=text.upper(), xalign=0)
+        l.get_style_context().add_class("st-h2")
+        l.set_margin_top(12)
+        self.body.pack_start(l, False, False, 0)
+
+    def row(self, title, sub=None, widget=None, icon=None):
+        b = Gtk.Box(spacing=12)
+        b.get_style_context().add_class("st-row")
+        if icon:
+            b.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 26)), False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        t = Gtk.Label(label=title, xalign=0)
+        t.set_ellipsize(Pango.EllipsizeMode.END)
+        t.get_style_context().add_class("st-txt")
+        v.pack_start(t, False, False, 0)
+        if sub:
+            s = Gtk.Label(label=sub, xalign=0)
+            s.set_line_wrap(True)
+            s.get_style_context().add_class("st-sub")
+            v.pack_start(s, False, False, 0)
+        b.pack_start(v, True, True, 0)
+        if widget is not None:
+            widget.set_valign(Gtk.Align.CENTER)
+            b.pack_end(widget, False, False, 0)
+        self.body.pack_start(b, False, False, 0)
+        return b
+
+    def button(self, label, fn, primary=True):
+        b = Gtk.Button(label=label)
+        b.get_style_context().add_class("st-btn" if primary else "st-btn2")
+        b.connect("clicked", lambda *_: fn())
+        return b
+
+    def switch(self, on, fn):
+        s = Gtk.Switch(active=on)
+        s.connect("notify::active", lambda w, _p: fn(w.get_active()))
+        return s
+
+    def slider(self, lo, hi, val, fn):
+        s = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, 1)
+        s.set_value(val)
+        s.set_draw_value(False)
+        s.set_size_request(260, -1)
+        s.connect("value-changed", lambda w: fn(int(w.get_value())))
+        return s
+
+    def show_panel(self, key):
+        getattr(self, "p_" + key)()
+        self.body.show_all()
+
+    # ---------------------------------------------------------- panels
+    def p_setup(self):
+        self.clear("Set up VELTHON")
+        steps = C.setup_steps()
+        left = sum(1 for s in steps if not s[1])
+        self.row(f"{left} steps left" if left else "All set", "Tap each step. It ticks itself when done.")
+        for title, done, cmd in steps:
+            self.row(("✓  " if done else "○  ") + title, None, None if done else self.button("Open", lambda c=cmd: C.run(*c)))
+
+    def p_wifi(self):
+        self.clear("Wi‑Fi")
+        on = "enabled" in sh("nmcli", "radio", "wifi")
+        self.row("Wi‑Fi", None, self.switch(on, lambda v: (sh("nmcli", "radio", "wifi", "on" if v else "off"), GLib.timeout_add(1500, lambda: self.show_panel("wifi")))), "network-wireless")
+        if not on:
+            return
+        self.h2("Networks")
+        out = sh("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "auto", timeout=12)
+        seen = set()
+        for line in out.splitlines():
+            parts = re.split(r"(?<!\\):", line)
+            if len(parts) < 4 or not parts[1] or parts[1] in seen:
+                continue
+            seen.add(parts[1])
+            ssid, sig, sec = parts[1].replace("\\:", ":"), parts[2], parts[3]
+            using = parts[0] == "*"
+            sub = ("Connected · " if using else "") + f"Signal {sig}%" + (" · 🔒" if sec and sec != "--" else "")
+            self.row(ssid, sub, None if using else self.button("Join", lambda s=ssid, k=sec: self.join(s, k), False), "network-wireless")
+        self.row("Other network options", "Hidden networks, VPN, saved networks", self.button("Open", lambda: C.run("nm-connection-editor"), False))
+
+    def join(self, ssid, sec):
+        pw = ""
+        if sec and sec != "--":
+            d = Gtk.Dialog(title=f"Join “{ssid}”", transient_for=self, modal=True)
+            d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Join", Gtk.ResponseType.OK)
+            e = Gtk.Entry(visibility=False, placeholder_text="Password")
+            e.set_activates_default(True)
+            d.set_default_response(Gtk.ResponseType.OK)
+            d.get_content_area().pack_start(e, True, True, 12)
+            d.show_all()
+            ok = d.run() == Gtk.ResponseType.OK
+            pw = e.get_text()
+            d.destroy()
+            if not ok:
+                return
+        cmd = ["nmcli", "dev", "wifi", "connect", ssid] + (["password", pw] if pw else [])
+        out = subprocess.run(cmd, capture_output=True, text=True).stdout
+        C.run("notify-send", "Wi‑Fi", "Connected" if "success" in out.lower() else "Couldn’t join — check the password")
+        self.show_panel("wifi")
+
+    def p_bluetooth(self):
+        self.clear("Bluetooth")
+        on = "Powered: yes" in sh("bluetoothctl", "show")
+        self.row("Bluetooth", None, self.switch(on, lambda v: sh("bluetoothctl", "power", "on" if v else "off")), "bluetooth")
+        self.h2("Devices")
+        for line in sh("bluetoothctl", "devices", "Paired").splitlines():
+            parts = line.split(" ", 2)
+            if len(parts) == 3:
+                self.row(parts[2], parts[1], self.button("Connect", lambda m=parts[1]: sh("bluetoothctl", "connect", m, timeout=15), False), "bluetooth")
+        self.row("Pair a new device", "Headphones, mouse, keyboard, phone", self.button("Pair…", lambda: C.run("blueman-manager")))
+
+    def p_display(self):
+        self.clear("Display")
+        try:
+            cur, mx = int(sh("brightnessctl", "g")), int(sh("brightnessctl", "m"))
+            val = round(cur * 100 / mx)
+        except Exception:
+            val = 70
+        self.row("Brightness", None, self.slider(5, 100, val, lambda v: sh("brightnessctl", "-q", "s", f"{v}%")), "display-brightness")
+        night = os.path.exists(os.path.join(C.CONF_DIR, "night-light"))
+        self.row("Night light", "Warmer colours in the evening", self.switch(night, self.night), "weather-clear-night")
+        self.row("Text and window size", "Make everything bigger or smaller", self.button("Change…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
+
+    def night(self, v):
+        f = os.path.join(C.CONF_DIR, "night-light")
+        if v:
+            open(f, "w").close()
+            C.run("velthon-session", "night-light")
+        else:
+            if os.path.exists(f):
+                os.remove(f)
+            sh("pkill", "-x", "wlsunset")
+
+    def p_sound(self):
+        self.clear("Sound")
+        m = re.search(r"([\d.]+)", sh("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"))
+        vol = int(float(m.group(1)) * 100) if m else 50
+        self.row("Volume", None, self.slider(0, 100, vol, lambda v: sh("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v}%")), "audio-volume-high")
+        self.row("Speakers, headphones and microphone", "Choose devices and levels", self.button("Open", lambda: C.run("pavucontrol"), False), "audio-card")
+
+    def p_appearance(self):
+        self.clear("Appearance")
+        self.h2("Theme")
+        row = Gtk.Box(spacing=12)
+        cur = C.settings()["theme"]
+        for key, t in C.THEMES.items():
+            b = Gtk.Button()
+            b.get_style_context().add_class("v-flat")
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            v.get_style_context().add_class("st-swatch")
+            if key == cur:
+                v.get_style_context().add_class("on")
+            sw = Gtk.DrawingArea()
+            sw.set_size_request(120, 72)
+            sw.connect("draw", lambda w, cr, t=t: self.draw_swatch(cr, w, t))
+            v.pack_start(sw, False, False, 0)
+            lab = Gtk.Label(label=t["name"])
+            lab.get_style_context().add_class("st-sub")
+            v.pack_start(lab, False, False, 0)
+            b.add(v)
+            b.connect("clicked", lambda _b, k=key: self.set_theme(k))
+            row.pack_start(b, False, False, 0)
+        self.body.pack_start(row, False, False, 0)
+        s = C.settings()
+        self.row("Gold VELTHON icons", "Every app icon in the theme colour, like the phone launcher", self.switch(s["gold_icons"], lambda v: C.save(gold_icons=v)), "applications-graphics")
+        self.row("Living sky", "The desktop follows your weather and the time of day", None, "weather-few-clouds")
+
+    def draw_swatch(self, cr, w, t):
+        a = w.get_allocation()
+        rgba = Gdk.RGBA()
+        rgba.parse(t["bg"])
+        cr.set_source_rgb(rgba.red, rgba.green, rgba.blue)
+        cr.rectangle(0, 0, a.width, a.height)
+        cr.fill()
+        rgba.parse(t["accent"])
+        cr.set_source_rgb(rgba.red, rgba.green, rgba.blue)
+        cr.arc(a.width / 2, a.height / 2, 14, 0, 6.3)
+        cr.fill()
+        return False
+
+    def set_theme(self, key):
+        C.save(theme=key)
+        open(os.path.join(C.CONF_DIR, "theme-chosen"), "w").close()
+        C.run("velthon-session", "apply-theme")
+        os.execv(sys.executable, [sys.executable, sys.argv[0], "appearance"])
+
+    def p_dock(self):
+        self.clear("Dock")
+        s = C.settings()
+        self.row("Icon size", None, self.slider(40, 72, s["dock_size"], lambda v: C.save(dock_size=v)), "zoom-in")
+        self.row("Grow icons under the pointer", None, self.switch(s["dock_magnify"], lambda v: C.save(dock_magnify=v)), "zoom-fit-best")
+        self.row("Hide the Dock automatically", "More room for apps on this small screen", self.switch(s["dock_autohide"], lambda v: C.save(dock_autohide=v)), "view-fullscreen")
+        self.row("Add or remove apps", "Right-click an app in Launchpad or the Dock", None, "list-add")
+
+    def p_android(self):
+        self.clear("Android apps")
+        ready = bool(sh("sh", "-c", "ls /var/lib/waydroid/images/*.img 2>/dev/null"))
+        if not ready:
+            self.row("Android apps are off", "Turn them on once (needs internet, about 1 GB). Then double-click any APK to install it.",
+                     self.button("Turn on", lambda: C.run("velthon-android")), "android")
+            return
+        self.row("Android apps are on", "Android apps appear in Launchpad in the Android folder.", None, "android")
+        self.row("Install an APK", "Or just double-click an .apk file", self.button("Choose APK…", self.pick_apk), "package-x-generic")
+        self.row("Android settings", "Accounts, storage, app permissions", self.button("Open", lambda: C.run("waydroid", "app", "launch", "com.android.settings"), False), "preferences-system")
+        self.row("Restart Android", None, self.button("Restart", lambda: C.run("velthon-android", "restart"), False), "view-refresh")
+
+    def pick_apk(self):
+        d = Gtk.FileChooserDialog(title="Choose an APK", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Install", Gtk.ResponseType.OK)
+        f = Gtk.FileFilter()
+        f.set_name("Android apps")
+        f.add_pattern("*.apk")
+        d.add_filter(f)
+        if d.run() == Gtk.ResponseType.OK:
+            C.run("velthon-apk", d.get_filename())
+        d.destroy()
+
+    def p_keyboard(self):
+        self.clear("Keyboard")
+        env = os.path.join(C.HOME, ".config", "labwc", "environment")
+        try:
+            txt = open(env).read()
+        except Exception:
+            txt = ""
+        ar = "ara" in txt
+        self.row("English + العربية", "Switch languages with Alt+Shift", self.switch(ar, self.arabic), "preferences-desktop-locale")
+        self.h2("Chromebook keys")
+        for k, v in [("← → ⟳", "Back, Forward, Reload"), ("Full-screen key", "Full screen"), ("Overview key", "Launchpad"),
+                     ("☀ keys", "Screen brightness"), ("🔇 🔉 🔊", "Sound"), ("Search key", "VELTHON key (Search: Search+Space)"),
+                     ("Search + top row", "F1–F10"), ("Search + Backspace", "Delete"), ("Alt + Up / Down", "Page Up / Page Down")]:
+            self.row(k, v)
+
+    def arabic(self, on):
+        env = os.path.join(C.HOME, ".config", "labwc", "environment")
+        try:
+            lines = [l for l in open(env).read().splitlines() if not l.startswith(("XKB_DEFAULT_LAYOUT", "XKB_DEFAULT_OPTIONS"))]
+        except Exception:
+            lines = []
+        if on:
+            lines += ["XKB_DEFAULT_LAYOUT=us,ara", "XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle"]
+        open(env, "w").write("\n".join(lines) + "\n")
+        sh("labwc", "--reconfigure")
+
+    def p_battery(self):
+        self.clear("Battery")
+        base = "/sys/class/power_supply"
+        bat = next((os.path.join(base, d) for d in os.listdir(base) if d.startswith("BAT")), None) if os.path.isdir(base) else None
+        if not bat:
+            self.row("No battery found", "Plugged in")
+            return
+        rd = lambda n: open(os.path.join(bat, n)).read().strip() if os.path.exists(os.path.join(bat, n)) else ""
+        self.row(f"{rd('capacity')}%", rd("status"), None, "battery")
+        try:
+            full, design = int(rd("energy_full") or rd("charge_full")), int(rd("energy_full_design") or rd("charge_full_design"))
+            self.row("Battery health", f"{round(full * 100 / design)}% of its original capacity", None, "battery-good")
+        except Exception:
+            pass
+        self.row("Saving power", "VELTHON lowers the screen and pauses background work on battery automatically.", None, "battery-low")
+
+    def p_about(self):
+        self.clear("About")
+        logo = Gtk.Image.new_from_pixbuf(__import__("gi.repository.GdkPixbuf", fromlist=["Pixbuf"]).Pixbuf.new_from_file_at_size(
+            f"{C.SHARE}/brand/{'velthon-logo-dark' if C.theme()['dark'] else 'velthon-logo'}.svg", 150, 150))
+        logo.set_halign(Gtk.Align.START)
+        self.body.pack_start(logo, False, False, 0)
+        rd = lambda p: open(p).read().strip() if os.path.exists(p) else ""
+        model = " ".join(x for x in (rd("/sys/class/dmi/id/sys_vendor"), rd("/sys/class/dmi/id/product_name")) if x)
+        cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "")
+        mem = int(open("/proc/meminfo").readline().split()[1]) // 1024
+        st = os.statvfs("/")
+        ver = ""
+        for l in open("/etc/os-release"):
+            if l.startswith("VERSION="):
+                ver = l.split("=", 1)[1].strip().strip('"')
+        self.row("VELTHON OS", f"Version {ver}", None, "start-here")
+        self.row("This laptop", model or "Unknown", None, "computer")
+        self.row("Processor", cpu, None, "cpu")
+        self.row("Memory", f"{mem / 1024:.1f} GB", None, "media-flash")
+        self.row("Storage", f"{st.f_bavail * st.f_frsize / 1e9:.1f} GB free of {st.f_blocks * st.f_frsize / 1e9:.1f} GB", None, "drive-harddisk")
+        self.row("Designed by Hany Salama", "velthon.tech", None, None)
+
+
+def main():
+    start = sys.argv[1] if len(sys.argv) > 1 else "setup"
+    Settings(start)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

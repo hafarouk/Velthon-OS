@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Wi‑Fi, Bluetooth, display, sound, themes and more
+Exec=velthon-settings
+Icon=preferences-system
+Categories=Settings;System;
+Keywords=preferences;control;wifi;bluetooth;theme;\n

@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><gap>6</gap><adaptiveSync>no</adaptiveSync></core>
+  <placement><policy>center</policy></placement>
+  <theme>
+    <name>VELTHON-Dark</name>
+    <cornerRadius>12</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <titlebar><layout>close,iconify,max:</layout><showTitle>yes</showTitle></titlebar>
+    <font place="ActiveWindow"><name>Inter</name><size>10</size><weight>bold</weight></font>
+    <font place="InactiveWindow"><name>Inter</name><size>10</size></font>
+    <font place="MenuItem"><name>Inter</name><size>10</size></font>
+    <font place="OnScreenDisplay"><name>Inter</name><size>11</size></font>
+  </theme>
+  <windowSwitcher show="yes" preview="yes" outlines="yes">
+    <fields><field content="icon" width="10%"/><field content="title" width="90%"/></fields>
+  </windowSwitcher>
+  <snapping><range>10</range><topMaximize>yes</topMaximize></snapping>
+  <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
+  <keyboard>
+    <repeatRate>30</repeatRate><repeatDelay>400</repeatDelay>
+    <!-- VELTHON key = Chromebook Search key -->
+    <keybind key="W-space"><action name="Execute" command="velthon-search"/></keybind>
+    <keybind key="W-a"><action name="Execute" command="velthon-launchpad"/></keybind>
+    <keybind key="W-e"><action name="Execute" command="thunar"/></keybind>
+    <keybind key="W-Return"><action name="Execute" command="foot"/></keybind>
+    <keybind key="W-comma"><action name="Execute" command="velthon-settings"/></keybind>
+    <keybind key="W-n"><action name="Execute" command="swaync-client -t -sw"/></keybind>
+    <keybind key="W-l"><action name="Execute" command="velthon-session lock"/></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="A-F4"><action name="Close"/></keybind>
+    <keybind key="W-m"><action name="Iconify"/></keybind>
+    <keybind key="W-Up"><action name="ToggleMaximize"/></keybind>
+    <keybind key="W-Down"><action name="Iconify"/></keybind>
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="A-S-Tab"><action name="PreviousWindow"/></keybind>
+    <keybind key="W-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="F11"><action name="ToggleFullscreen"/></keybind>
+    <keybind key="Print"><action name="Execute" command="velthon-session screenshot"/></keybind>
+    <keybind key="W-S-3"><action name="Execute" command="velthon-session screenshot"/></keybind>
+    <keybind key="W-S-4"><action name="Execute" command="velthon-session screenshot area"/></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="velthon-session osd up"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="velthon-session osd down"/></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="velthon-session osd mute"/></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="velthon-session osd bup"/></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="velthon-session osd bdown"/></keybind>
+    <keybind key="XF86AudioPlay"><action name="Execute" command="playerctl play-pause"/></keybind>
+    <keybind key="XF86AudioNext"><action name="Execute" command="playerctl next"/></keybind>
+    <keybind key="XF86AudioPrev"><action name="Execute" command="playerctl previous"/></keybind>
+    <keybind key="XF86Search"><action name="Execute" command="velthon-search"/></keybind>
+  </keyboard>
+  <mouse>
+    <doubleClickTime>400</doubleClickTime>
+    <context name="Root">
+      <mousebind button="Right" action="Press"><action name="ShowMenu" menu="root-menu"/></mousebind>
+      <mousebind button="Left" action="Press"/>
+      <mousebind button="Middle" action="Press"/>
+    </context>
+  </mouse>
+  <libinput>
+    <device category="touchpad">
+      <tap>yes</tap><tapButtonMap>lrm</tapButtonMap><naturalScroll>yes</naturalScroll>
+      <disableWhileTyping>yes</disableWhileTyping><clickMethod>clickfinger</clickMethod><pointerSpeed>0.2</pointerSpeed>
+    </device>
+    <device category="default"><naturalScroll>no</naturalScroll></device>
+  </libinput>
+  <windowRules>
+    <windowRule identifier="velthon-settings" serverDecoration="yes"/>
+  </windowRules>
+</labwc_config>

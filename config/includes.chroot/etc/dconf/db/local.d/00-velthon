@@ -1,0 +1,13 @@
+[org/gnome/desktop/interface]
+gtk-theme='WhiteSur-Dark'
+icon-theme='WhiteSur-dark'
+cursor-theme='Adwaita'
+font-name='Inter 10'
+document-font-name='Inter 10'
+monospace-font-name='DejaVu Sans Mono 10'
+color-scheme='prefer-dark'
+enable-animations=true
+gtk-enable-primary-paste=false
+
+[org/gnome/desktop/wm/preferences]
+button-layout='close,minimize,maximize:'

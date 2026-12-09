@@ -1,0 +1,3 @@
+#!/bin/sh
+# Double-click an .apk → install it as an Android app
+exec python3 /usr/lib/velthon/velthon/android.py apk "$1"

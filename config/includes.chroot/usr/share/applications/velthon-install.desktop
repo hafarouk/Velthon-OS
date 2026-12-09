@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Install VELTHON
+Comment=Install VELTHON OS on this laptop
+Exec=velthon-install
+Icon=system-software-install
+Categories=System;

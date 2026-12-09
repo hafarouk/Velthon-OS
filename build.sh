@@ -1,0 +1,26 @@
+#!/bin/bash
+# Builds the VELTHON OS USB image (runs inside a Debian 13 container).
+set -e
+apt-get update -qq
+apt-get install -y -qq live-build debootstrap xorriso squashfs-tools mtools dosfstools grub-efi-amd64-bin grub-pc-bin syslinux syslinux-common isolinux cpio zstd >/dev/null
+cd /w/work
+lb config \
+  --distribution trixie --architectures amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --mirror-bootstrap http://deb.debian.org/debian --mirror-chroot http://deb.debian.org/debian --mirror-binary http://deb.debian.org/debian \
+  --security true --updates true \
+  --apt-recommends false \
+  --debian-installer none \
+  --binary-images iso-hybrid --bootloaders grub-efi,syslinux --uefi-secure-boot disable \
+  --iso-volume "VELTHON" --iso-application "VELTHON OS" --iso-publisher "VELTHON - velthon.tech" \
+  --bootappend-live "boot=live components quiet splash username=velthon user-fullname=VELTHON hostname=velthon locales=en_US.UTF-8" \
+  --firmware-binary false --firmware-chroot false \
+  --linux-packages linux-image --linux-flavours amd64 \
+  --chroot-squashfs-compression-type zstd \
+  --memtest none --checksums sha256
+lb build 2>&1 | tee /w/build.log | grep -E "^P:|^E:|Err:|error|Unable|unmet" || true
+ls -la
+iso=$(ls *.iso | head -1)
+[ -n "$iso" ] || { echo "NO ISO"; tail -80 /w/build.log; exit 1; }
+mv "$iso" /w/VELTHON-OS-1.0-amd64.iso
+ls -la /w/VELTHON-OS-1.0-amd64.iso

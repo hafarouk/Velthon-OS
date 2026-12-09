@@ -1,0 +1,35 @@
+---
+componentName:  velthon
+welcomeStyleCalamares:   true
+welcomeExpandingLogo:   true
+windowExpanding:    normal
+windowSize: 900px,580px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "VELTHON OS"
+    shortProductName:    "VELTHON"
+    version:             "1.0"
+    shortVersion:        "1.0"
+    versionedName:       "VELTHON OS 1.0"
+    shortVersionedName:  "VELTHON 1.0"
+    bootloaderEntryName: "VELTHON"
+    productUrl:          "https://velthon.tech"
+    supportUrl:          "https://velthon.tech"
+    releaseNotesUrl:     "https://velthon.tech"
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+   SidebarBackground:        "#0B0B0B"
+   SidebarText:              "#F4EFE2"
+   SidebarTextCurrent:       "#0B0B0B"
+   SidebarBackgroundCurrent: "#F8C400"

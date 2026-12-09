@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Android app
+Comment=Install an APK file
+Exec=velthon-apk %f
+Icon=android
+Categories=System;
+NoDisplay=true\nMimeType=application/vnd.android.package-archive;\n

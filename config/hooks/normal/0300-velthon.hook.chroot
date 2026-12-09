@@ -1,0 +1,67 @@
+#!/bin/sh
+# VELTHON OS identity and system settings
+set -x
+# --- name
+dpkg-divert --local --rename --add /usr/lib/os-release
+cat > /usr/lib/os-release <<'OS'
+PRETTY_NAME="VELTHON OS 1.0"
+NAME="VELTHON OS"
+VERSION_ID="1.0"
+VERSION="1.0 (Gold)"
+VERSION_CODENAME=trixie
+ID=velthon
+ID_LIKE=debian
+HOME_URL="https://velthon.tech"
+SUPPORT_URL="https://velthon.tech"
+LOGO=start-here
+OS
+ln -sf ../usr/lib/os-release /etc/os-release
+echo "VELTHON OS 1.0 \n \l" > /etc/issue
+# --- boot screen
+plymouth-set-default-theme velthon || true
+# --- services
+for s in keyd zramswap earlyoom tlp lightdm NetworkManager bluetooth; do systemctl enable $s || true; done
+systemctl set-default graphical.target
+echo /usr/sbin/lightdm > /etc/X11/default-display-manager 2>/dev/null || true
+for s in ModemManager cups-browsed avahi-daemon; do systemctl disable $s 2>/dev/null || true; done
+# --- desktop defaults
+dconf update || true
+glib-compile-schemas /usr/share/glib-2.0/schemas || true
+fc-cache -f
+for d in /usr/share/icons/*/; do gtk-update-icon-cache -q -f "$d" 2>/dev/null || true; done
+update-desktop-database -q /usr/share/applications || true
+update-mime-database /usr/share/mime || true
+cp /usr/share/applications/mimeapps.list /etc/xdg/mimeapps.list
+mkdir -p /etc/skel/.config/velthon
+# hide tools that VELTHON Settings already covers (they still open from Settings)
+for a in nm-connection-editor blueman-adapters blueman-manager pavucontrol wdisplays nwg-look lxpolkit foot-server footclient \
+         org.codeberg.dnkl.foot-server org.codeberg.dnkl.footclient thunar-bulk-rename thunar-settings xarchiver display-im6.q16 \
+         install-debian calamares-install-debian; do
+  f=/usr/share/applications/$a.desktop; [ -f "$f" ] && ! grep -q '^NoDisplay=true' "$f" && echo 'NoDisplay=true' >> "$f"
+done
+# --- installer: VELTHON branding, no swap partition (VELTHON uses compressed memory), EFI fallback for Chromebook firmware
+if [ -f /etc/calamares/settings.conf ]; then
+  sed -i 's/^branding:.*/branding: velthon/' /etc/calamares/settings.conf
+fi
+M=/etc/calamares/modules
+if [ -d $M ]; then
+  [ -f $M/partition.conf ] && { sed -i 's/^initialSwapChoice:.*/initialSwapChoice: none/' $M/partition.conf
+    grep -q '^userSwapChoices' $M/partition.conf && sed -i '/^userSwapChoices/,/^[a-z]/{/^ *-/d}' $M/partition.conf && sed -i 's/^userSwapChoices:.*/userSwapChoices:\n    - none/' $M/partition.conf || printf 'userSwapChoices:\n    - none\ninitialSwapChoice: none\n' >> $M/partition.conf; }
+  if [ -f $M/bootloader.conf ]; then
+    sed -i 's/^efiBootloaderId:.*/efiBootloaderId: "velthon"/' $M/bootloader.conf
+    grep -q installEFIFallback $M/bootloader.conf && sed -i 's/^installEFIFallback:.*/installEFIFallback: true/' $M/bootloader.conf || echo 'installEFIFallback: true' >> $M/bootloader.conf
+  else
+    printf 'efiBootloaderId: "velthon"\ninstallEFIFallback: true\n' > $M/bootloader.conf
+  fi
+  cat > $M/displaymanager.conf <<'DM'
+displaymanagers:
+  - lightdm
+defaultDesktopEnvironment:
+    executable: "velthon-session"
+    desktopFile: "velthon"
+basicSetup: false
+DM
+fi
+# --- Python bytecode so VELTHON apps start faster
+python3 -m compileall -q /usr/lib/velthon || true
+exit 0

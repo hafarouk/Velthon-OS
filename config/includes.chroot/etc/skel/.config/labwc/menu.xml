@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <menu id="root-menu" label="">
+    <item label="Launchpad"><action name="Execute" command="velthon-launchpad"/></item>
+    <item label="Search"><action name="Execute" command="velthon-search"/></item>
+    <separator/>
+    <item label="New folder window"><action name="Execute" command="thunar"/></item>
+    <item label="Terminal"><action name="Execute" command="foot"/></item>
+    <separator/>
+    <item label="Change theme…"><action name="Execute" command="velthon-settings appearance"/></item>
+    <item label="Dock…"><action name="Execute" command="velthon-settings dock"/></item>
+    <item label="Settings"><action name="Execute" command="velthon-settings"/></item>
+  </menu>
+</openbox_menu>
