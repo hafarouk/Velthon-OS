@@ -67,3 +67,40 @@ os.makedirs(d, exist_ok=True)
 for name, text in (("waybar.css", waybar), ("swaync.css", swaync), ("fuzzel.ini", fuzzel)):
     with open(os.path.join(d, name), "w") as f:
         f.write(text)
+
+dark = t["dark"]
+gtk = f"""/* VELTHON style for apps — written by VELTHON Settings */
+@define-color accent_color {t['accent']};
+@define-color accent_bg_color {t['accent']};
+@define-color accent_fg_color {t['ink']};
+@define-color theme_selected_bg_color {t['accent']};
+@define-color theme_selected_fg_color {t['ink']};
+@define-color theme_bg_color {t['bg'] if dark else '#F2EDE2'};
+@define-color theme_base_color {t['surface']};
+@define-color theme_fg_color {t['text']};
+@define-color theme_text_color {t['text']};
+@define-color window_bg_color {t['bg'] if dark else '#F2EDE2'};
+@define-color view_bg_color {t['surface']};
+@define-color headerbar_bg_color {t['surface']};
+@define-color borders {('rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.12)')};
+* {{ -gtk-outline-radius: 8px; }}
+window, .background {{ background-color: @theme_bg_color; color: @theme_fg_color; }}
+headerbar, .titlebar {{ background: {t['surface']}; border: none; box-shadow: none; min-height: 40px; }}
+button {{ border-radius: 9px; }}
+button.suggested-action {{ background: {t['accent']}; color: {t['ink']}; border: none; }}
+entry {{ border-radius: 9px; }}
+entry:focus {{ box-shadow: inset 0 0 0 1px {t['accent']}; border-color: {t['accent']}; }}
+selection, *:selected, row:selected, treeview.view:selected, iconview:selected {{ background-color: alpha({t['accent']}, 0.85); color: {t['ink']}; }}
+switch:checked {{ background: {t['accent']}; border-color: {t['accent']}; }}
+scale highlight, progressbar progress, levelbar block.filled {{ background: {t['accent']}; border-color: {t['accent']}; }}
+checkbutton check:checked, radiobutton radio:checked {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; }}
+menu, .menu, .context-menu, popover.background contents {{ border-radius: 10px; }}
+menuitem:hover {{ background: {t['accent']}; color: {t['ink']}; }}
+scrollbar slider {{ border-radius: 6px; min-width: 6px; min-height: 6px; }}
+.sidebar, placessidebar {{ background: {t['surface']}; }}
+"""
+for v in ("gtk-3.0", "gtk-4.0"):
+    gd = os.path.join(C.HOME, ".config", v)
+    os.makedirs(gd, exist_ok=True)
+    with open(os.path.join(gd, "gtk.css"), "w") as f:
+        f.write(gtk)

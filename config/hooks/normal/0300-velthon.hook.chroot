@@ -17,6 +17,8 @@ LOGO=start-here
 OS
 ln -sf ../usr/lib/os-release /etc/os-release
 printf "VELTHON OS 1.0  \\l\n\n" > /etc/issue
+# --- VELTHON mark as the system logo in the icon theme
+for f in $(find /usr/share/icons/Papirus* \( -iname 'start-here*' -o -iname 'distributor-logo*' \) -name '*.svg' 2>/dev/null); do cp --remove-destination /usr/share/velthon/brand/velthon-mark.svg "$f"; done
 # --- boot screen
 plymouth-set-default-theme velthon || true
 # --- services

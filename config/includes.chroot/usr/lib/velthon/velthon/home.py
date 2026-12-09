@@ -32,12 +32,12 @@ class Home(Gtk.Window):
         self.drift = 0.0
         t = C.theme()
         C.apply_css(f"""
-        .h-clock {{ font-family: "Sofia Sans Extra Condensed", Inter; font-size: 150px; color: #FFFFFF; }}
-        .h-date {{ color: {t['accent']}; font-size: 15px; letter-spacing: 1px; }}
-        .h-wx {{ color: rgba(255,255,255,0.92); font-size: 17px; }}
+        .h-clock {{ font-family: "Sofia Sans Extra Condensed", Inter; font-size: 150px; color: #FFFFFF; text-shadow: 0 2px 18px rgba(0,0,0,0.45); }}
+        .h-date {{ color: {t['accent']}; font-size: 15px; letter-spacing: 1px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }}
+        .h-wx {{ color: rgba(255,255,255,0.95); font-size: 17px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         .h-pill {{ background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 12px 18px; color: rgba(255,255,255,0.8); font-size: 15px; }}
         .h-setup {{ background: alpha({t['accent']}, 0.92); border-radius: 18px; padding: 12px 18px; color: #0B0B0B; font-size: 14px; font-weight: 600; }}
-        .h-greet {{ color: rgba(255,255,255,0.85); font-size: 18px; }}
+        .h-greet {{ color: rgba(255,255,255,0.92); font-size: 18px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         """)
         area = Gtk.DrawingArea()
         area.connect("draw", self.paint)
@@ -106,7 +106,7 @@ class Home(Gtk.Window):
         except Exception:
             pass
         part = "Good morning" if 5 <= h < 12 else "Good afternoon" if h < 17 else "Good evening" if h < 22 else "Good night"
-        self.greet.set_text(f"{part}{', ' + name if name and name not in ('velthon', 'user') else ''}")
+        self.greet.set_text(f"{part}{', ' + name if name and name.lower() not in ('velthon', 'user', 'live') else ''}")
         self.clock.set_text(time.strftime("%-I:%M"))
         self.date.set_text(time.strftime("%A · %B %-d").upper())
         w = self.weather

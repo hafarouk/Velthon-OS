@@ -12,7 +12,7 @@ shot 01_first_login 2
 pkill -f velthon/settings.py; shot 02_home_dock 3
 velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon/launchpad.py
 velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3; wtype -k Escape; pkill -f velthon/search.py
-velthon-search >/dev/null 2>&1 & sleep 3; wtype "set"; shot 05_search_apps 3; pkill -f velthon/search.py
+velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
 for p in setup wifi appearance dock android keyboard about; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
@@ -20,6 +20,7 @@ velthon-android >$O/android.log 2>&1 & shot 09_android_setup 5; pkill -f velthon
 thunar >/dev/null 2>&1 & shot 10_files 6; pkill -x thunar
 foot >/dev/null 2>&1 & shot 11_terminal 4; pkill -x foot
 firefox-esr https://example.com >/dev/null 2>&1 & shot 12_firefox 25; pkill -f firefox-esr
+velthon-install >$O/installer.log 2>&1 & shot 16_installer 25; sudo pkill -f calamares
 notify-send "Welcome to VELTHON" "This is a notification" ; shot 13_notification 2
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="ivory-light")'
 velthon-session apply-theme >/dev/null 2>&1; shot 14_theme_ivory 8

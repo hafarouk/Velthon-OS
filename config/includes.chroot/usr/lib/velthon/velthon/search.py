@@ -73,6 +73,7 @@ def find_files(q, limit=8):
 class Search(Gtk.Window):
     def __init__(self, sock):
         super().__init__()
+        self.connect("draw", self.clear_bg)
         self.set_app_paintable(True)
         vis = self.get_screen().get_rgba_visual()
         if vis:
@@ -121,6 +122,13 @@ class Search(Gtk.Window):
         self.show_all()
         self.scroll.hide()
         C.on_message(sock, lambda _m: Gtk.main_quit())
+
+    def clear_bg(self, _w, cr):
+        import cairo
+        cr.set_operator(cairo.OPERATOR_CLEAR)
+        cr.paint()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        return False
 
     def row(self, pix, title, sub, action):
         r = Gtk.ListBoxRow()
@@ -182,6 +190,7 @@ class Search(Gtk.Window):
         for r in rows:
             self.list.add(r)
         self.list.show_all()
+        self.scroll.set_min_content_height(min(430, sum(26 if r.action is None else 50 for r in rows)))
         self.scroll.show()
         first = next((r for r in rows if r.action), None)
         if first:

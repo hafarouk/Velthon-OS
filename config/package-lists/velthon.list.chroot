@@ -5,7 +5,7 @@ network-manager wpasupplicant iw rfkill wireless-regdb bluez bluez-obexd
 # --- drivers for the ThinkPad 11e Chromebook (Bay Trail) and similar laptops
 firmware-linux-free firmware-misc-nonfree firmware-iwlwifi firmware-intel-sound firmware-sof-signed firmware-intel-graphics firmware-realtek firmware-atheros intel-microcode
 mesa-vulkan-drivers libgl1-mesa-dri libegl-mesa0 i965-va-driver intel-media-va-driver mesa-va-drivers va-driver-all
-pipewire pipewire-pulse pipewire-alsa wireplumber alsa-ucm-conf alsa-utils
+rtkit pipewire pipewire-pulse pipewire-alsa wireplumber alsa-ucm-conf alsa-utils
 keyd iio-sensor-proxy tlp zram-tools earlyoom udisks2 gvfs gvfs-backends upower
 # --- VELTHON desktop (Wayland)
 labwc xwayland waybar sway-notification-center swayidle swaylock fuzzel wlsunset wlrctl wlopm wlr-randr wdisplays

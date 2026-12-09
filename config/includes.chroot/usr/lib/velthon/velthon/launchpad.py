@@ -36,7 +36,7 @@ class Launchpad(Gtk.Window):
         GtkLayerShell.set_exclusive_zone(self, -1)
         t = C.theme()
         C.apply_css(f"""
-        window {{ background: {'rgba(0,0,0,0.80)' if t['dark'] else 'rgba(246,241,230,0.92)'}; }}
+        window, window.background {{ background-color: transparent; }}
         .lp-title {{ color: {t['text']}; font-size: 13px; }}
         .lp-tab {{ color: {t['muted']}; font-size: 15px; padding: 6px 4px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
@@ -45,6 +45,8 @@ class Launchpad(Gtk.Window):
         flowboxchild {{ border-radius: 18px; padding: 8px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)
+        self.dim = (0, 0, 0, 0.82) if t["dark"] else (0.965, 0.945, 0.902, 0.93)
+        self.connect("draw", self.paint_bg)
         self.apps = C.all_apps()
         self.mode = "folders"
         self.folder = None
@@ -101,6 +103,14 @@ class Launchpad(Gtk.Window):
         self.show_all()
         self.search.grab_focus()
         C.on_message(sock, lambda _m: Gtk.main_quit())
+
+    def paint_bg(self, _w, cr):
+        import cairo
+        cr.set_operator(cairo.OPERATOR_SOURCE)
+        cr.set_source_rgba(*self.dim)
+        cr.paint()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        return False
 
     # ---------------------------------------------------------- views
     def set_mode(self, m):
