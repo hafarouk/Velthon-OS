@@ -14,6 +14,8 @@ import cairo  # noqa: E402
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 
+GLib.set_prgname("velthon-home")
+
 
 class Home(Gtk.Window):
     def __init__(self):

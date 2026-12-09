@@ -15,6 +15,8 @@ from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 
+GLib.set_prgname("velthon-launchpad")
+
 ICON = 64
 
 

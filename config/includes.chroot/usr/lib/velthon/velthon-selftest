@@ -43,5 +43,6 @@ for f in $O/*.log; do [ -s "$f" ] && { echo "--- $f"; tail -20 "$f"; } >> $O/rep
 journalctl -b -p err --no-pager | tail -60 >> $O/report.txt
 journalctl --user -b --no-pager | grep -iE "error|traceback|exception" | tail -60 >> $O/report.txt
 log "== done"
-sudo mkdir -p /mnt/r && sudo mount /dev/vdb /mnt/r && sudo cp -r $O/. /mnt/r/ && sync && sudo umount /mnt/r
+D=$(sudo blkid -t TYPE=vfat -o device | grep -E '/dev/(vd|sd)' | head -1); log "results disk $D"
+sudo mkdir -p /mnt/r && sudo mount "$D" /mnt/r && sudo cp -r $O/. /mnt/r/ && sync && sudo umount /mnt/r
 sudo poweroff

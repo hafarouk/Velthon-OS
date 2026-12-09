@@ -50,9 +50,14 @@ jobs:
             -device virtio-vga -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci \
             -monitor unix:mon.sock,server,nowait &
           QPID=$!
-          sleep 100; mkdir -p shots; echo "screendump boot.ppm" | socat - UNIX-CONNECT:mon.sock || true
+          mkdir -p shots
+          for t in 20 45 70 100 140 200 280; do
+            sleep $(( t - ${prev:-0} )); prev=$t
+            kill -0 $QPID 2>/dev/null || break
+            echo "screendump host_$t.ppm" | socat - UNIX-CONNECT:mon.sock >/dev/null 2>&1 || true
+          done
           wait $QPID || true
-          [ -f boot.ppm ] && convert boot.ppm shots/00_boot_host.png || true
+          for f in host_*.ppm; do [ -f "$f" ] && convert "$f" "shots/00_${f%.ppm}.png"; done
           mcopy -s -i results.img ::/ shots/ || true
           ls -la shots; cat shots/report.txt || echo "no report"
       - name: Save screenshots to the desktop-shots branch

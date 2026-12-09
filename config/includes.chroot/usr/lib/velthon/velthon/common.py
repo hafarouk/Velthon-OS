@@ -152,7 +152,7 @@ def _tint_gold(pb, accent, size):
             if not a:
                 continue
             lum = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 255000.0
-            k = 0.55 + 0.45 * lum
+            k = 0.22 + 0.78 * lum ** 1.2
             data[i], data[i + 1], data[i + 2] = int(r0 * k), int(g0 * k), int(b0 * k)
     return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(data)), GdkPixbuf.Colorspace.RGB, True, 8, w, h, stride)
 

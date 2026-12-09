@@ -12,6 +12,8 @@ from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 
+GLib.set_prgname("velthon-settings")
+
 PANELS = [
     ("setup", "Set up VELTHON", "emblem-default"), ("wifi", "Wi‑Fi", "network-wireless"), ("bluetooth", "Bluetooth", "bluetooth"),
     ("display", "Display", "video-display"), ("sound", "Sound", "audio-volume-high"), ("appearance", "Appearance", "preferences-desktop-theme"),

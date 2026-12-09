@@ -15,6 +15,8 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa:
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 
+GLib.set_prgname("velthon-dock")
+
 PAD = 8
 
 
@@ -128,6 +130,7 @@ class Dock(Gtk.Window):
         self.add(self.outer)
         self.css = None
         self.build()
+        self.connect("draw", self.clear_bg)
         self.connect("destroy", Gtk.main_quit)
         self.show_all()
         GLib.timeout_add_seconds(2, self.poll)
@@ -136,11 +139,18 @@ class Dock(Gtk.Window):
         self._mon = mon
         Gio.AppInfoMonitor.get().connect("changed", lambda *_: GLib.timeout_add(800, self.reload))
 
+    def clear_bg(self, _w, cr):
+        import cairo
+        cr.set_operator(cairo.OPERATOR_CLEAR)
+        cr.paint()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        return False
+
     # ---------------------------------------------------------- style
     def style(self):
         t = C.theme()
         extra = f"""
-        window {{ background: transparent; }}
+        window, window.background, .background {{ background-color: transparent; background-image: none; box-shadow: none; }}
         .v-dock {{ background: {t['glass']}; border: 1px solid {t['edge']}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
                    box-shadow: 0 10px 30px rgba(0,0,0,0.35); }}
         .v-tile {{ background: {'#0B0B0B' if t['dark'] else '#FFFFFF'}; border: 1px solid alpha({t['accent']}, 0.55); border-radius: 30%; }}

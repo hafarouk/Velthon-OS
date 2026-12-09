@@ -12,6 +12,8 @@ from gi.repository import GLib, Gtk  # noqa: E402
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 
+GLib.set_prgname("velthon-android")
+
 
 def ready():
     return any(f.endswith(".img") for f in os.listdir("/var/lib/waydroid/images")) if os.path.isdir("/var/lib/waydroid/images") else False
