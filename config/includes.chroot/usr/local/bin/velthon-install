@@ -1,4 +1,4 @@
 #!/bin/sh
 # Opens the VELTHON installer (Calamares) from the live USB.
 if [ ! -d /run/live/medium ]; then notify-send "VELTHON" "VELTHON is already installed on this laptop."; exit 0; fi
-exec sudo -E env QT_QPA_PLATFORM=wayland XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" calamares
+exec sudo -E env QT_QPA_PLATFORM="wayland;xcb" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" calamares

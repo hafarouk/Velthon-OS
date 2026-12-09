@@ -18,6 +18,6 @@ plymouth plymouth-label
 # --- apps (light ones, chosen for 4 GB RAM and 16 GB storage)
 firefox-esr thunar thunar-archive-plugin thunar-volman tumbler xarchiver foot mousepad ristretto celluloid evince galculator nwg-look
 # --- installer
-calamares calamares-settings-debian
+calamares calamares-settings-debian qt6-wayland qtwayland5
 # --- Android apps (Waydroid itself comes from Debian backports in a hook)
 lxc python3-gbinder

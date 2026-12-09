@@ -97,10 +97,24 @@ checkbutton check:checked, radiobutton radio:checked {{ background-color: {t['ac
 menu, .menu, .context-menu, popover.background contents {{ border-radius: 10px; }}
 menuitem:hover {{ background: {t['accent']}; color: {t['ink']}; }}
 scrollbar slider {{ border-radius: 6px; min-width: 6px; min-height: 6px; }}
+.view, iconview, treeview.view, textview text, list, .content-view {{ background-color: {t['surface']}; color: {t['text']}; }}
+menubar, toolbar, .toolbar, .primary-toolbar {{ background: {t['surface']}; color: {t['text']}; border: none; }}
+statusbar {{ background: {t['surface']}; color: {t['muted']}; }}
+dialog .dialog-vbox, messagedialog .dialog-vbox {{ background: {t['bg'] if dark else '#F2EDE2'}; }}
 .sidebar, placessidebar {{ background: {t['surface']}; }}
+"""
+ini = f"""[Settings]
+gtk-theme-name={'Adwaita-dark' if dark else 'Adwaita'}
+gtk-icon-theme-name={'Papirus-Dark' if dark else 'Papirus-Light'}
+gtk-application-prefer-dark-theme={1 if dark else 0}
+gtk-font-name=Inter 10
+gtk-cursor-theme-name=Adwaita
+gtk-decoration-layout=close,minimize,maximize:
 """
 for v in ("gtk-3.0", "gtk-4.0"):
     gd = os.path.join(C.HOME, ".config", v)
     os.makedirs(gd, exist_ok=True)
     with open(os.path.join(gd, "gtk.css"), "w") as f:
         f.write(gtk)
+    with open(os.path.join(gd, "settings.ini"), "w") as f:
+        f.write(ini)
