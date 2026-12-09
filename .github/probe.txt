@@ -1,7 +1,1 @@
-labwc waybar swaybg swaylock swayidle sway-notification-center fuzzel nwg-dock nwg-drawer nwg-look nwg-panel wlr-randr wdisplays
-lightdm lightdm-gtk-greeter slick-greeter greetd gtkgreet calamares calamares-settings-debian
-waydroid python3-gbinder lxc keyd brightnessctl playerctl wob grim slurp wl-clipboard swappy
-firmware-iwlwifi firmware-intel-sound firmware-sof-signed firmware-misc-nonfree firmware-intel-graphics intel-microcode i965-va-driver intel-media-va-driver mesa-va-drivers
-pipewire-audio wireplumber pavucontrol alsa-ucm-conf bluez blueman network-manager-gnome zram-tools earlyoom tlp iio-sensor-proxy
-thunar tumbler foot mousepad ristretto celluloid galculator firefox-esr evince gnome-text-editor loupe
-fonts-inter papirus-icon-theme plymouth plymouth-themes librsvg2-bin python3-gi gir1.2-gtk-3.0 gir1.2-gtk-4.0 gir1.2-adw-1 zenity xdg-desktop-portal-wlr xdg-desktop-portal-gtk polkitd lxpolkit mate-polkit
+wlrctl gir1.2-gtklayershell-0.1 fonts-font-awesome wlsunset gvfs udisks2 xarchiver fonts-noto-core fonts-noto-color-emoji sassc python3-gi-cairo librsvg2-common gnome-keyring dconf-gsettings-backend dconf-cli gsettings-desktop-schemas thunar-archive-plugin libnotify-bin xdg-user-dirs wlopm wl-mirror pipewire-pulse pipewire-alsa xwayland live-config-systemd plymouth-label fonts-dejavu-core wtype ydotool
