@@ -244,32 +244,32 @@ class Calendar(App):
         add = Gtk.Box(spacing=6)
         self.time_e = Gtk.Entry(placeholder_text="09:00", width_chars=5)
         self.what_e = Gtk.Entry(placeholder_text="New event")
-        self.what_e.connect("activate", lambda *_: self.add())
+        self.what_e.connect("activate", lambda *_: self.add_event())
         add.pack_start(self.time_e, False, False, 0)
         add.pack_start(self.what_e, True, True, 0)
         right.pack_start(add, False, False, 0)
-        right.pack_start(self.btn("Add event", self.add), False, False, 0)
+        right.pack_start(self.btn("Add event", self.add_event), False, False, 0)
         root.pack_start(right, False, False, 0)
-        self.draw()
+        self.redraw()
         self.show_all()
 
     def step(self, d):
         m = self.month + d
         self.year, self.month = self.year + (m - 1) // 12, (m - 1) % 12 + 1
-        self.draw()
+        self.redraw()
 
     def today(self):
         t = dt.date.today()
         self.year, self.month, self.sel = t.year, t.month, t
-        self.draw()
+        self.redraw()
 
     def pick(self, d):
         self.sel = d
         if (d.year, d.month) != (self.year, self.month):
             self.year, self.month = d.year, d.month
-        self.draw()
+        self.redraw()
 
-    def draw(self):
+    def redraw(self):
         for c in self.grid.get_children():
             self.grid.remove(c)
         self.title.set_text(dt.date(self.year, self.month, 1).strftime("%B %Y"))
@@ -311,12 +311,12 @@ class Calendar(App):
             row.pack_start(w, True, True, 0)
             x = Gtk.Button(label="×")
             x.get_style_context().add_class("v-flat")
-            x.connect("clicked", lambda _b, e=[tm, what]: self.remove(e))
+            x.connect("clicked", lambda _b, e=[tm, what]: self.remove_event(e))
             row.pack_end(x, False, False, 0)
             self.day_list.pack_start(row, False, False, 0)
         self.day_list.show_all()
 
-    def add(self):
+    def add_event(self):
         what = self.what_e.get_text().strip()
         if not what:
             return
@@ -324,13 +324,13 @@ class Calendar(App):
         store("events.json", self.events)
         self.what_e.set_text("")
         self.time_e.set_text("")
-        self.draw()
+        self.redraw()
 
-    def remove(self, e):
+    def remove_event(self, e):
         k = self.sel.isoformat()
         self.events[k] = [x for x in self.events.get(k, []) if list(x) != e]
         store("events.json", self.events)
-        self.draw()
+        self.redraw()
 
 
 # ------------------------------------------------------------------------------ Clock
@@ -356,7 +356,7 @@ class Clock(App):
         for key, name in (("world", "World"), ("alarm", "Alarms"), ("timer", "Timer"), ("stop", "Stopwatch")):
             b = Gtk.Button(label=name)
             b.get_style_context().add_class("ap-tab")
-            b.connect("clicked", lambda _b, k=key: self.show(k))
+            b.connect("clicked", lambda _b, k=key: self.show_tab(k))
             tabs.pack_start(b, False, False, 0)
             self.tabs[key] = b
         h.pack_end(tabs, False, False, 0)
@@ -366,10 +366,10 @@ class Clock(App):
         self.stack.add_named(self.timer_page(), "timer")
         self.stack.add_named(self.stop_page(), "stop")
         self.show_all()
-        self.show(sys.argv[2] if len(sys.argv) > 2 else "world")
+        self.show_tab(sys.argv[2] if len(sys.argv) > 2 else "world")
         GLib.timeout_add(200, self.tick)
 
-    def show(self, k):
+    def show_tab(self, k):
         self.stack.set_visible_child_name(k)
         for key, b in self.tabs.items():
             (b.get_style_context().add_class if key == k else b.get_style_context().remove_class)("on")

@@ -78,6 +78,9 @@ SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#14213D", "Navy"), ("
           ("#6B4E16", "Bronze"), ("#F4EFE2", "Ivory"), ("#C9CDD3", "Silver")]
 
 
+LIGHT_WALLPAPERS = ("ivory", "dunes", "#F4EFE2", "#C9CDD3")
+
+
 def wallpaper_file(name):
     return f"{SHARE}/wallpapers/{name}.jpg"
 
