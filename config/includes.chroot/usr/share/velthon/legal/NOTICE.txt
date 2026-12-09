@@ -1,12 +1,11 @@
 VELTHON OS 1.0
-© 2026 VELTHON Design & Development, Milton, Ontario, Canada. All rights reserved.
-Designed by Hany Salama · velthon.tech
+© 2026 VELTHON. All rights reserved.  velthon.tech
 
 1. VELTHON's own work
 The VELTHON name and V mark, the VELTHON interface (menu bar, Dock, Launchpad, Search,
 Settings, Control Center look), the VELTHON icons, boot intro, wallpapers and skies,
 themes, and the VELTHON apps (Notes, Calendar, Clock, Android apps, Settings) are owned by
-VELTHON Design & Development. They may not be copied, rebranded or sold without written
+VELTHON. They may not be copied, rebranded or sold without written
 permission.
 
 2. Open-source software
@@ -25,4 +24,4 @@ Google apps (when the "With Google apps" option is chosen) are subject to Google
 VELTHON OS is provided "as is", without warranty of any kind, to the extent the law allows.
 
 5. Contact
-VELTHON Design & Development · velthon.tech
+VELTHON · velthon.tech

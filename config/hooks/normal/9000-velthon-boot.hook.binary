@@ -1,0 +1,56 @@
+#!/bin/sh
+# VELTHON boot menu: VELTHON names, VELTHON background, VELTHON fonts — no Debian branding on the USB stick's menu.
+set -e
+A=/w/work/config/velthon-boot
+[ -d "$A" ] || A=$(find / -maxdepth 5 -type d -name velthon-boot -path '*config*' 2>/dev/null | head -1)
+B=.
+[ -d binary/boot ] && B=binary
+echo "VELTHON boot branding in $(cd $B; pwd) using $A"
+rename() {
+  sed -i -e 's/Live system (amd64 fail-safe mode)/VELTHON OS — safe mode/g' \
+         -e 's/Live system (amd64)/Start VELTHON OS/g' \
+         -e 's/Live system (autodetect) (fail-safe mode)/VELTHON OS — safe mode/g' \
+         -e 's/Live system (autodetect)/Start VELTHON OS/g' \
+         -e 's/Live system, kernel/VELTHON OS, kernel/g' \
+         -e 's/Live system/VELTHON OS/g' \
+         -e "s/Utilities\.\.\./Tools/g; s/\^Utilities/^Tools/g; s/menu title Utilities/menu title Tools/g" \
+         -e 's/Advanced install options \.\.\./Advanced/g' "$@"
+}
+# --- GRUB (UEFI and BIOS-GRUB)
+if [ -d "$B/boot/grub" ]; then
+  find "$B/boot/grub" -name '*.cfg' | while read f; do rename "$f"; done
+  cp "$A/splash-800.png" "$B/boot/grub/splash.png"
+  [ -f "$B/boot/grub/live-theme/theme.txt" ] && cp "$A/theme.txt" "$B/boot/grub/live-theme/theme.txt" && cp "$A"/sel_*.png "$B/boot/grub/live-theme/"
+  for p in $(find "$B" -name splash.png -not -path '*isolinux*' -not -path '*syslinux*'); do cp "$A/splash-800.png" "$p"; done
+  # VELTHON fonts (Inter) for the menu
+  for f in "$A"/*.pf2; do [ -f "$f" ] && cp "$f" "$B/boot/grub/"; done
+  if [ -f "$B/boot/grub/theme.cfg" ]; then
+    { for f in "$A"/*.pf2; do [ -f "$f" ] && echo "loadfont /boot/grub/$(basename $f)"; done; cat "$B/boot/grub/theme.cfg"; } > /tmp/theme.cfg && mv /tmp/theme.cfg "$B/boot/grub/theme.cfg"
+  fi
+  # no start-up beep
+  sed -i '/^insmod play/d; /^play /d' "$B/boot/grub/config.cfg" 2>/dev/null || true
+  grep -rn "menuentry\|submenu" "$B/boot/grub/grub.cfg" | head -12
+fi
+# --- isolinux / syslinux (older BIOS)
+for d in "$B/isolinux" "$B/syslinux"; do
+  [ -d "$d" ] || continue
+  find "$d" -name '*.cfg' | while read f; do rename "$f"; done
+  [ -f "$d/splash.png" ] && cp "$A/splash-640.png" "$d/splash.png"
+  if [ -f "$d/stdmenu.cfg" ]; then cat >> "$d/stdmenu.cfg" <<'CFG'
+menu vshift 14
+menu rows 6
+menu color screen	37;40      #00000000 #00000000 none
+menu color border	30;44      #00000000 #00000000 none
+menu color title	1;36;44    #00000000 #00000000 none
+menu color sel		7;37;40    #ff0b0b0b #fff8c400 none
+menu color unsel	37;44      #ff8a8a8a #00000000 none
+menu color help		37;40      #ff8a8a8a #00000000 none
+menu color timeout_msg	37;40      #ff8a8a8a #00000000 none
+menu color timeout	1;37;40    #ff0b0b0b #00000000 none
+menu color tabmsg	31;40      #ffa0a0a0 #00000000 none
+CFG
+  fi
+done
+# the volume/README text on the stick
+[ -f "$B/.disk/info" ] && echo "VELTHON OS 1.0 — © 2026 VELTHON" > "$B/.disk/info" || true
+echo "VELTHON boot branding done"

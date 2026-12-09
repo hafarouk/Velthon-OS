@@ -88,9 +88,9 @@ class Search(Gtk.Window):
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; background-image: none; }}
         .s-box {{ background: {t['glass'].replace('0.62', '0.94')}; border: 1px solid {t['edge']}; border-radius: 22px; padding: 12px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }}
-        .s-entry {{ background: transparent; border: none; box-shadow: none; color: {t['text']}; font-size: 22px; caret-color: {t['accent']}; }}
+        .s-entry {{ background: transparent; border: none; box-shadow: none; color: {t['text']}; font-size: 18px; caret-color: {t['accent']}; }}
         .s-sec {{ color: {t['accent']}; font-size: 11px; letter-spacing: 1px; margin: 8px 10px 2px 10px; }}
-        .s-title {{ color: {t['text']}; font-size: 15px; }}
+        .s-title {{ color: {t['text']}; font-size: 13px; }}
         .s-sub {{ color: {t['muted']}; font-size: 12px; }}
         list, row {{ background: transparent; }}
         row {{ border-radius: 12px; padding: 6px 8px; }}
@@ -100,7 +100,7 @@ class Search(Gtk.Window):
         box.get_style_context().add_class("s-box")
         box.set_size_request(620, -1)
         top = Gtk.Box(spacing=10)
-        top.pack_start(Gtk.Image.new_from_pixbuf(C.icon("system-search", 26, gold=True)), False, False, 6)
+        top.pack_start(Gtk.Image.new_from_pixbuf(C.icon("system-search", 20, gold=True)), False, False, 6)
         self.entry = Gtk.Entry()
         self.entry.set_placeholder_text("VELTHON Search")
         self.entry.get_style_context().add_class("s-entry")
@@ -171,22 +171,22 @@ class Search(Gtk.Window):
         v = calc(q)
         if v is not None:
             rows.append(self.section("Calculator"))
-            rows.append(self.row(C.icon("accessories-calculator", 32), f"= {v}", "Enter to copy", ("copy", v)))
+            rows.append(self.row(C.icon("accessories-calculator", 24), f"= {v}", "Enter to copy", ("copy", v)))
         apps = [a for a in self.apps if ql in a.get_display_name().lower() or any(ql in k.lower() for k in (a.get_keywords() or []))][:6]
         if apps:
             rows.append(self.section("Apps"))
-            rows += [self.row(C.icon(a, 32), a.get_display_name(), C.folder_for(a), ("app", a)) for a in apps]
+            rows += [self.row(C.icon(a, 24), a.get_display_name(), C.folder_for(a), ("app", a)) for a in apps]
         sets = [s for s in SETTINGS if ql in s[0].lower()][:4]
         if sets:
             rows.append(self.section("Settings"))
-            rows += [self.row(C.icon(i, 32), n, "VELTHON Settings", ("settings", p)) for n, i, p in sets]
+            rows += [self.row(C.icon(i, 24), n, "VELTHON Settings", ("settings", p)) for n, i, p in sets]
         if len(q) >= 3:
             files = find_files(q)
             if files:
                 rows.append(self.section("Files"))
-                rows += [self.row(C.icon("text-x-generic", 32, gold=False), os.path.basename(f), f.replace(C.HOME, "~"), ("file", f)) for f in files]
+                rows += [self.row(C.icon("text-x-generic", 24, gold=False), os.path.basename(f), f.replace(C.HOME, "~"), ("file", f)) for f in files]
         rows.append(self.section("Web"))
-        rows.append(self.row(C.icon("web-browser", 32), f"Search the web for “{q}”", "DuckDuckGo", ("web", q)))
+        rows.append(self.row(C.icon("web-browser", 24), f"Search the web for “{q}”", "DuckDuckGo", ("web", q)))
         for r in rows:
             self.list.add(r)
         self.list.show_all()

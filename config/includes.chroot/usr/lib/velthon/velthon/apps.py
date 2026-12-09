@@ -50,21 +50,21 @@ class App(Gtk.Window):
 
     def __init__(self):
         super().__init__(title=self.title_text)
-        self.set_default_size(820, 560)
+        self.set_default_size(780, 520)
         self.set_icon_name(self.icon_name)
         t = self.t = C.theme()
         C.apply_css(f"""
         .ap-main {{ background: {t['bg']}; }}
         .ap-side {{ background: {t['surface']}; }}
-        .ap-h1 {{ color: {t['text']}; font-size: 26px; font-weight: 600; }}
-        .ap-big {{ color: {t['text']}; font-family: 'Sofia Sans Extra Condensed', Inter; font-size: 96px; }}
-        .ap-mid {{ color: {t['text']}; font-size: 22px; font-weight: 600; }}
+        .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
+        .ap-big {{ color: {t['text']}; font-family: 'Sofia Sans Extra Condensed', Inter; font-size: 80px; }}
+        .ap-mid {{ color: {t['text']}; font-size: 18px; font-weight: 600; }}
         .ap-txt {{ color: {t['text']}; font-size: 14px; }}
         .ap-sub {{ color: {t['muted']}; font-size: 12px; }}
         .ap-h2 {{ color: {t['accent']}; font-size: 11px; letter-spacing: 1px; }}
-        .ap-card {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 14px; padding: 12px 14px; }}
-        .ap-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 6px 14px; font-weight: 600; box-shadow: none; }}
-        .ap-btn2 {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; padding: 6px 14px; box-shadow: none; }}
+        .ap-card {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 10px; padding: 7px 12px; }}
+        .ap-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 3px 12px; font-weight: 600; box-shadow: none; }}
+        .ap-btn2 {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; padding: 3px 12px; box-shadow: none; }}
         .ap-day {{ color: {t['text']}; border-radius: 12px; padding: 6px; background: transparent; border: none; box-shadow: none; }}
         .ap-day:hover {{ background: alpha({t['accent']}, 0.14); }}
         .ap-day.other {{ color: alpha({t['muted']}, 0.5); }}
@@ -73,7 +73,7 @@ class App(Gtk.Window):
         .ap-dot {{ color: {t['accent']}; font-size: 9px; }}
         .ap-tab {{ color: {t['muted']}; background: transparent; border: none; box-shadow: none; padding: 6px 14px; border-radius: 10px; }}
         .ap-tab.on {{ color: {t['ink']}; background: {t['accent']}; }}
-        textview, textview text {{ background: {t['bg']}; color: {t['text']}; font-size: 15px; }}
+        textview, textview text {{ background: {t['bg']}; color: {t['text']}; font-size: 13px; }}
         textview {{ padding: 18px; }}
         list {{ background: transparent; }}
         list row {{ border-radius: 10px; padding: 8px 10px; margin: 1px 8px; color: {t['text']}; }}
@@ -97,7 +97,7 @@ class App(Gtk.Window):
 
     def header(self, box, title, vicon):
         h = Gtk.Box(spacing=12)
-        h.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 30, C.icon_color())), False, False, 0)
+        h.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 22, C.icon_color())), False, False, 0)
         h.pack_start(self.label(title, "ap-h1", xalign=0), False, False, 0)
         box.pack_start(h, False, False, 0)
         return h

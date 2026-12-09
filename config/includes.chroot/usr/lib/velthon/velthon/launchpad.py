@@ -17,7 +17,7 @@ from velthon import common as C  # noqa: E402
 
 GLib.set_prgname("velthon-launchpad")
 
-ICON = 64
+ICON = 48
 
 
 class Launchpad(Gtk.Window):
@@ -37,11 +37,11 @@ class Launchpad(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; }}
-        .lp-title {{ color: {t['text']}; font-size: 13px; }}
-        .lp-tab {{ color: {t['muted']}; font-size: 15px; padding: 6px 4px; border-bottom: 3px solid transparent; }}
+        .lp-title {{ color: {t['text']}; font-size: 12px; }}
+        .lp-tab {{ color: {t['muted']}; font-size: 13px; padding: 6px 4px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
         .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 26px; padding: 14px; }}
-        .lp-head {{ color: {t['text']}; font-size: 26px; }}
+        .lp-head {{ color: {t['text']}; font-size: 21px; }}
         flowboxchild {{ border-radius: 18px; padding: 8px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)

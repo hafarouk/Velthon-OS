@@ -1,0 +1,49 @@
+# VELTHON boot menu
+desktop-image: "/boot/grub/splash.png"
+desktop-color: "#FFFFFF"
+title-text: ""
+message-font: "Velthon Regular 14"
+message-color: "#0B0B0B"
+terminal-font: "Velthon Regular 14"
+
++ boot_menu {
+        left = 25%
+        width = 50%
+        top = 53%
+        height = 36%
+        item_color = "#8A8A8A"
+        item_font = "Velthon Medium 18"
+        selected_item_color = "#0B0B0B"
+        selected_item_font = "Velthon Bold 18"
+        selected_item_pixmap_style = "sel_*.png"
+        item_height = 34
+        item_padding = 14
+        item_spacing = 6
+        icon_width = 0
+        icon_height = 0
+        item_icon_space = 0
+        scrollbar = false
+}
+
++ label {
+        top = 100%-52
+        left = 0
+        width = 100%
+        height = 20
+        text = "Enter to start  ·  E to edit options"
+        align = "center"
+        color = "#A0A0A0"
+        font = "Velthon Regular 14"
+}
+
++ progress_bar {
+        id = "__timeout__"
+        left = 35%
+        top = 90%
+        height = 4
+        width = 30%
+        show_text = false
+        fg_color = "#F8C400"
+        bg_color = "#EEEEEE"
+        border_color = "#FFFFFF"
+}

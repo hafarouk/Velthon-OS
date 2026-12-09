@@ -1,6 +1,6 @@
-# VELTHON boot: the logo fades in on black, three gold dots breathe underneath.
-Window.SetBackgroundTopColor(0, 0, 0);
-Window.SetBackgroundBottomColor(0, 0, 0);
+# VELTHON boot: the real logo fades in on white (the same opening as the VELTHON intro), three gold dots breathe underneath.
+Window.SetBackgroundTopColor(1, 1, 1);
+Window.SetBackgroundBottomColor(1, 1, 1);
 logo.image = Image("logo.png");
 logo.sprite = Sprite(logo.image);
 logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
@@ -27,7 +27,7 @@ fun refresh() {
 Plymouth.SetRefreshFunction(refresh);
 # password prompt (encrypted disks)
 fun display_password(prompt, bullets) {
-  msg.image = Image.Text(prompt + "  " + bullets, 0.96, 0.94, 0.89);
+  msg.image = Image.Text(prompt + "  " + bullets, 0.04, 0.04, 0.04);
   msg.sprite = Sprite(msg.image);
   msg.sprite.SetX(Window.GetWidth() / 2 - msg.image.GetWidth() / 2);
   msg.sprite.SetY(Window.GetHeight() * 0.8);

@@ -19,7 +19,7 @@ Presentation {
     }
     Slide {
         Rectangle { anchors.fill: parent; color: "#0B0B0B" }
-        Text { anchors.centerIn: parent; text: "Designed by Hany Salama"; color: "#F4EFE2"; font.pixelSize: 20 }
+        Text { anchors.centerIn: parent; text: "© 2026 VELTHON"; color: "#F4EFE2"; font.pixelSize: 20 }
     }
     function onActivate() { }
     function onLeave() { }

@@ -28,7 +28,7 @@ DEFAULTS = {
     "gold_icons": True,
     "icon_color": "theme",
     "intro": True,
-    "dock_size": 52,
+    "dock_size": 42,
     "dock_magnify": True,
     "dock_autohide": False,
     "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-clock", "velthon-android", "celluloid", "foot", "velthon-settings"],

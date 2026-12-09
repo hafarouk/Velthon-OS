@@ -32,23 +32,23 @@ def sh(*cmd, timeout=6):
 class Settings(Gtk.Window):
     def __init__(self, start):
         super().__init__(title="Settings")
-        self.set_default_size(900, 600)
+        self.set_default_size(820, 540)
         self.set_icon_name("preferences-system")
         t = C.theme()
         C.apply_css(f"""
         .st-side {{ background: {t['surface']}; }}
         .st-main {{ background: {t['bg']}; }}
-        .st-h1 {{ color: {t['text']}; font-size: 26px; font-weight: 600; }}
+        .st-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
         .st-h2 {{ color: {t['accent']}; font-size: 11px; letter-spacing: 1px; }}
-        .st-row {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 14px; padding: 12px 14px; }}
-        .st-txt {{ color: {t['text']}; font-size: 14px; }}
-        .st-sub {{ color: {t['muted']}; font-size: 12px; }}
-        .st-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 6px 14px; font-weight: 600; box-shadow: none; }}
-        .st-btn2 {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; padding: 6px 14px; box-shadow: none; }}
+        .st-row {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 10px; padding: 7px 12px; }}
+        .st-txt {{ color: {t['text']}; font-size: 13px; }}
+        .st-sub {{ color: {t['muted']}; font-size: 11px; }}
+        .st-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 3px 12px; font-weight: 600; box-shadow: none; }}
+        .st-btn2 {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; padding: 3px 12px; box-shadow: none; }}
         .st-swatch {{ border-radius: 16px; border: 2px solid transparent; padding: 8px; }}
         .st-swatch.on {{ border-color: {t['accent']}; }}
         list {{ background: transparent; }}
-        .st-side row {{ border-radius: 10px; padding: 7px 10px; margin: 1px 8px; }}
+        .st-side row {{ border-radius: 8px; padding: 3px 8px; margin: 1px 8px; font-size: 13px; }}
         .st-side row:selected {{ background: alpha({t['accent']}, 0.22); }}
         .st-side label {{ color: {t['text']}; }}
         scale highlight {{ background: {t['accent']}; }}
@@ -70,7 +70,7 @@ class Settings(Gtk.Window):
         for key, name, icon in PANELS:
             r = Gtk.ListBoxRow()
             h = Gtk.Box(spacing=10)
-            h.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 22)), False, False, 0)
+            h.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 16)), False, False, 0)
             h.pack_start(Gtk.Label(label=name, xalign=0), True, True, 0)
             r.add(h)
             r.key, r.name = key, name
@@ -78,7 +78,7 @@ class Settings(Gtk.Window):
         self.nav.connect("row-selected", lambda _l, r: r and self.show_panel(r.key))
         search.connect("search-changed", lambda e: self.nav.set_filter_func(lambda r: e.get_text().lower() in r.name.lower()))
         side.pack_start(self.nav, True, True, 0)
-        foot = Gtk.Label(label="Designed by Hany Salama")
+        foot = Gtk.Label(label="© 2026 VELTHON")
         foot.get_style_context().add_class("st-sub")
         foot.set_margin_bottom(10)
         side.pack_end(foot, False, False, 0)
@@ -119,7 +119,7 @@ class Settings(Gtk.Window):
         b = Gtk.Box(spacing=12)
         b.get_style_context().add_class("st-row")
         if icon:
-            b.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 26)), False, False, 0)
+            b.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 18)), False, False, 0)
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         t = Gtk.Label(label=title, xalign=0)
         t.set_ellipsize(Pango.EllipsizeMode.END)
@@ -401,7 +401,7 @@ class Settings(Gtk.Window):
     def p_about(self):
         self.clear("About")
         logo = Gtk.Image.new_from_pixbuf(__import__("gi.repository.GdkPixbuf", fromlist=["Pixbuf"]).Pixbuf.new_from_file_at_size(
-            f"{C.SHARE}/brand/{'velthon-logo-dark' if C.theme()['dark'] else 'velthon-logo'}.svg", 150, 150))
+            f"{C.SHARE}/brand/{'velthon-logo-dark' if C.theme()['dark'] else 'velthon-logo'}.svg", 120, 120))
         logo.set_halign(Gtk.Align.START)
         self.body.pack_start(logo, False, False, 0)
         rd = lambda p: open(p).read().strip() if os.path.exists(p) else ""
@@ -419,9 +419,8 @@ class Settings(Gtk.Window):
         self.row("Memory", f"{mem / 1024:.1f} GB", None, "media-flash")
         self.row("Storage", f"{st.f_bavail * st.f_frsize / 1e9:.1f} GB free of {st.f_blocks * st.f_frsize / 1e9:.1f} GB", None, "drive-harddisk")
         self.h2("Legal")
-        self.row("© 2026 VELTHON Design & Development", "All rights reserved. The VELTHON name, the V mark, the VELTHON interface, "
-                 "icons, intro, wallpapers and VELTHON apps are owned by VELTHON Design & Development, Milton, Ontario.", None, "Vault")
-        self.row("Designed by Hany Salama", "velthon.tech", None, None)
+        self.row("© 2026 VELTHON. All rights reserved.", "The VELTHON name, the V mark, the VELTHON interface, icons, intro, "
+                 "wallpapers and VELTHON apps are owned by VELTHON.  velthon.tech", None, "Vault")
         self.row("Open-source software", "VELTHON OS is built on Debian GNU/Linux and other open-source software. "
                  "Each part keeps its own licence (GPL, LGPL, MIT, MPL and others); VELTHON's rights apply only to VELTHON's own work.",
                  self.button("Licences", self.licences, False), "Document")
