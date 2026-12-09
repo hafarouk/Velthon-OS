@@ -16,7 +16,7 @@ SUPPORT_URL="https://velthon.tech"
 LOGO=start-here
 OS
 ln -sf ../usr/lib/os-release /etc/os-release
-echo "VELTHON OS 1.0 \n \l" > /etc/issue
+printf "VELTHON OS 1.0  \\l\n\n" > /etc/issue
 # --- boot screen
 plymouth-set-default-theme velthon || true
 # --- services
