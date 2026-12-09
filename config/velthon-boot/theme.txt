@@ -7,18 +7,18 @@ message-color: "#0B0B0B"
 terminal-font: "Velthon Regular 14"
 
 + boot_menu {
-        left = 25%
-        width = 50%
-        top = 53%
-        height = 36%
+        left = 34%
+        width = 32%
+        top = 55%
+        height = 32%
         item_color = "#8A8A8A"
         item_font = "Velthon Medium 18"
         selected_item_color = "#0B0B0B"
         selected_item_font = "Velthon Bold 18"
         selected_item_pixmap_style = "sel_*.png"
-        item_height = 34
-        item_padding = 14
-        item_spacing = 6
+        item_height = 30
+        item_padding = 10
+        item_spacing = 24
         icon_width = 0
         icon_height = 0
         item_icon_space = 0
