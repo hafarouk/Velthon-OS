@@ -1,0 +1,21 @@
+name: Probe packages
+on: { push: { paths: [".github/probe.txt", ".github/workflows/probe.yml"] }, workflow_dispatch: {} }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --rm -v $PWD:/w debian:trixie bash -c '
+            echo "deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian trixie-updates main contrib non-free non-free-firmware
+          deb http://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware
+          deb http://security.debian.org/debian-security trixie-security main contrib non-free non-free-firmware" > /etc/apt/sources.list
+            rm -f /etc/apt/sources.list.d/*; apt-get update -qq
+            for p in $(cat /w/.github/probe.txt); do
+              v=$(apt-cache policy $p | awk "/Candidate/{print \$2}")
+              [ -z "$v" -o "$v" = "(none)" ] && echo "MISSING $p" || echo "OK $p $v"
+            done
+            echo "--- kernel binder"; apt-get download -qq linux-image-amd64 >/dev/null 2>&1; apt-cache depends linux-image-amd64 | head -3
+            k=$(apt-cache depends linux-image-amd64 | awk "/Depends: linux-image-6/{print \$2; exit}"); apt-get download -qq $k && dpkg-deb -x $k*.deb /tmp/k && grep -h BINDER /tmp/k/boot/config-* || true
+            echo "--- waydroid backports"; apt-cache policy waydroid | head -8'
