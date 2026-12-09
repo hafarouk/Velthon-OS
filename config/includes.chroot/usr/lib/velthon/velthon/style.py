@@ -1,5 +1,6 @@
 """Writes the menu bar, Control Center and menu colours for the chosen VELTHON theme."""
 import os
+import re
 import sys
 
 sys.path.insert(0, "/usr/lib/velthon")
@@ -63,6 +64,9 @@ width=1
 radius=14
 """
 
+k = C.text_scale()
+waybar, swaync = C.scale_fonts(waybar, k), C.scale_fonts(swaync, k)
+fuzzel = re.sub(r"size=(\d+)", lambda m: f"size={round(int(m.group(1)) * k)}", fuzzel)
 os.makedirs(d, exist_ok=True)
 for name, text in (("waybar.css", waybar), ("swaync.css", swaync), ("fuzzel.ini", fuzzel)):
     with open(os.path.join(d, name), "w") as f:
@@ -107,7 +111,7 @@ ini = f"""[Settings]
 gtk-theme-name={'Adwaita-dark' if dark else 'Adwaita'}
 gtk-icon-theme-name={'Papirus-Dark' if dark else 'Papirus-Light'}
 gtk-application-prefer-dark-theme={1 if dark else 0}
-gtk-font-name=Inter 10
+gtk-font-name=Inter {round(10 * k)}
 gtk-cursor-theme-name=Adwaita
 gtk-decoration-layout=close,minimize,maximize:
 """
@@ -118,3 +122,11 @@ for v in ("gtk-3.0", "gtk-4.0"):
         f.write(gtk)
     with open(os.path.join(gd, "settings.ini"), "w") as f:
         f.write(ini)
+
+# window title and menu fonts (labwc)
+rc = os.path.join(C.HOME, ".config", "labwc", "rc.xml")
+if os.path.exists(rc):
+    x = open(rc).read()
+    for place, base in (("ActiveWindow", 10), ("InactiveWindow", 10), ("MenuItem", 10), ("OnScreenDisplay", 11)):
+        x = re.sub(rf'(<font place="{place}"><name>[^<]*</name><size>)\d+(</size>)', rf"\g<1>{round(base * k)}\g<2>", x)
+    open(rc, "w").write(x)

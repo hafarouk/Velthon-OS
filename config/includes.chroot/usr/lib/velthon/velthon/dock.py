@@ -149,16 +149,26 @@ class Dock(Gtk.Window):
     # ---------------------------------------------------------- style
     def style(self):
         t = C.theme()
+        s = C.settings()
+        glass = dict((k, v) for k, _n, v in C.DOCK_GLASS).get(s.get("dock_glass", "theme")) or t['glass']
+        tile = dict((k, v) for k, _n, v in C.DOCK_TILES).get(s.get("dock_tile", "theme")) or ('#0B0B0B' if t['dark'] else '#FFFFFF')
+        if tile == "accent":
+            tile = t['accent']
+        ring = f"1px solid alpha({t['accent']}, 0.55)" if s.get("dock_ring", True) else "1px solid transparent"
+        edge = "transparent" if s.get("dock_glass") == "clear" else t['edge']
+        shadow = "none" if s.get("dock_glass") == "clear" else "0 10px 30px rgba(0,0,0,0.35)"
         extra = f"""
         window, window.background, .background {{ background-color: transparent; background-image: none; box-shadow: none; }}
-        .v-dock {{ background: {t['glass']}; border: 1px solid {t['edge']}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
-                   box-shadow: 0 10px 30px rgba(0,0,0,0.35); }}
-        .v-tile {{ background: {'#0B0B0B' if t['dark'] else '#FFFFFF'}; border: 1px solid alpha({t['accent']}, 0.55); border-radius: 30%; }}
+        .v-dock {{ background: {glass}; border: 1px solid {edge}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
+                   box-shadow: {shadow}; }}
+        .v-tile {{ background: {tile}; border: {ring}; border-radius: 30%; }}
         .v-gold-v {{ background: {t['accent']}; border-radius: 999px; box-shadow: 0 0 18px alpha({t['accent']}, 0.45); }}
         .v-dot {{ border-radius: 3px; background: transparent; }}
         .v-dot.on {{ background: {t['accent']}; }}
         .v-sep {{ background: {t['edge']}; min-width: 1px; margin: 8px 6px 10px 6px; }}
         """
+        if self.css:
+            Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), self.css)
         self.css = C.apply_css(extra)
 
     # ---------------------------------------------------------- content

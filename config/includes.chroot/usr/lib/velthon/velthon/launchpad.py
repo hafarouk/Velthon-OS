@@ -17,7 +17,7 @@ from velthon import common as C  # noqa: E402
 
 GLib.set_prgname("velthon-launchpad")
 
-ICON = 48
+ICON = 48  # scaled by Settings › Icon size inside C.icon
 
 
 class Launchpad(Gtk.Window):
@@ -123,7 +123,7 @@ class Launchpad(Gtk.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         tile = Gtk.Box()
         tile.get_style_context().add_class("v-tile")
-        tile.set_size_request(ICON + 22, ICON + 22)
+        tile.set_size_request(round(ICON * C.icon_scale()) + 22, round(ICON * C.icon_scale()) + 22)
         tile.set_halign(Gtk.Align.CENTER)
         img = Gtk.Image.new_from_pixbuf(pix) if pix else Gtk.Image()
         img.set_hexpand(True)

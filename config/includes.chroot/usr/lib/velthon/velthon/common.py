@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -28,6 +29,11 @@ DEFAULTS = {
     "gold_icons": True,
     "icon_color": "theme",
     "wallpaper": "dusk",
+    "text_scale": 1.0,
+    "dock_glass": "theme",
+    "dock_tile": "theme",
+    "dock_ring": True,
+    "icon_scale": 1.0,
     "intro": True,
     "dock_size": 42,
     "dock_magnify": True,
@@ -94,6 +100,40 @@ def icon_color():
     return c
 
 
+# Dock looks: the glass bar behind the icons, and the tile behind each icon
+DOCK_GLASS = [("theme", "Theme", None), ("dark", "Dark glass", "rgba(12,12,14,0.62)"), ("light", "Light glass", "rgba(255,255,255,0.55)"),
+              ("gold", "Gold glass", "rgba(248,196,0,0.22)"), ("blue", "Blue glass", "rgba(40,80,190,0.38)"),
+              ("rose", "Rose glass", "rgba(200,90,130,0.30)"), ("clear", "Clear", "rgba(0,0,0,0)")]
+DOCK_TILES = [("theme", "Theme", None), ("black", "Black", "#0B0B0B"), ("white", "White", "#FFFFFF"), ("glass", "Glass", "rgba(255,255,255,0.10)"),
+              ("accent", "Theme colour", "accent"), ("none", "No tiles", "rgba(0,0,0,0)")]
+
+
+TEXT_SIZES = [(0.9, "Small"), (1.0, "Default"), (1.15, "Large"), (1.3, "Larger")]
+ICON_SIZES = [(0.85, "Small"), (1.0, "Default"), (1.2, "Large"), (1.4, "Larger")]
+
+
+def text_scale():
+    try:
+        return float(settings().get("text_scale", 1.0))
+    except Exception:
+        return 1.0
+
+
+def icon_scale():
+    try:
+        return float(settings().get("icon_scale", 1.0))
+    except Exception:
+        return 1.0
+
+
+def scale_fonts(css, k=None):
+    """Every font size in VELTHON follows Settings › Appearance › Text size."""
+    k = text_scale() if k is None else k
+    if abs(k - 1.0) < 0.01:
+        return css
+    return re.sub(r"font-size:\s*(\d+(?:\.\d+)?)px", lambda m: f"font-size: {round(float(m.group(1)) * k)}px", css)
+
+
 def apply_css(extra=""):
     t = theme()
     css = f"""
@@ -113,6 +153,7 @@ def apply_css(extra=""):
     button.v-flat:hover {{ background: alpha({t['accent']}, 0.12); }}
     tooltip {{ background: {t['surface']}; color: {t['text']}; border-radius: 8px; border: 1px solid {t['edge']}; }}
     """ + extra
+    css = scale_fonts(css)
     p = Gtk.CssProvider()
     p.load_from_data(css.encode())
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_USER)
@@ -244,6 +285,7 @@ def _tint_gold(pb, accent, size):
 def icon(a_or_name, size, gold=None):
     """Pixbuf for an app (or icon name) at `size`, gold-tinted when VELTHON gold icons are on."""
     s = settings()
+    size = max(8, round(size * icon_scale()))     # Settings › Appearance › Icon size
     gold = s["gold_icons"] if gold is None else gold
     t = theme()
     theme_ = Gtk.IconTheme.get_default()

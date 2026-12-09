@@ -157,6 +157,7 @@ class Settings(Gtk.Window):
         return s
 
     def show_panel(self, key):
+        self.current = key
         getattr(self, "p_" + key)()
         self.body.show_all()
 
@@ -230,7 +231,8 @@ class Settings(Gtk.Window):
         self.row("Brightness", None, self.slider(5, 100, val, lambda v: sh("brightnessctl", "-q", "s", f"{v}%")), "display-brightness")
         night = os.path.exists(os.path.join(C.CONF_DIR, "night-light"))
         self.row("Night light", "Warmer colours in the evening", self.switch(night, self.night), "weather-clear-night")
-        self.row("Text and window size", "Make everything bigger or smaller", self.button("Change…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
+        self.size_rows()
+        self.row("Screen scale and resolution", "Advanced: change the whole screen's scale", self.button("Open…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
 
     def night(self, v):
         f = os.path.join(C.CONF_DIR, "night-light")
@@ -315,10 +317,80 @@ class Settings(Gtk.Window):
             da.connect("draw", lambda w, cr, c=code: (cr.set_source_rgb(*[int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]), cr.paint()))
             flow.add(self.wall_tile(da, name, code, cur))
         self.body.pack_start(flow, False, False, 0)
+        self.h2("Size")
+        self.size_rows()
         self.h2("Desktop")
         self.row("VELTHON intro", "Play the VELTHON logo animation when the laptop starts",
                  self.switch(s.get("intro", True), lambda v: C.save(intro=v)), "start-here")
         self.row("Watch the intro now", None, self.button("Play", lambda: C.run("velthon-intro", "--force"), False), "media-playback-start")
+
+    def choice_row(self, key, options, colour):
+        """A row of rounded colour samples; the chosen one gets the gold ring."""
+        cur = C.settings().get(key, "theme")
+        row = Gtk.Box(spacing=10)
+        for code, name, val in options:
+            b = Gtk.Button()
+            b.get_style_context().add_class("v-flat")
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            v.get_style_context().add_class("st-swatch")
+            if code == cur:
+                v.get_style_context().add_class("on")
+            da = Gtk.DrawingArea()
+            da.set_size_request(54, 34)
+            da.connect("draw", self.draw_sample, colour(val))
+            v.pack_start(da, False, False, 0)
+            lab = Gtk.Label(label=name)
+            lab.get_style_context().add_class("st-sub")
+            v.pack_start(lab, False, False, 0)
+            b.add(v)
+            b.connect("clicked", lambda _b, c=code: (C.save(**{key: c}), self.p_dock(), self.body.show_all()))
+            row.pack_start(b, False, False, 0)
+        self.body.pack_start(row, False, False, 0)
+
+    def draw_sample(self, w, cr, col):
+        import math
+        a = w.get_allocation()
+        # checker so see-through colours read as glass
+        for i in range(0, a.width, 8):
+            for j in range(0, a.height, 8):
+                g = 0.30 if (i // 8 + j // 8) % 2 else 0.22
+                cr.set_source_rgb(g, g, g)
+                cr.rectangle(i, j, 8, 8)
+                cr.fill()
+        rgba = Gdk.RGBA()
+        rgba.parse(col if col else "rgba(0,0,0,0)")
+        r = 10
+        cr.new_sub_path()
+        cr.arc(a.width - r, r, r, -math.pi / 2, 0)
+        cr.arc(a.width - r, a.height - r, r, 0, math.pi / 2)
+        cr.arc(r, a.height - r, r, math.pi / 2, math.pi)
+        cr.arc(r, r, r, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+        cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, rgba.alpha)
+        cr.fill()
+        return False
+
+    def size_rows(self):
+        s = C.settings()
+        for key, title, sub, opts, icon in (
+                ("text_scale", "Text size", "Text in menus, windows, the menu bar and VELTHON apps", C.TEXT_SIZES, "preferences-desktop-locale"),
+                ("icon_scale", "Icon size", "Icons in Launchpad, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
+            cur = float(s.get(key, 1.0))
+            box = Gtk.Box(spacing=4)
+            for val, name in opts:
+                b = Gtk.Button(label=name)
+                b.get_style_context().add_class("st-btn" if abs(val - cur) < 0.01 else "st-btn2")
+                b.connect("clicked", lambda _b, k=key, v=val: self.set_size(k, v))
+                box.pack_start(b, False, False, 0)
+            self.row(title, sub, box, icon)
+
+    def set_size(self, key, val):
+        C.save(**{key: val})
+        import shutil
+        shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
+        subprocess.Popen(["velthon-session", "apply-theme"])
+        page = getattr(self, "current", None) or "appearance"
+        os.execv(sys.executable, [sys.executable, sys.argv[0], page])
 
     def wall_tile(self, pic, name, code, cur):
         b = Gtk.Button()
@@ -335,11 +407,11 @@ class Settings(Gtk.Window):
         b.connect("clicked", lambda *_: (C.save(wallpaper=code), self.p_appearance()))
         return b
 
-    def refresh_icons(self):
+    def refresh_icons(self, page="appearance"):
         import shutil
         shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
         os.makedirs(os.path.join(C.CACHE, "icons"), exist_ok=True)
-        os.execv(sys.executable, [sys.executable, sys.argv[0], "appearance"])
+        os.execv(sys.executable, [sys.executable, sys.argv[0], page])
 
     def draw_swatch(self, cr, w, t):
         a = w.get_allocation()
@@ -363,7 +435,32 @@ class Settings(Gtk.Window):
     def p_dock(self):
         self.clear("Dock")
         s = C.settings()
-        self.row("Icon size", None, self.slider(40, 72, s["dock_size"], lambda v: C.save(dock_size=v)), "zoom-in")
+        self.row("Icon size", None, self.slider(32, 72, s["dock_size"], lambda v: C.save(dock_size=v)), "zoom-in")
+        t = C.theme()
+        self.h2("Glass")
+        self.choice_row("dock_glass", C.DOCK_GLASS, lambda v: t['glass'] if v is None else v)
+        self.h2("Icon tiles")
+        self.choice_row("dock_tile", C.DOCK_TILES, lambda v: ('#0B0B0B' if t['dark'] else '#FFFFFF') if v is None else t['accent'] if v == "accent" else v)
+        self.row("Gold outline around icons", None, self.switch(s.get("dock_ring", True), lambda v: C.save(dock_ring=v)), "Add")
+        self.h2("Icon colour")
+        row = Gtk.Box(spacing=10)
+        cur = s.get("icon_color", "theme")
+        for code, name in C.ICON_COLORS:
+            b = Gtk.Button()
+            b.get_style_context().add_class("v-flat")
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            v.get_style_context().add_class("st-swatch")
+            if code == cur:
+                v.get_style_context().add_class("on")
+            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Launchpad", 26, t["accent"] if code == "theme" else code)), False, False, 0)
+            lab = Gtk.Label(label=name)
+            lab.get_style_context().add_class("st-sub")
+            v.pack_start(lab, False, False, 0)
+            b.add(v)
+            b.connect("clicked", lambda _b, c=code: (C.save(icon_color=c), self.refresh_icons("dock")))
+            row.pack_start(b, False, False, 0)
+        self.body.pack_start(row, False, False, 0)
+        self.h2("Behaviour")
         self.row("Grow icons under the pointer", None, self.switch(s["dock_magnify"], lambda v: C.save(dock_magnify=v)), "zoom-fit-best")
         self.row("Hide the Dock automatically", "More room for apps on this small screen", self.switch(s["dock_autohide"], lambda v: C.save(dock_autohide=v)), "view-fullscreen")
         self.row("Add or remove apps", "Right-click an app in Launchpad or the Dock", None, "list-add")

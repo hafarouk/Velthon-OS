@@ -37,6 +37,12 @@ velthon-session apply-theme >/dev/null 2>&1; velthon-launchpad >/dev/null 2>&1 &
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="gold-night", icon_color="#C9CDD3")'
 velthon-session apply-theme >/dev/null 2>&1; shot 17_icons_silver 8
 velthon-settings appearance >/dev/null 2>&1 & shot 18_settings_icon_colours 6; pkill -f velthon/settings.py
+P='import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save('
+python3 -c "${P}dock_glass='gold', dock_tile='glass')"; velthon-settings dock >/dev/null 2>&1 & shot 21_dock_gold_glass 7; pkill -f velthon/settings.py
+python3 -c "${P}dock_glass='clear', dock_tile='white', dock_ring=False)"; shot 21_dock_clear_white 5
+python3 -c "${P}dock_glass='theme', dock_tile='theme', dock_ring=True, text_scale=1.3, icon_scale=1.2)"; velthon-session apply-theme >/dev/null 2>&1
+velthon-settings appearance >/dev/null 2>&1 & shot 22_text_icons_larger 8; pkill -f velthon/settings.py
+python3 -c "${P}text_scale=1.0, icon_scale=1.0)"; velthon-session apply-theme >/dev/null 2>&1; sleep 2
 for w in gold-silk ivory "#14213D" dusk; do
   python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(wallpaper='$w')"
   shot "20_wallpaper_$(echo $w | tr -d '#')" 6
