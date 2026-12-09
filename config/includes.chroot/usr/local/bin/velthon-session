@@ -20,6 +20,7 @@ case "$cmd" in
     exec labwc ;;
   autostart)
     dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP >/dev/null 2>&1
+    velthon-intro &
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
     velthon-home &

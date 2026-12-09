@@ -7,6 +7,10 @@ shot() { sleep ${2:-4}; grim "$O/$1.png" && log "SHOT $1" || log "NOSHOT $1"; }
 alive() { pgrep -f "$1" >/dev/null && log "OK running: $1" || log "FAIL not running: $1"; }
 sleep 25
 log "== VELTHON self-test"; uname -a >> $O/report.txt
+# the intro, frame by frame
+velthon-intro --force >$O/intro.log 2>&1 &
+for f in 0.9 1.7 2.4 3.0 3.6 4.3 5.6 6.4 6.9; do sleep 0.45; grim "$O/00_intro_$f.png"; done
+sleep 3
 for p in labwc waybar swaync velthon/dock.py velthon/home.py nm-applet lxpolkit; do alive "$p"; done
 shot 01_first_login 2
 pkill -f velthon/settings.py; shot 02_home_dock 3
@@ -26,7 +30,10 @@ python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import
 velthon-session apply-theme >/dev/null 2>&1; shot 14_theme_ivory 8
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="royal-blue")'
 velthon-session apply-theme >/dev/null 2>&1; velthon-launchpad >/dev/null 2>&1 & shot 15_theme_royal_launchpad 8; pkill -f velthon/launchpad.py
-python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="gold-night")'
+python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="gold-night", icon_color="#C9CDD3")'
+velthon-session apply-theme >/dev/null 2>&1; shot 17_icons_silver 8
+velthon-settings appearance >/dev/null 2>&1 & shot 18_settings_icon_colours 6; pkill -f velthon/settings.py
+python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="gold-night", icon_color="theme")'
 velthon-session apply-theme >/dev/null 2>&1; sleep 4
 log "== Android support"
 sudo modprobe binder_linux devices=binder,hwbinder,vndbinder 2>>$O/report.txt; lsmod | grep -i binder >> $O/report.txt

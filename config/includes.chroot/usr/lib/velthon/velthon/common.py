@@ -26,6 +26,8 @@ os.makedirs(os.path.join(CACHE, "icons"), exist_ok=True)
 DEFAULTS = {
     "theme": "gold-night",
     "gold_icons": True,
+    "icon_color": "theme",
+    "intro": True,
     "dock_size": 52,
     "dock_magnify": True,
     "dock_autohide": False,
@@ -64,6 +66,18 @@ THEMES = {
 
 def theme():
     return THEMES.get(settings()["theme"], THEMES["gold-night"])
+
+
+ICON_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#C9CDD3", "Silver"), ("#F4EFE2", "Cream"), ("#5B8CFF", "Royal Blue"), ("#E8A0B4", "Rose")]
+
+
+def icon_color():
+    c = settings().get("icon_color", "theme")
+    if c == "theme":
+        return theme()["accent"]
+    if c == "#F4EFE2" and not theme()["dark"]:
+        return "#3A362F"          # cream would vanish on light tiles
+    return c
 
 
 def apply_css(extra=""):
@@ -148,6 +162,14 @@ APP_ICONS = {
     "velthon-search": "Search", "calamares": "Install", "blueman-manager": "Bluetooth", "pavucontrol": "Speaker",
     "nm-connection-editor": "Wifi", "xarchiver": "Vault", "wdisplays": "Display", "user-trash": "Trash", "folder-download": "Download",
     "system-search": "Search", "android": "Android", "web-browser": "Browser", "accessories-calculator": "Calc",
+    "network-wireless": "Wifi", "bluetooth": "Bluetooth", "video-display": "Display", "audio-volume-high": "Speaker",
+    "preferences-desktop-theme": "Gallery", "user-desktop": "Launchpad", "input-keyboard": "Keypad", "battery": "Battery",
+    "computer": "Display", "emblem-default": "Recents", "preferences-system": "Settings", "display-brightness": "Weather",
+    "weather-clear-night": "Quiet", "preferences-desktop-display": "Display", "audio-card": "Speaker", "zoom-in": "Search",
+    "zoom-fit-best": "Spaces", "view-fullscreen": "Display", "list-add": "Add", "package-x-generic": "Store",
+    "view-refresh": "Recents", "preferences-desktop-locale": "Keypad", "battery-good": "Battery", "battery-low": "Battery",
+    "start-here": "Launchpad", "cpu": "Spaces", "media-flash": "Vault", "drive-harddisk": "Files", "applications-graphics": "Gallery",
+    "weather-few-clouds": "Weather", "text-x-generic": "Document", "media-playback-start": "Play",
 }
 CAT_ICONS = [("WebBrowser", "Browser"), ("FileManager", "Files"), ("TerminalEmulator", "Terminal"), ("TextEditor", "Edit"),
              ("Calculator", "Calc"), ("Email", "Mail"), ("Calendar", "Calendar"), ("Music", "Music"), ("Audio", "Music"),
@@ -214,7 +236,8 @@ def icon(a_or_name, size, gold=None):
     else:
         gicon = a_or_name.get_icon() or Gio.ThemedIcon.new("application-x-executable")
         key = gicon.to_string() or app_id(a_or_name)
-    tag = hashlib.md5(f"{key}|{size}|{gold}|{t['accent']}".encode()).hexdigest()
+    color = icon_color()
+    tag = hashlib.md5(f"{key}|{size}|{gold}|{color}".encode()).hexdigest()
     cached = os.path.join(CACHE, "icons", tag + ".png")
     if os.path.exists(cached):
         try:
@@ -225,7 +248,7 @@ def icon(a_or_name, size, gold=None):
         vname = vicon_for(a_or_name)
         if vname:
             try:
-                return vicon_pixbuf(vname, size, t["accent"])
+                return vicon_pixbuf(vname, size, color)
             except Exception:
                 pass
     pb = None
@@ -243,7 +266,7 @@ def icon(a_or_name, size, gold=None):
     if pb.get_width() != size:
         pb = pb.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
     if gold:
-        pb = _tint_gold(pb, t["accent"], size)
+        pb = _tint_gold(pb, color, size)
     try:
         pb.savev(cached, "png", [], [])
     except Exception:

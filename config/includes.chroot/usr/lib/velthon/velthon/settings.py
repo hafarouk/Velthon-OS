@@ -273,8 +273,38 @@ class Settings(Gtk.Window):
             row.pack_start(b, False, False, 0)
         self.body.pack_start(row, False, False, 0)
         s = C.settings()
-        self.row("Gold VELTHON icons", "Every app icon in the theme colour, like the phone launcher", self.switch(s["gold_icons"], lambda v: C.save(gold_icons=v)), "applications-graphics")
+        self.row("VELTHON line icons", "Dock, Launchpad and Search use VELTHON's own icons, like the phone launcher. Off = the apps' original icons.",
+                 self.switch(s["gold_icons"], lambda v: (C.save(gold_icons=v), self.refresh_icons())), "applications-graphics")
+        self.h2("Icon colour")
+        row = Gtk.Box(spacing=10)
+        cur = s.get("icon_color", "theme")
+        for code, name in C.ICON_COLORS:
+            b = Gtk.Button()
+            b.get_style_context().add_class("v-flat")
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            v.get_style_context().add_class("st-swatch")
+            if code == cur:
+                v.get_style_context().add_class("on")
+            col = C.theme()["accent"] if code == "theme" else code
+            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Launchpad", 34, col)), False, False, 0)
+            lab = Gtk.Label(label=name)
+            lab.get_style_context().add_class("st-sub")
+            v.pack_start(lab, False, False, 0)
+            b.add(v)
+            b.connect("clicked", lambda _b, c=code: (C.save(icon_color=c), self.refresh_icons()))
+            row.pack_start(b, False, False, 0)
+        self.body.pack_start(row, False, False, 0)
+        self.h2("Desktop")
         self.row("Living sky", "The desktop follows your weather and the time of day", None, "weather-few-clouds")
+        self.row("VELTHON intro", "Play the VELTHON logo animation when the laptop starts",
+                 self.switch(s.get("intro", True), lambda v: C.save(intro=v)), "start-here")
+        self.row("Watch the intro now", None, self.button("Play", lambda: C.run("velthon-intro", "--force"), False), "media-playback-start")
+
+    def refresh_icons(self):
+        import shutil
+        shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
+        os.makedirs(os.path.join(C.CACHE, "icons"), exist_ok=True)
+        os.execv(sys.executable, [sys.executable, sys.argv[0], "appearance"])
 
     def draw_swatch(self, cr, w, t):
         a = w.get_allocation()
