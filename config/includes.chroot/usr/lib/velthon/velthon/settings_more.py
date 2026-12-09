@@ -1,0 +1,492 @@
+"""More VELTHON Settings panels: Mouse & touchpad, Date & time, Users, Notifications, Updates, Storage, Printers, Default apps.
+Mixed into the Settings window (settings.py), so self.row / self.h2 / self.button / self.switch are available."""
+import os
+import pty
+import re
+import shutil
+import subprocess
+import threading
+import time
+
+from gi.repository import GLib, Gio, Gtk
+
+from velthon import common as C
+
+ADMIN = "/usr/lib/velthon/velthon-admin"
+
+
+def sh(*cmd, timeout=8):
+    try:
+        return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+def human(n):
+    for u in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1024 or u == "TB":
+            return f"{n:.0f} {u}" if u in ("B", "KB") else f"{n:.1f} {u}"
+        n /= 1024
+
+
+def du(path):
+    total = 0
+    for root, _dirs, files in os.walk(path, onerror=lambda e: None):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(root, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+class More:
+    # ------------------------------------------------------------------ Mouse & touchpad
+    RC = os.path.expanduser("~/.config/labwc/rc.xml")
+
+    def rc_get(self, tag, default):
+        try:
+            m = re.search(rf'<device category="touchpad">.*?<{tag}>([^<]*)</{tag}>', open(self.RC).read(), re.S)
+            return m.group(1) if m else default
+        except Exception:
+            return default
+
+    def rc_set(self, tag, value, category="touchpad"):
+        try:
+            x = open(self.RC).read()
+        except Exception:
+            return
+        block = re.search(rf'(<device category="{category}">)(.*?)(</device>)', x, re.S)
+        if not block:
+            return
+        inner = block.group(2)
+        if f"<{tag}>" in inner:
+            inner = re.sub(rf"<{tag}>[^<]*</{tag}>", f"<{tag}>{value}</{tag}>", inner)
+        else:
+            inner += f"<{tag}>{value}</{tag}>"
+        x = x[:block.start(2)] + inner + x[block.end(2):]
+        open(self.RC, "w").write(x)
+        sh("labwc", "--reconfigure")
+
+    def p_mouse(self):
+        self.clear("Mouse & touchpad")
+        self.h2("Touchpad")
+        speed = float(self.rc_get("pointerSpeed", "0.2"))
+        sl = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -1, 1, 0.1)
+        sl.set_value(speed)
+        sl.set_draw_value(False)
+        sl.set_size_request(240, -1)
+        sl.connect("value-changed", lambda w: self.rc_set("pointerSpeed", f"{w.get_value():.1f}"))
+        self.row("Pointer speed", None, sl, "Spaces")
+        self.row("Tap to click", "Tap with one finger to click, two fingers to right-click",
+                 self.switch(self.rc_get("tap", "yes") == "yes", lambda v: self.rc_set("tap", "yes" if v else "no")), "Add")
+        self.row("Natural scrolling", "Content moves with your fingers, like a phone",
+                 self.switch(self.rc_get("naturalScroll", "yes") == "yes", lambda v: self.rc_set("naturalScroll", "yes" if v else "no")), "Spaces")
+        self.row("Ignore the touchpad while typing", None,
+                 self.switch(self.rc_get("disableWhileTyping", "yes") == "yes", lambda v: self.rc_set("disableWhileTyping", "yes" if v else "no")), "input-keyboard")
+        self.h2("Mouse")
+        self.row("Natural scrolling for a mouse", None,
+                 self.switch(False, lambda v: self.rc_set("naturalScroll", "yes" if v else "no", "default")), "Spaces")
+        self.h2("Gestures and shortcuts")
+        for k, v in [("Search key + ← / →", "Snap the window to the left or right half"),
+                     ("Search key + Ctrl + ← / →", "Snap to the left or right corner"),
+                     ("Search key + ↑", "Fill the screen"), ("Overview key (or Search + W)", "See all open windows"),
+                     ("Drag a window to the top edge", "Fill the screen"), ("Drag a window to a side edge", "Half of the screen")]:
+            self.row(k, v)
+
+    # ------------------------------------------------------------------ Date & time
+    def p_datetime(self):
+        self.clear("Date & time")
+        info = sh("timedatectl", "show")
+        tz = re.search(r"Timezone=(.*)", info)
+        tz = tz.group(1) if tz else "UTC"
+        ntp = "NTP=yes" in info
+        now = Gtk.Label(label=time.strftime("%A, %B %-d, %Y   %H:%M"), xalign=0)
+        now.get_style_context().add_class("st-h2")
+        self.body.pack_start(now, False, False, 0)
+        self.row("Set the time automatically", "Uses the internet", self.switch(ntp, lambda v: self.admin("ntp", "true" if v else "false")), "Clock")
+        zones = [z for z in sh("timedatectl", "list-timezones").split() if "/" in z] or [tz]
+        cb = Gtk.ComboBoxText.new_with_entry()
+        for z in zones:
+            cb.append_text(z.replace("_", " "))
+        if tz.replace("_", " ") in [z.replace("_", " ") for z in zones]:
+            cb.set_active([z.replace("_", " ") for z in zones].index(tz.replace("_", " ")))
+        comp = Gtk.EntryCompletion()
+        store = Gtk.ListStore(str)
+        for z in zones:
+            store.append([z.replace("_", " ")])
+        comp.set_model(store)
+        comp.set_text_column(0)
+        comp.set_match_func(lambda c, key, it: key.lower() in store[it][0].lower())
+        cb.get_child().set_completion(comp)
+
+        def chosen(w):
+            z = w.get_active_text().replace(" ", "_")
+            if z in zones and z != tz:
+                self.admin("tz", z)
+                C.save(time_zone=z)
+        cb.connect("changed", chosen)
+        cb.set_size_request(260, -1)
+        self.row("Time zone", "Type a city, for example Toronto", cb, "Location")
+        self.row("24-hour time", "Show 17:30 instead of 5:30 PM",
+                 self.switch(bool(C.settings().get("clock24")), lambda v: (C.save(clock24=v), subprocess.Popen(["velthon-session", "apply-theme"]))), "Clock")
+
+    def admin(self, *args, stdin=None, done=None):
+        def work():
+            try:
+                p = subprocess.run(["pkexec", ADMIN, *args], input=stdin, capture_output=True, text=True, timeout=3600)
+                out = (p.returncode, p.stdout + p.stderr)
+            except Exception as e:
+                out = (1, str(e))
+            if done:
+                GLib.idle_add(done, *out)
+        threading.Thread(target=work, daemon=True).start()
+
+    # ------------------------------------------------------------------ Users
+    def p_users(self):
+        self.clear("Users & password")
+        import pwd
+        me = pwd.getpwuid(os.getuid())
+        face = os.path.expanduser("~/.face")
+        pic = face if os.path.exists(face) else f"{C.SHARE}/brand/velthon-user.png"
+        from gi.repository import GdkPixbuf
+        try:
+            img = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(pic, 72, 72))
+        except Exception:
+            img = Gtk.Image()
+        top = Gtk.Box(spacing=16)
+        top.pack_start(img, False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        n = Gtk.Label(label=(me.pw_gecos.split(",")[0] or me.pw_name), xalign=0)
+        n.get_style_context().add_class("st-h1")
+        v.pack_start(n, False, False, 0)
+        s = Gtk.Label(label=f"{me.pw_name} · Administrator", xalign=0)
+        s.get_style_context().add_class("st-sub")
+        v.pack_start(s, False, False, 0)
+        top.pack_start(v, False, False, 0)
+        self.body.pack_start(top, False, False, 0)
+        self.row("Picture", "Shown on the sign-in screen", self.button("Choose…", self.choose_face, False), "Gallery")
+        self.row("Password", "Change the password you use to sign in", self.button("Change…", self.change_password, False), "Vault")
+        self.h2("Other people")
+        people = [p for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000 and p.pw_name != me.pw_name]
+        if not people:
+            self.row("Only you use this laptop", None)
+        for p in people:
+            self.row(p.pw_gecos.split(",")[0] or p.pw_name, p.pw_name, None, "Contacts")
+        self.row("Add a person", "They get their own desktop, files and settings", self.button("Add…", self.add_person), "Add")
+
+    def choose_face(self):
+        d = Gtk.FileChooserDialog(title="Choose a picture", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Choose", Gtk.ResponseType.OK)
+        f = Gtk.FileFilter()
+        f.set_name("Pictures")
+        for m in ("image/png", "image/jpeg", "image/webp"):
+            f.add_mime_type(m)
+        d.add_filter(f)
+        if d.run() == Gtk.ResponseType.OK:
+            from gi.repository import GdkPixbuf
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(d.get_filename(), 256, 256, True)
+                pb.savev(os.path.expanduser("~/.face"), "png", [], [])
+            except Exception:
+                pass
+        d.destroy()
+        self.p_users()
+        self.body.show_all()
+
+    def form(self, title, fields, ok_label):
+        d = Gtk.Dialog(title=title, transient_for=self, modal=True)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, ok_label, Gtk.ResponseType.OK)
+        box = d.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(16)
+        entries = []
+        for label, secret in fields:
+            l = Gtk.Label(label=label, xalign=0)
+            box.pack_start(l, False, False, 0)
+            e = Gtk.Entry(visibility=not secret)
+            e.set_activates_default(True)
+            box.pack_start(e, False, False, 0)
+            entries.append(e)
+        d.set_default_response(Gtk.ResponseType.OK)
+        d.show_all()
+        ok = d.run() == Gtk.ResponseType.OK
+        vals = [e.get_text() for e in entries]
+        d.destroy()
+        return vals if ok else None
+
+    def toast(self, text):
+        subprocess.Popen(["notify-send", "-a", "Settings", "VELTHON", text])
+
+    def change_password(self):
+        v = self.form("Change password", [("Current password", True), ("New password", True), ("New password again", True)], "Change")
+        if not v:
+            return
+        cur, new, again = v
+        if new != again or len(new) < 4:
+            self.toast("The new passwords don't match, or are shorter than 4 characters.")
+            return
+        ok = self.run_passwd(cur, new)
+        self.toast("Password changed." if ok else "That didn't work. Check the current password and try a longer new one.")
+
+    @staticmethod
+    def run_passwd(cur, new):
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execvp("passwd", ["passwd"])
+        out = b""
+        answers = [cur, new, new]
+        deadline = time.time() + 20
+        try:
+            while time.time() < deadline:
+                try:
+                    chunk = os.read(fd, 1024)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                out += chunk
+                if out.rstrip().endswith(b":") and answers:
+                    os.write(fd, (answers.pop(0) + "\n").encode())
+                    out = b""
+        finally:
+            _p, status = os.waitpid(pid, 0)
+        return os.WEXITSTATUS(status) == 0
+
+    def add_person(self):
+        v = self.form("Add a person", [("Full name", False), ("User name (lowercase, no spaces)", False), ("Password", True)], "Add")
+        if not v:
+            return
+        full, user, pw = v
+        user = user.strip().lower()
+        if not re.match(r"^[a-z][a-z0-9_-]{0,30}$", user) or len(pw) < 4:
+            self.toast("Use a lowercase user name without spaces, and a password of 4+ characters.")
+            return
+
+        def done(code, out):
+            self.toast(f"{full or user} can now sign in." if code == 0 else "Couldn't add that person: " + out.strip()[-120:])
+            self.p_users()
+            self.body.show_all()
+        self.admin("adduser", user, full, stdin=pw + "\n", done=done)
+
+    # ------------------------------------------------------------------ Accounts (mail, calendar, contacts, work)
+    def p_accounts(self):
+        self.clear("Accounts")
+        have = shutil.which("evolution")
+        cfg = os.path.expanduser("~/.config/evolution/sources")
+        added = []
+        if os.path.isdir(cfg):
+            for f in os.listdir(cfg):
+                try:
+                    t = open(os.path.join(cfg, f)).read()
+                except Exception:
+                    continue
+                if "[Mail Account]" in t:
+                    m = re.search(r"^DisplayName=(.*)$", t, re.M)
+                    kind = "Microsoft Exchange" if "ews" in t.lower() else "Google" if "gmail" in t.lower() else "Email"
+                    added.append((m.group(1) if m else f, kind))
+        self.h2("Your accounts")
+        if not added:
+            self.row("No accounts yet", "Add one to get your mail, calendar and contacts on this laptop", None, "Mail")
+        for name, kind in added:
+            self.row(name, kind, self.button("Open", lambda: C.run("evolution"), False), "Mail")
+        self.h2("Add an account")
+        if not have:
+            self.row("Mail & Calendar isn't installed on this copy", None)
+            return
+        for title, sub, icon in [
+                ("Microsoft 365 · Exchange · Outlook", "Work or school mail, calendar and contacts (Exchange server or Office 365)", "Mail"),
+                ("Google", "Gmail, Google Calendar and Contacts", "Mail"),
+                ("Other email", "Any provider that supports IMAP and SMTP (iCloud, Yahoo, your company…)", "Mail")]:
+            self.row(title, sub, self.button("Add…", self.add_account), icon)
+        self.row("How it works", "Mail & Calendar opens its account assistant: type your email address and it finds the right settings. "
+                 "For Exchange, choose “Exchange Web Services” (or “Microsoft 365”) as the server type.")
+        self.h2("Work profile")
+        self.row("Keep work and personal apart", "A work profile is a separate sign-in on this laptop with its own desktop, files, "
+                 "browser and accounts. Switch by signing out.", self.button("Create…", self.add_work_profile, False), "Contacts")
+
+    def add_account(self):
+        # the assistant opens on first run; afterwards open it straight away
+        C.run("evolution", "--component=mail")
+        if os.path.isdir(os.path.expanduser("~/.config/evolution/sources")):
+            GLib.timeout_add(2500, lambda: subprocess.Popen(["wtype", "-M", "ctrl", "-M", "shift", "-k", "a", "-m", "shift", "-m", "ctrl"]) and False)
+
+    def add_work_profile(self):
+        v = self.form("Create a work profile", [("Name shown at sign-in (for example: Work)", False), ("Password for the work profile", True)], "Create")
+        if not v:
+            return
+        name, pw = v
+        name = name.strip() or "Work"
+        user = re.sub(r"[^a-z0-9]", "", name.lower())[:20] or "work"
+        if not user[0].isalpha():
+            user = "w" + user
+        if len(pw) < 4:
+            self.toast("Use a password of 4 or more characters.")
+            return
+
+        def done(code, out):
+            self.toast(f"Work profile “{name}” is ready. Sign out and choose it to set up your work accounts." if code == 0
+                       else "Couldn't create the work profile: " + out.strip()[-120:])
+        self.admin("adduser", user, name, stdin=pw + "\n", done=done)
+
+    # ------------------------------------------------------------------ Notifications
+    def p_notifications(self):
+        self.clear("Notifications")
+        dnd = sh("swaync-client", "-D").strip() == "true"
+        self.row("Do Not Disturb", "Silence notifications. They still collect in the Control Center.",
+                 self.switch(dnd, lambda v: sh("swaync-client", "-dn" if v else "-df")), "Quiet")
+        self.row("Show the Control Center", "Or click the bell in the menu bar", self.button("Open", lambda: sh("swaync-client", "-op"), False), "Settings")
+        self.row("Clear all notifications", None, self.button("Clear", lambda: sh("swaync-client", "-C"), False), "Delete")
+
+    # ------------------------------------------------------------------ Updates
+    def p_updates(self):
+        self.clear("Software updates")
+        self.upd_label = Gtk.Label(label=C.settings().get("updates_status", "Check for VELTHON and app updates."), xalign=0)
+        self.upd_label.set_line_wrap(True)
+        self.upd_label.get_style_context().add_class("st-sub")
+        self.row("VELTHON OS 1.0", None, self.button("Check now", self.check_updates), "Recents")
+        self.body.pack_start(self.upd_label, False, False, 0)
+        self.upd_btn = self.button("Install updates", self.install_updates)
+        self.upd_btn.set_halign(Gtk.Align.START)
+        self.upd_btn.set_no_show_all(True)
+        self.body.pack_start(self.upd_btn, False, False, 0)
+        self.h2("Good to know")
+        self.row("Updates come from VELTHON's Debian base", "Security fixes arrive here first. Android apps update in their own store.")
+        self.row("Keep the laptop plugged in", "Large updates can take a while on this laptop.")
+
+    def set_upd(self, text, show_install=False):
+        self.upd_label.set_text(text)
+        C.save(updates_status=text)
+        self.upd_btn.set_visible(show_install)
+
+    def check_updates(self):
+        self.set_upd("Checking…")
+
+        def done(code, out):
+            try:
+                n = int(out.strip().splitlines()[-1])
+            except Exception:
+                n = -1
+            if n > 0:
+                self.set_upd(f"{n} update{'s' if n != 1 else ''} available.", True)
+            elif n == 0:
+                self.set_upd(f"Everything is up to date. Checked {time.strftime('%b %-d, %H:%M')}.")
+            else:
+                self.set_upd("Couldn't check. Are you connected to the internet?")
+        self.admin("check", done=done)
+
+    def install_updates(self):
+        self.set_upd("Installing updates… you can keep working.")
+
+        def done(code, out):
+            self.set_upd("Updates installed. Restart when it suits you." if code == 0 else "Some updates didn't install. Try again later.")
+        self.admin("upgrade", done=done)
+
+    # ------------------------------------------------------------------ Storage
+    def p_storage(self):
+        self.clear("Storage")
+        st = os.statvfs("/")
+        total, free = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
+        used = total - free
+        bar = Gtk.LevelBar.new_for_interval(0, 1)
+        bar.set_value(used / total if total else 0)
+        bar.set_size_request(-1, 10)
+        self.row(f"{human(free)} free of {human(total)}", f"{human(used)} used", None, "drive-harddisk")
+        self.body.pack_start(bar, False, False, 4)
+        self.h2("What's using space")
+        self.store_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.body.pack_start(self.store_box, False, False, 0)
+        wait = Gtk.Label(label="Measuring…", xalign=0)
+        wait.get_style_context().add_class("st-sub")
+        self.store_box.pack_start(wait, False, False, 0)
+        home = os.path.expanduser("~")
+        places = [("Documents", "Document"), ("Downloads", "Download"), ("Pictures", "Gallery"), ("Music", "Music"),
+                  ("Videos", "Play"), ("Desktop", "Files")]
+
+        def measure():
+            rows = [(n, ic, du(os.path.join(home, n))) for n, ic in places]
+            rows.append(("Trash", "Trash", du(os.path.join(home, ".local/share/Trash"))))
+            rows.append(("Temporary files (cache)", "Recents", du(os.path.join(home, ".cache"))))
+            GLib.idle_add(show, rows)
+
+        def show(rows):
+            for c in self.store_box.get_children():
+                self.store_box.remove(c)
+            for n, ic, size in sorted(rows, key=lambda r: -r[2]):
+                b = Gtk.Box(spacing=12)
+                b.get_style_context().add_class("st-row")
+                b.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(ic, 18, C.icon_color())), False, False, 0)
+                l = Gtk.Label(label=n, xalign=0)
+                l.get_style_context().add_class("st-txt")
+                b.pack_start(l, True, True, 0)
+                s = Gtk.Label(label=human(size))
+                s.get_style_context().add_class("st-sub")
+                b.pack_end(s, False, False, 0)
+                self.store_box.pack_start(b, False, False, 0)
+            self.store_box.show_all()
+        threading.Thread(target=measure, daemon=True).start()
+        self.h2("Free up space")
+        self.row("Empty the Trash", None, self.button("Empty", lambda: (sh("gio", "trash", "--empty"), self.p_storage(), self.body.show_all()), False), "Trash")
+        self.row("Clear temporary files", "Thumbnails and app caches. Apps rebuild them when needed.",
+                 self.button("Clear", self.clear_cache, False), "Recents")
+
+    def clear_cache(self):
+        cache = os.path.expanduser("~/.cache")
+        for n in os.listdir(cache) if os.path.isdir(cache) else []:
+            if n in ("velthon",):
+                continue
+            p = os.path.join(cache, n)
+            shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.path.exists(p) and os.remove(p)
+        self.p_storage()
+        self.body.show_all()
+
+    # ------------------------------------------------------------------ Printers
+    def p_printers(self):
+        self.clear("Printers")
+        have = shutil.which("lpstat")
+        out = sh("lpstat", "-p") if have else ""
+        printers = re.findall(r"printer (\S+) (?:is )?(\w+)", out)
+        if not printers:
+            self.row("No printers yet", "Turn the printer on and connect it by USB or to the same Wi‑Fi", None, "Copy")
+        for name, state in printers:
+            self.row(name.replace("_", " "), "Ready" if state in ("idle", "enabled") else state.capitalize(),
+                     self.button("Test page", lambda n=name: sh("lp", "-d", n, "/usr/share/cups/data/testprint"), False), "Copy")
+        if shutil.which("system-config-printer"):
+            self.row("Add a printer", "VELTHON finds most Wi‑Fi and USB printers by itself", self.button("Add…", lambda: C.run("system-config-printer")), "Add")
+        else:
+            self.row("Printing isn't installed on this copy", None)
+
+    # ------------------------------------------------------------------ Default apps
+    def p_defaults(self):
+        self.clear("Default apps")
+        kinds = [("Web browser", "x-scheme-handler/https", ["x-scheme-handler/http", "text/html"], "Browser"),
+                 ("Email", "x-scheme-handler/mailto", [], "Mail"),
+                 ("Music", "audio/mpeg", ["audio/flac", "audio/ogg", "audio/x-wav", "audio/mp4"], "Music"),
+                 ("Videos", "video/mp4", ["video/x-matroska", "video/webm", "video/quicktime", "video/x-msvideo"], "Play"),
+                 ("Photos", "image/jpeg", ["image/png", "image/webp", "image/gif"], "Gallery"),
+                 ("PDF documents", "application/pdf", [], "Document"),
+                 ("Text files", "text/plain", [], "Edit")]
+        for title, main, more, icon in kinds:
+            apps = Gio.AppInfo.get_all_for_type(main)
+            if not apps:
+                self.row(title, "No app installed for this yet", None, icon)
+                continue
+            cur = Gio.AppInfo.get_default_for_type(main, False)
+            cb = Gtk.ComboBoxText()
+            ids = []
+            for a in apps:
+                cb.append_text(a.get_display_name())
+                ids.append(a)
+                if cur and a.get_id() == cur.get_id():
+                    cb.set_active(len(ids) - 1)
+
+            def pick(w, ids=ids, types=[main] + more):
+                a = ids[w.get_active()]
+                for t in types:
+                    try:
+                        a.set_as_default_for_type(t)
+                    except Exception:
+                        pass
+            cb.connect("changed", pick)
+            cb.set_size_request(220, -1)
+            self.row(title, None, cb, icon)

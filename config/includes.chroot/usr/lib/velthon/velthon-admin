@@ -1,0 +1,21 @@
+#!/bin/sh
+# VELTHON system tasks that need administrator rights (run through pkexec from Settings).
+set -e
+export DEBIAN_FRONTEND=noninteractive
+case "$1" in
+  tz)       [ -e "/usr/share/zoneinfo/$2" ] && timedatectl set-timezone "$2" ;;
+  ntp)      timedatectl set-ntp "$2" ;;
+  check)    apt-get update -qq >/dev/null 2>&1 || true
+            apt list --upgradable 2>/dev/null | grep -c / || true ;;
+  upgrade)  apt-get update -qq || true
+            apt-get -y -o Dpkg::Options::=--force-confold full-upgrade
+            apt-get -y autoremove --purge; apt-get clean ;;
+  adduser)  # adduser NAME "Full Name"  (password on stdin)
+            echo "$2" | grep -Eq '^[a-z][a-z0-9_-]{0,30}$' || { echo "bad user name"; exit 2; }
+            id "$2" >/dev/null 2>&1 && { echo "exists"; exit 3; }
+            adduser --disabled-password --gecos "$3" "$2" >/dev/null
+            read -r pw; echo "$2:$pw" | chpasswd
+            for g in sudo netdev audio video plugdev bluetooth lpadmin; do adduser "$2" "$g" >/dev/null 2>&1 || true; done ;;
+  deluser)  [ "$2" != "$PKEXEC_UID" ] && deluser --remove-home "$2" ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|adduser|deluser"; exit 1 ;;
+esac

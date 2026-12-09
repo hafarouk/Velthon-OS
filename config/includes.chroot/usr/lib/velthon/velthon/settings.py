@@ -11,14 +11,18 @@ from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
+from velthon.settings_more import More  # noqa: E402
 
 GLib.set_prgname("velthon-settings")
 
 PANELS = [
     ("setup", "Set up VELTHON", "emblem-default"), ("wifi", "Wi‑Fi", "network-wireless"), ("bluetooth", "Bluetooth", "bluetooth"),
-    ("display", "Display", "video-display"), ("sound", "Sound", "audio-volume-high"), ("appearance", "Appearance", "preferences-desktop-theme"),
-    ("dock", "Dock", "user-desktop"), ("android", "Android apps", "android"), ("keyboard", "Keyboard", "input-keyboard"),
-    ("battery", "Battery", "battery"), ("about", "About", "computer"),
+    ("notifications", "Notifications", "preferences-system-notifications"), ("sound", "Sound", "audio-volume-high"),
+    ("display", "Display", "video-display"), ("appearance", "Appearance", "preferences-desktop-theme"), ("dock", "Dock", "user-desktop"),
+    ("mouse", "Mouse & touchpad", "input-mouse"), ("keyboard", "Keyboard", "input-keyboard"), ("battery", "Battery", "battery"),
+    ("datetime", "Date & time", "preferences-system-time"), ("users", "Users & password", "system-users"), ("accounts", "Accounts", "Mail"),
+    ("storage", "Storage", "drive-harddisk"), ("printers", "Printers", "printer"), ("defaults", "Default apps", "applications-system"),
+    ("android", "Android apps", "android"), ("updates", "Software updates", "software-update-available"), ("about", "About", "computer"),
 ]
 
 
@@ -29,7 +33,7 @@ def sh(*cmd, timeout=6):
         return ""
 
 
-class Settings(Gtk.Window):
+class Settings(More, Gtk.Window):
     def __init__(self, start):
         super().__init__(title="Settings")
         self.set_default_size(820, 540)
@@ -77,7 +81,9 @@ class Settings(Gtk.Window):
             self.nav.add(r)
         self.nav.connect("row-selected", lambda _l, r: r and self.show_panel(r.key))
         search.connect("search-changed", lambda e: self.nav.set_filter_func(lambda r: e.get_text().lower() in r.name.lower()))
-        side.pack_start(self.nav, True, True, 0)
+        nav_sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        nav_sc.add(self.nav)
+        side.pack_start(nav_sc, True, True, 0)
         foot = Gtk.Label(label="© 2026 VELTHON")
         foot.get_style_context().add_class("st-sub")
         foot.set_margin_bottom(10)
@@ -498,7 +504,7 @@ class Settings(Gtk.Window):
         ar = "ara" in txt
         self.row("English + العربية", "Switch languages with Alt+Shift", self.switch(ar, self.arabic), "preferences-desktop-locale")
         self.h2("Chromebook keys")
-        for k, v in [("← → ⟳", "Back, Forward, Reload"), ("Full-screen key", "Full screen"), ("Overview key", "Launchpad"),
+        for k, v in [("← → ⟳", "Back, Forward, Reload"), ("Full-screen key", "Full screen"), ("Overview key", "All open windows (Mission Control)"),
                      ("☀ keys", "Screen brightness"), ("🔇 🔉 🔊", "Sound"), ("Search key", "VELTHON key (Search: Search+Space)"),
                      ("Search + top row", "F1–F10"), ("Search + Backspace", "Delete"), ("Alt + Up / Down", "Page Up / Page Down")]:
             self.row(k, v)

@@ -76,6 +76,16 @@
         {
           "label": "",
           "command": "sh -c 'swaync-client -cp; velthon-settings'"
+        },
+        {
+          "label": "",
+          "type": "toggle",
+          "command": "sh -c 'velthon-session record'",
+          "update-command": "sh -c 'pgrep -x wf-recorder >/dev/null && echo true || echo false'"
+        },
+        {
+          "label": "",
+          "command": "sh -c 'swaync-client -cp; velthon-spaces'"
         }
       ]
     }

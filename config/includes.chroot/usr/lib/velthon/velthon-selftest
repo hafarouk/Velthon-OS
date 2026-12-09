@@ -19,11 +19,13 @@ velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3
 velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
-for p in setup wifi appearance dock android keyboard about; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
+for p in setup wifi appearance dock android keyboard about mouse datetime users accounts notifications storage printers defaults updates; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
 velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
 velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
 for a in notes calendar clock; do velthon-$a >$O/app-$a.log 2>&1 & shot 19_app_$a 5; pkill -f "velthon/apps.py $a"; done
 velthon-clock >/dev/null 2>&1 & sleep 4; pkill -f "velthon/apps.py clock"
+foot >/dev/null 2>&1 & mousepad >/dev/null 2>&1 & velthon-clock >/dev/null 2>&1 & sleep 5
+velthon-spaces >$O/spaces.log 2>&1 & shot 23_mission_control 4; pkill -f velthon/spaces.py; pkill -x foot; pkill -x mousepad; pkill -f "apps.py clock"
 velthon-android >$O/android.log 2>&1 & shot 09_android_setup 5; pkill -f velthon/android.py
 thunar >/dev/null 2>&1 & shot 10_files 6; pkill -x thunar
 foot >/dev/null 2>&1 & shot 11_terminal 4; pkill -x foot

@@ -1,12 +1,19 @@
-// Let the laptop's owner turn on Android apps and manage Wi-Fi/Bluetooth without extra prompts.
+// Let the laptop's owner (sudo group) do everyday things without extra prompts.
+// Adding or removing people and installing updates still ask for the password.
 polkit.addRule(function(action, subject) {
-  if (action.id == "org.freedesktop.policykit.exec" &&
-      action.lookup("program") == "/usr/lib/velthon/velthon-android-root" &&
-      subject.local && subject.active && subject.isInGroup("sudo")) {
+  if (!(subject.local && subject.active && subject.isInGroup("sudo"))) return polkit.Result.NOT_HANDLED;
+  if (action.id == "org.freedesktop.policykit.exec") {
+    var prog = action.lookup("program");
+    if (prog == "/usr/lib/velthon/velthon-android-root") return polkit.Result.YES;
+    if (prog == "/usr/lib/velthon/velthon-admin") {
+      var cmd = action.lookup("command_line") || "";
+      if (/velthon-admin (tz|ntp|check)( |$)/.test(cmd)) return polkit.Result.YES;
+      return polkit.Result.AUTH_ADMIN_KEEP;
+    }
+  }
+  if (action.id.indexOf("org.freedesktop.NetworkManager.") == 0 || action.id.indexOf("org.bluez") == 0 ||
+      action.id.indexOf("org.freedesktop.timedate1.") == 0 || action.id.indexOf("org.opensuse.cupspkhelper.") == 0) {
     return polkit.Result.YES;
   }
-  if ((action.id.indexOf("org.freedesktop.NetworkManager.") == 0 || action.id.indexOf("org.bluez") == 0) &&
-      subject.local && subject.active && subject.isInGroup("sudo")) {
-    return polkit.Result.YES;
-  }
+  return polkit.Result.NOT_HANDLED;
 });

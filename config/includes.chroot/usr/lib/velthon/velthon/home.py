@@ -113,7 +113,7 @@ class Home(Gtk.Window):
             pass
         part = "Good morning" if 5 <= h < 12 else "Good afternoon" if h < 17 else "Good evening" if h < 22 else "Good night"
         self.greet.set_text(f"{part}{', ' + name if name and name.lower() not in ('velthon', 'user', 'live') else ''}")
-        self.clock.set_text(time.strftime("%-I:%M"))
+        self.clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
         self.date.set_text(time.strftime("%A · %B %-d").upper())
         w = self.weather
         self.wx.set_text(f"{w['temp']}°  {C.weather_label(w['code'])}" + (f"  ·  {w['city']}" if w.get("city") else "") if w else "")

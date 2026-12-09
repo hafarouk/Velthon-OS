@@ -24,7 +24,7 @@ case "$cmd" in
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
     velthon-home &
-    waybar -c /etc/velthon/waybar/config.jsonc -s "$CONF/waybar.css" &
+    waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
     velthon-dock &
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &
     nm-applet --indicator &
@@ -41,7 +41,7 @@ case "$cmd" in
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
     labwc --reconfigure
-    pkill -x waybar; waybar -c /etc/velthon/waybar/config.jsonc -s "$CONF/waybar.css" >/dev/null 2>&1 &
+    pkill -x waybar; waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" >/dev/null 2>&1 &
     swaync-client -rs >/dev/null 2>&1
     rm -rf "$HOME/.cache/velthon/icons"; pkill -f velthon/dock.py; sleep 0.3; velthon-dock >/dev/null 2>&1 &
     ;;
@@ -67,6 +67,18 @@ case "$cmd" in
         notify-send -t 1200 -h string:x-canonical-private-synchronous:osd -h int:value:$v -i display-brightness "Brightness" ;;
     esac ;;
   night-light) pgrep -x wlsunset >/dev/null || wlsunset -t 3800 -T 6500 >/dev/null 2>&1 & ;;
+  record)
+    # start / stop a screen recording (Search+Shift+5, or the Control Center)
+    if pgrep -x wf-recorder >/dev/null; then
+      pkill -INT -x wf-recorder; sleep 1
+      notify-send -i video-x-generic "Screen recording saved" "In Videos › Screen Recordings"
+    else
+      mkdir -p "$HOME/Videos/Screen Recordings"
+      f="$HOME/Videos/Screen Recordings/Screen Recording $(date '+%Y-%m-%d at %H.%M.%S').mp4"
+      if [ "$1" = area ]; then g=$(slurp) || exit 0; set -- -g "$g"; else set --; fi
+      notify-send "Recording the screen" "Press Search+Shift+5 again (or the record button) to stop"
+      wf-recorder "$@" -f "$f" >/dev/null 2>&1 &
+    fi ;;
   screenshot)
     mkdir -p "$HOME/Pictures/Screenshots"; f="$HOME/Pictures/Screenshots/Screenshot $(date '+%Y-%m-%d at %H.%M.%S').png"
     if [ "$1" = area ]; then g=$(slurp) || exit 0; grim -g "$g" "$f"; else grim "$f"; fi

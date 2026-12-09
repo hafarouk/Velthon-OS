@@ -217,7 +217,8 @@ APP_ICONS = {
     "velthon-search": "Search", "velthon-notes": "Notes", "velthon-calendar": "Calendar", "velthon-clock": "Clock",
     "guvcview": "Camera", "audacious": "Music", "lxtask": "Spaces", "xsane": "Copy", "simple-scan": "Copy",
     "abiword": "Notes", "gnumeric": "Calc", "org.xfce.screenshooter": "Gallery", "gnome-disks": "Files",
-    "accessories-text-editor": "Notes", "x-office-calendar": "Calendar", "preferences-system-time": "Clock", "calamares": "Install", "blueman-manager": "Bluetooth", "pavucontrol": "Speaker",
+    "accessories-text-editor": "Notes", "input-mouse": "Spaces", "org.gnome.evolution": "Mail", "evolution": "Mail", "mail-unread": "Mail", "system-users": "Contacts", "preferences-system-notifications": "Quiet",
+    "software-update-available": "Download", "printer": "Copy", "applications-system": "Settings", "drive-harddisk-system": "Files", "x-office-calendar": "Calendar", "preferences-system-time": "Clock", "calamares": "Install", "blueman-manager": "Bluetooth", "pavucontrol": "Speaker",
     "nm-connection-editor": "Wifi", "xarchiver": "Vault", "wdisplays": "Display", "user-trash": "Trash", "folder-download": "Download",
     "system-search": "Search", "android": "Android", "web-browser": "Browser", "accessories-calculator": "Calc",
     "network-wireless": "Wifi", "bluetooth": "Bluetooth", "video-display": "Display", "audio-volume-high": "Speaker",
@@ -238,7 +239,7 @@ CAT_ICONS = [("WebBrowser", "Browser"), ("FileManager", "Files"), ("TerminalEmul
 
 def vicon_for(a_or_name):
     if isinstance(a_or_name, str):
-        return APP_ICONS.get(a_or_name)
+        return APP_ICONS.get(a_or_name) or (a_or_name if a_or_name in VICONS else None)
     aid = app_id(a_or_name).lower()
     for key in (aid, aid.split(".")[-1]):
         if key in APP_ICONS:

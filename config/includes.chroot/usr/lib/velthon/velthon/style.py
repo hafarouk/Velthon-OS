@@ -130,3 +130,12 @@ if os.path.exists(rc):
     for place, base in (("ActiveWindow", 10), ("InactiveWindow", 10), ("MenuItem", 10), ("OnScreenDisplay", 11)):
         x = re.sub(rf'(<font place="{place}"><name>[^<]*</name><size>)\d+(</size>)', rf"\g<1>{round(base * k)}\g<2>", x)
     open(rc, "w").write(x)
+
+# menu-bar clock: 12 or 24 hours (Settings › Date & time)
+try:
+    wb = open("/etc/velthon/waybar/config.jsonc").read()
+    if C.settings().get("clock24"):
+        wb = wb.replace("{:%a %b %-d  %-I:%M %p}", "{:%a %b %-d  %H:%M}")
+    open(os.path.join(d, "waybar.jsonc"), "w").write(wb)
+except Exception:
+    pass
