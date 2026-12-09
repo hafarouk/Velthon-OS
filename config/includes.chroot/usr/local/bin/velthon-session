@@ -4,7 +4,7 @@ CONF="$HOME/.config/velthon"
 cmd="$1"; shift
 gtk_theme() {
   dark=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print(int(C.theme()["dark"]))' 2>/dev/null || echo 1)
-  if [ "$dark" = 1 ]; then g=WhiteSur-Dark; i=WhiteSur-dark; s=prefer-dark; l=VELTHON-Dark; else g=WhiteSur-Light; i=WhiteSur-light; s=prefer-light; l=VELTHON-Light; fi
+  if [ "$dark" = 1 ]; then g=WhiteSur-Dark; i=Papirus-Dark; s=prefer-dark; l=VELTHON-Dark; else g=WhiteSur-Light; i=Papirus-Light; s=prefer-light; l=VELTHON-Light; fi
   [ -d /usr/share/themes/$g ] || g=$( [ "$dark" = 1 ] && echo Adwaita-dark || echo Adwaita )
   [ -d /usr/share/icons/$i ] || i=Papirus
   gsettings set org.gnome.desktop.interface gtk-theme "$g"

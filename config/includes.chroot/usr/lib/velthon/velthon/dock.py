@@ -66,7 +66,7 @@ class Item:
         self.scale = scale
         size = self.dock.size
         tile = int(size * scale)
-        inner = int(tile * (0.5 if self.kind == "v" else 0.66))
+        inner = int(tile * (0.5 if self.kind == "v" else 0.56))
         self.tile.set_size_request(tile, tile)
         if self.base is not None:
             self.img.set_from_pixbuf(self.base.scale_simple(max(inner, 8), max(inner, 8), GdkPixbuf.InterpType.BILINEAR))
@@ -163,8 +163,15 @@ class Dock(Gtk.Window):
 
     # ---------------------------------------------------------- content
     def pinned_apps(self):
-        by_id = {C.app_id(a): a for a in C.all_apps()}
-        return [by_id[p] for p in self.s["dock_pins"] if p in by_id]
+        apps = C.all_apps()
+        out = []
+        for p in self.s["dock_pins"]:
+            pl = p.lower()
+            hit = next((a for a in apps if C.app_id(a).lower() == pl), None) or \
+                next((a for a in apps if C.app_id(a).lower().split(".")[-1] == pl), None)
+            if hit and hit not in out:
+                out.append(hit)
+        return out
 
     def build(self):
         self.style()
@@ -218,6 +225,7 @@ class Dock(Gtk.Window):
     def poll(self):
         ids = C.running_ids()
         pinned = {C.app_id(a) for a in self.pinned_apps()}
+        pinned |= {"velthon-home", "velthon-dock"}
         for it in self.items:
             if it.kind == "app":
                 it.set_running(C.is_running(it.app, ids))
