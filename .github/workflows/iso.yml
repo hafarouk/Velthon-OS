@@ -42,11 +42,13 @@ jobs:
         run: |
           7z e -y VELTHON-OS-1.0-amd64.iso live/vmlinuz live/initrd.img >/dev/null
           truncate -s 200M results.img && mkfs.vfat results.img >/dev/null
+          truncate -s 16G emmc.img
           timeout 1500 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 3584 -machine q35 \
             -bios /usr/share/ovmf/OVMF.fd -kernel vmlinuz -initrd initrd.img \
             -append "boot=live components quiet splash username=velthon user-fullname=VELTHON hostname=velthon velthon.test" \
             -drive file=VELTHON-OS-1.0-amd64.iso,media=cdrom,readonly=on \
             -drive file=results.img,format=raw,if=virtio \
+            -drive file=emmc.img,format=raw,if=virtio \
             -device virtio-vga -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci \
             -monitor unix:mon.sock,server,nowait &
           QPID=$!
