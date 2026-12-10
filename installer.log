@@ -1,0 +1,5 @@
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+Authorization required, but no authorization protocol specified
+
+Cannot open display ":0"

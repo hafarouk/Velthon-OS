@@ -1,0 +1,19 @@
+VELTHON hardware report  ·  VELTHON OS 0.1 Preview
+
+Computer:      QEMU Standard PC (Q35 + ICH9, 2009) (desktop)  ·  virtual machine: kvm
+Start-up:      UEFI, Secure Boot not available
+Processor:     AMD EPYC 7763 64-Core Processor  ·  2 threads  ·  x86-64-v3  ·  virtualisation yes
+Memory:        3.3 GB  ·  performance tier: light
+Drive:         vdb  17 GB HDD
+Graphics:      Virtual Red Hat, Inc. Virtio 1.0 GPU  ·  Driver: virtio-pci
+Wi-Fi:         none found
+Ethernet:      Red Hat, Inc. Virtio network device
+Bluetooth:     no
+Sound:         no sound card found
+Battery:       none
+Touchscreen:   no  ·  touchpad yes
+Model fixes:   none needed
+Missing firmware: none
+App layers:    Linux yes  ·  Windows yes  ·  Android after-install  ·  Windows virtual machine no
+
+Firmware IDs:  sys_vendor=QEMU  product_name=Standard PC (Q35 + ICH9, 2009)  product_version=pc-q35-10.2  bios_vendor=Ubuntu distribution of EDK II  bios_version=2025.11-3ubuntu7.4  chassis_type=1
