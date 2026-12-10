@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=App Center
+Comment=Add apps: Office, Mail & Calendar, Windows apps and more
+Exec=velthon-store
+Icon=system-software-install
+Categories=System;PackageManager;
+Keywords=store;install;apps;software;office;windows;

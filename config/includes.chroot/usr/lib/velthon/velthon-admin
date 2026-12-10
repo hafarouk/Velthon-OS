@@ -16,6 +16,33 @@ case "$1" in
             adduser --disabled-password --gecos "$3" "$2" >/dev/null
             read -r pw; echo "$2:$pw" | chpasswd
             for g in sudo netdev audio video plugdev bluetooth lpadmin; do adduser "$2" "$g" >/dev/null 2>&1 || true; done ;;
+  install)  # only the App Center's own catalogue
+            case "$2" in
+              windows)     dpkg --add-architecture i386; apt-get update -qq
+                           apt-get install -y --no-install-recommends wine wine64 wine32:i386 libwine fonts-wine \
+                             || apt-get install -y --no-install-recommends wine wine64 ;;
+              office)      pk="libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 fonts-crosextra-carlito fonts-crosextra-caladea" ;;
+              office-lite) pk="abiword gnumeric" ;;
+              mail)        pk="evolution evolution-ews" ;;
+              thunderbird) pk="thunderbird" ;;
+              remote)      pk="remmina remmina-plugin-rdp remmina-plugin-vnc" ;;
+              chromium)    pk="chromium" ;;
+              telegram)    pk="telegram-desktop" ;;
+              vlc)         pk="vlc" ;;
+              gimp)        pk="gimp" ;;
+              inkscape)    pk="inkscape" ;;
+              shotcut)     pk="shotcut" ;;
+              *) echo "unknown app"; exit 2 ;;
+            esac
+            if [ -n "$pk" ]; then apt-get update -qq || true; apt-get install -y --no-install-recommends $pk; fi
+            apt-get clean ;;
+  audiodriver)  # sof | sst | auto  — which Intel audio driver the kernel uses (takes effect after a restart)
+            case "$2" in
+              sof)  echo "options snd-intel-dspcfg dsp_driver=3" > /etc/modprobe.d/velthon-audio.conf ;;
+              sst)  echo "options snd-intel-dspcfg dsp_driver=2" > /etc/modprobe.d/velthon-audio.conf ;;
+              *)    rm -f /etc/modprobe.d/velthon-audio.conf ;;
+            esac
+            update-initramfs -u >/dev/null 2>&1 || true ;;
   deluser)  [ "$2" != "$PKEXEC_UID" ] && deluser --remove-home "$2" ;;
-  *) echo "usage: velthon-admin tz|ntp|check|upgrade|adduser|deluser"; exit 1 ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver"; exit 1 ;;
 esac

@@ -25,6 +25,7 @@
   </regions>
   <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
   <keyboard>
+    <default />
     <repeatRate>30</repeatRate><repeatDelay>400</repeatDelay>
     <!-- VELTHON key = Chromebook Search key -->
     <keybind key="W-space"><action name="Execute" command="velthon-search"/></keybind>
@@ -66,6 +67,7 @@
     <keybind key="XF86Search"><action name="Execute" command="velthon-search"/></keybind>
   </keyboard>
   <mouse>
+    <default />
     <doubleClickTime>400</doubleClickTime>
     <context name="Root">
       <mousebind button="Right" action="Press"><action name="ShowMenu" menu="root-menu"/></mousebind>

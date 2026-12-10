@@ -40,7 +40,7 @@ class Launchpad(Gtk.Window):
         .lp-title {{ color: {t['text']}; font-size: 12px; }}
         .lp-tab {{ color: {t['muted']}; font-size: 13px; padding: 6px 4px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
-        .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 26px; padding: 14px; }}
+        .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 30%; padding: 8px; }}
         .lp-head {{ color: {t['text']}; font-size: 21px; }}
         flowboxchild {{ border-radius: 18px; padding: 8px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
@@ -92,7 +92,7 @@ class Launchpad(Gtk.Window):
         self.grid = Gtk.FlowBox()
         self.grid.set_valign(Gtk.Align.START)
         self.grid.set_homogeneous(True)
-        self.grid.set_max_children_per_line(7)
+        self.grid.set_max_children_per_line(8)
         self.grid.set_min_children_per_line(4)
         self.grid.set_row_spacing(10)
         self.grid.set_column_spacing(10)
@@ -149,12 +149,17 @@ class Launchpad(Gtk.Window):
         ev = Gtk.EventBox()
         ev.set_visible_window(False)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        frame = Gtk.Grid(row_spacing=6, column_spacing=6)
+        # a folder is exactly the size of an app tile, with four tiny previews inside
+        side = round(ICON * C.icon_scale()) + 22
+        frame = Gtk.Grid(row_spacing=3, column_spacing=3, row_homogeneous=True, column_homogeneous=True)
         frame.get_style_context().add_class("lp-folder")
+        frame.set_size_request(side, side)
         frame.set_halign(Gtk.Align.CENTER)
+        mini = max(14, (side - 22) // 2)
         for i, a in enumerate(apps[:4]):
-            frame.attach(Gtk.Image.new_from_pixbuf(C.icon(a, 34)), i % 2, i // 2, 1, 1)
-        lab = Gtk.Label(label=f"{name}  ·  {len(apps)}")
+            im = Gtk.Image.new_from_pixbuf(C.icon(a, round(mini / C.icon_scale())))
+            frame.attach(im, i % 2, i // 2, 1, 1)
+        lab = Gtk.Label(label=name)
         lab.get_style_context().add_class("lp-title")
         box.pack_start(frame, False, False, 0)
         box.pack_start(lab, False, False, 0)

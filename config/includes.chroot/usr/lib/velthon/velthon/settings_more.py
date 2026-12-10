@@ -292,7 +292,8 @@ class More:
             self.row(name, kind, self.button("Open", lambda: C.run("evolution"), False), "Mail")
         self.h2("Add an account")
         if not have:
-            self.row("Mail & Calendar isn't installed on this copy", None)
+            self.row("Add Mail & Calendar first", "Works with Microsoft 365 / Exchange, Google and any email. About 150 MB.",
+                     self.button("Get Mail & Calendar", lambda: C.run("velthon-store", "mail")), "Mail")
             return
         for title, sub, icon in [
                 ("Microsoft 365 · Exchange · Outlook", "Work or school mail, calendar and contacts (Exchange server or Office 365)", "Mail"),
@@ -328,6 +329,34 @@ class More:
             self.toast(f"Work profile “{name}” is ready. Sign out and choose it to set up your work accounts." if code == 0
                        else "Couldn't create the work profile: " + out.strip()[-120:])
         self.admin("adduser", user, name, stdin=pw + "\n", done=done)
+
+    # ------------------------------------------------------------------ App Center and Windows apps
+    def p_apps(self):
+        self.clear("App Center")
+        self.row("Add apps with one click", "Office, Mail & Calendar, Windows apps, VLC, photo and video editors and more. "
+                 "VELTHON stays light: big apps are only added when you want them.", self.button("Open App Center", lambda: C.run("velthon-store")), "Store")
+        self.h2("Ways to install apps")
+        self.row("Laptop apps", "From the App Center", None, "Store")
+        self.row("Windows apps (.exe, .msi)", "Double-click the file after adding Windows apps", self.button("Set up…", lambda: self.show_panel("windows"), False), "Spaces")
+        self.row("Android apps (.apk)", "Double-click the file after turning on Android apps", self.button("Set up…", lambda: self.show_panel("android"), False), "Android")
+
+    def p_windows(self):
+        self.clear("Windows apps")
+        have = shutil.which("wine")
+        if have:
+            self.row("Windows apps are on", "Double-click any .exe or .msi file to install or run it. Installed programs appear in Launchpad.", None, "Spaces")
+            self.row("Your Windows C: drive", "Where Windows programs keep their files",
+                     self.button("Open", lambda: C.run("xdg-open", os.path.expanduser("~/.wine/drive_c")), False), "Files")
+            self.row("Windows settings", "Screen size, Windows version and libraries", self.button("Open", lambda: C.run("winecfg"), False), "Settings")
+            self.row("Uninstall a Windows program", None, self.button("Open", lambda: C.run("wine", "uninstaller"), False), "Delete")
+        else:
+            self.row("Run Windows programs on VELTHON", "Adds Wine, which runs many Windows programs and installers. About 700 MB.",
+                     self.button("Add Windows apps", lambda: C.run("velthon-store", "windows")), "Spaces")
+        self.h2("Good to know")
+        self.row("Works well", "Most small and older Windows programs, utilities, many installers and simple games.")
+        self.row("May not work", "Programs that need special drivers or anti-cheat, and the newest Microsoft 365 desktop apps. "
+                 "For Office files use Office from the App Center, or Microsoft 365 in the browser.")
+        self.row("On this laptop", "Windows programs share the laptop's 4 GB of memory — close other apps for heavier ones.")
 
     # ------------------------------------------------------------------ Notifications
     def p_notifications(self):

@@ -36,9 +36,9 @@ DEFAULTS = {
     "icon_scale": 1.0,
     "intro": True,
     "dock_size": 42,
-    "dock_magnify": True,
+    "dock_magnify": False,
     "dock_autohide": False,
-    "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-clock", "velthon-android", "celluloid", "foot", "velthon-settings"],
+    "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
     "city": "",
 }
 
@@ -64,11 +64,36 @@ def save(**changes):
 # ------------------------------------------------------------------ themes (same four as the phone)
 
 THEMES = {
-    "gold-night":  {"name": "Gold Night",      "bg": "#0B0B0B", "surface": "#141414", "card": "rgba(255,255,255,0.06)", "edge": "rgba(255,255,255,0.10)", "accent": "#F8C400", "ink": "#0B0B0B", "text": "#F4EFE2", "muted": "#A39E93", "glass": "rgba(14,14,14,0.62)", "dark": True},
-    "ivory-light": {"name": "Ivory Light",     "bg": "#F6F1E6", "surface": "#FFFFFF", "card": "rgba(0,0,0,0.05)",       "edge": "rgba(0,0,0,0.10)",       "accent": "#C99A00", "ink": "#FFFFFF", "text": "#141414", "muted": "#6B665C", "glass": "rgba(250,246,238,0.72)", "dark": False},
-    "graphite":    {"name": "Graphite Silver", "bg": "#15171A", "surface": "#1D2024", "card": "rgba(255,255,255,0.06)", "edge": "rgba(255,255,255,0.10)", "accent": "#C9CDD3", "ink": "#15171A", "text": "#EDEFF2", "muted": "#9AA0A8", "glass": "rgba(22,24,28,0.62)",   "dark": True},
-    "royal-blue":  {"name": "Royal Blue",      "bg": "#0B1430", "surface": "#111C40", "card": "rgba(255,255,255,0.07)", "edge": "rgba(255,255,255,0.12)", "accent": "#F8C400", "ink": "#0B1430", "text": "#F1F3FA", "muted": "#9AA6C8", "glass": "rgba(12,20,50,0.62)",   "dark": True},
+    # each theme is a complete look: colours, icon set, wallpaper and Dock style
+    "gold-night":  {"name": "VELTHON Gold",   "bg": "#0B0B0B", "surface": "#141414", "card": "rgba(255,255,255,0.06)", "edge": "rgba(255,255,255,0.10)", "accent": "#F8C400", "ink": "#0B0B0B", "text": "#F4EFE2", "muted": "#A39E93", "glass": "rgba(14,14,14,0.62)", "dark": True,
+                    "icons": "velthon", "gtk_icons": "Papirus-Dark", "wallpaper": "dusk", "dock_tile": "theme", "about": "Gold line icons"},
+    "ivory-light": {"name": "Ivory",          "bg": "#F6F1E6", "surface": "#FFFFFF", "card": "rgba(0,0,0,0.05)",       "edge": "rgba(0,0,0,0.10)",       "accent": "#B8860B", "ink": "#FFFFFF", "text": "#141414", "muted": "#6B665C", "glass": "rgba(250,246,238,0.78)", "dark": False,
+                    "icons": "velthon", "gtk_icons": "Papirus-Light", "wallpaper": "ivory", "dock_tile": "theme", "about": "Bronze line icons"},
+    "daylight":    {"name": "Daylight",       "bg": "#F4F5F7", "surface": "#FFFFFF", "card": "rgba(0,0,0,0.045)",      "edge": "rgba(0,0,0,0.09)",       "accent": "#2F6BFF", "ink": "#FFFFFF", "text": "#16181D", "muted": "#626875", "glass": "rgba(248,249,251,0.80)", "dark": False,
+                    "icons": "full", "gtk_icons": "elementary-xfce", "wallpaper": "daylight", "dock_tile": "none", "about": "Colour icons (elementary)"},
+    "midnight":    {"name": "Midnight",       "bg": "#111216", "surface": "#191B21", "card": "rgba(255,255,255,0.05)", "edge": "rgba(255,255,255,0.09)", "accent": "#7AA2FF", "ink": "#0E1016", "text": "#ECEEF3", "muted": "#9298A6", "glass": "rgba(20,21,27,0.70)",   "dark": True,
+                    "icons": "full", "gtk_icons": "elementary-xfce-dark", "wallpaper": "midnight", "dock_tile": "none", "about": "Colour icons (elementary)"},
+    "ocean":       {"name": "Ocean",          "bg": "#F1F6FA", "surface": "#FFFFFF", "card": "rgba(0,40,80,0.05)",     "edge": "rgba(0,40,80,0.10)",     "accent": "#0F7BD8", "ink": "#FFFFFF", "text": "#0F1B26", "muted": "#5A6B7A", "glass": "rgba(244,249,252,0.80)", "dark": False,
+                    "icons": "full", "gtk_icons": "Numix-Circle", "wallpaper": "ocean", "dock_tile": "none", "about": "Round colour icons (Numix Circle)"},
+    "graphite":    {"name": "Graphite",       "bg": "#15171A", "surface": "#1D2024", "card": "rgba(255,255,255,0.06)", "edge": "rgba(255,255,255,0.10)", "accent": "#C9CDD3", "ink": "#15171A", "text": "#EDEFF2", "muted": "#9AA0A8", "glass": "rgba(22,24,28,0.66)",   "dark": True,
+                    "icons": "full", "gtk_icons": "Papirus-Dark", "wallpaper": "graphite", "dock_tile": "none", "about": "Flat colour icons (Papirus)"},
+    "royal-blue":  {"name": "Royal",          "bg": "#0B1430", "surface": "#111C40", "card": "rgba(255,255,255,0.07)", "edge": "rgba(255,255,255,0.12)", "accent": "#F8C400", "ink": "#0B1430", "text": "#F1F3FA", "muted": "#9AA6C8", "glass": "rgba(12,20,50,0.66)",   "dark": True,
+                    "icons": "velthon", "gtk_icons": "Papirus-Dark", "wallpaper": "royal", "dock_tile": "theme", "about": "Gold line icons"},
 }
+
+
+def gtk_icon_theme(t=None):
+    """The system icon set for a theme, falling back to Papirus if that set isn't installed."""
+    t = t or theme()
+    name = t.get("gtk_icons", "Papirus-Dark" if t["dark"] else "Papirus-Light")
+    return name if os.path.isdir(f"/usr/share/icons/{name}") else ("Papirus-Dark" if t["dark"] else "Papirus-Light")
+
+
+def apply_theme_pack(key):
+    """Choosing a theme switches the whole look: colours, icons, wallpaper and Dock tiles."""
+    t = THEMES.get(key, THEMES["gold-night"])
+    save(theme=key, gold_icons=(t.get("icons") == "velthon"), wallpaper=t.get("wallpaper", "dusk"),
+         dock_tile=t.get("dock_tile", "theme"), dock_glass="theme", icon_color="theme")
 
 
 def theme():
@@ -78,13 +103,13 @@ def theme():
 ICON_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#C9CDD3", "Silver"), ("#F4EFE2", "Cream"), ("#5B8CFF", "Royal Blue"), ("#E8A0B4", "Rose")]
 
 
-WALLPAPERS = [("sky", "Living sky"), ("dusk", "Dusk"), ("gold-silk", "Gold silk"), ("midnight", "Midnight"), ("royal", "Royal"),
+WALLPAPERS = [("sky", "Living sky"), ("dusk", "Dusk"), ("daylight", "Daylight"), ("ocean", "Ocean"), ("gold-silk", "Gold silk"), ("midnight", "Midnight"), ("royal", "Royal"),
               ("aurora", "Aurora"), ("dunes", "Dunes"), ("graphite", "Graphite"), ("ivory", "Ivory")]
 SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#14213D", "Navy"), ("#1F3B2D", "Forest"), ("#3B1F3A", "Plum"),
           ("#6B4E16", "Bronze"), ("#F4EFE2", "Ivory"), ("#C9CDD3", "Silver")]
 
 
-LIGHT_WALLPAPERS = ("ivory", "dunes", "#F4EFE2", "#C9CDD3")
+LIGHT_WALLPAPERS = ("ivory", "dunes", "daylight", "ocean", "#F4EFE2", "#C9CDD3")
 
 
 def wallpaper_file(name):
@@ -134,8 +159,20 @@ def scale_fonts(css, k=None):
     return re.sub(r"font-size:\s*(\d+(?:\.\d+)?)px", lambda m: f"font-size: {round(float(m.group(1)) * k)}px", css)
 
 
+def tile_style(t=None):
+    """Background and outline of app tiles (Dock and Launchpad), from Settings › Dock."""
+    t = t or theme()
+    s = settings()
+    tile = dict((k, v) for k, _n, v in DOCK_TILES).get(s.get("dock_tile", "theme")) or ('#0B0B0B' if t['dark'] else '#FFFFFF')
+    if tile == "accent":
+        tile = t['accent']
+    ring = f"1px solid alpha({t['accent']}, 0.55)" if s.get("dock_ring", True) and s.get("dock_tile") != "none" else "1px solid transparent"
+    return tile, ring
+
+
 def apply_css(extra=""):
     t = theme()
+    tile, ring = tile_style(t)
     css = f"""
     * {{ font-family: Inter, sans-serif; }}
     .v-glass {{ background: {t['glass']}; border: 1px solid {t['edge']}; border-radius: 22px; }}
@@ -143,7 +180,7 @@ def apply_css(extra=""):
     .v-text {{ color: {t['text']}; }}
     .v-muted {{ color: {t['muted']}; }}
     .v-accent {{ color: {t['accent']}; }}
-    .v-tile {{ background: {'#0B0B0B' if t['dark'] else '#FFFFFF'}; border: 1px solid alpha({t['accent']}, 0.55); border-radius: 16px; }}
+    .v-tile {{ background: {tile}; border: {ring}; border-radius: 30%; }}
     .v-gold {{ background: {t['accent']}; color: {t['ink']}; border-radius: 999px; }}
     .v-entry {{ background: {t['card']}; color: {t['text']}; caret-color: {t['accent']}; border: 1px solid {t['edge']};
                 border-radius: 14px; padding: 10px 14px; font-size: 16px; box-shadow: none; }}
@@ -217,7 +254,7 @@ APP_ICONS = {
     "velthon-search": "Search", "velthon-notes": "Notes", "velthon-calendar": "Calendar", "velthon-clock": "Clock",
     "guvcview": "Camera", "audacious": "Music", "lxtask": "Spaces", "xsane": "Copy", "simple-scan": "Copy",
     "abiword": "Notes", "gnumeric": "Calc", "org.xfce.screenshooter": "Gallery", "gnome-disks": "Files",
-    "accessories-text-editor": "Notes", "input-mouse": "Spaces", "org.gnome.evolution": "Mail", "evolution": "Mail", "mail-unread": "Mail", "system-users": "Contacts", "preferences-system-notifications": "Quiet",
+    "accessories-text-editor": "Notes", "input-mouse": "Spaces", "velthon-store": "Store", "system-software-install": "Store", "wine": "Spaces", "libreoffice-writer": "Document", "libreoffice-calc": "Calc", "libreoffice-impress": "Gallery", "thunderbird": "Mail", "chromium": "Browser", "vlc": "Play", "gimp": "Gallery", "remmina": "Display", "telegram-desktop": "Messages", "org.gnome.evolution": "Mail", "evolution": "Mail", "mail-unread": "Mail", "system-users": "Contacts", "preferences-system-notifications": "Quiet",
     "software-update-available": "Download", "printer": "Copy", "applications-system": "Settings", "drive-harddisk-system": "Files", "x-office-calendar": "Calendar", "preferences-system-time": "Clock", "calamares": "Install", "blueman-manager": "Bluetooth", "pavucontrol": "Speaker",
     "nm-connection-editor": "Wifi", "xarchiver": "Vault", "wdisplays": "Display", "user-trash": "Trash", "folder-download": "Download",
     "system-search": "Search", "android": "Android", "web-browser": "Browser", "accessories-calculator": "Calc",

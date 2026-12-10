@@ -1,0 +1,24 @@
+#!/bin/sh
+# VELTHON sound fix for Chromebooks with the MAX98090 chip (Bay Trail / Braswell: Glimmer, Gnawty, Banjo, Cyan…).
+# 1) turn on the chip's speaker and headphone paths (they start switched off on Linux)
+# 2) report what was found, so Settings can offer the other Intel audio driver if there is no card at all
+card=$(aplay -l 2>/dev/null | grep -iE "max98090|chtmax|bytcht|byt-max|sof-byt" | head -1 | sed -n 's/^card \([0-9]*\).*/\1/p')
+if [ -z "$card" ]; then
+  if aplay -l 2>/dev/null | grep -q "^card"; then echo "other"; else echo "none"; fi
+  exit 0
+fi
+set_() { amixer -q -c "$card" cset name="$1" "$2" 2>/dev/null || amixer -q -c "$card" sset "$1" "$2" 2>/dev/null || true; }
+for c in "Left Speaker Mixer Left DAC Switch" "Right Speaker Mixer Right DAC Switch" "Speaker Left Switch" "Speaker Right Switch" \
+         "Ext Spk Switch" "Speaker Switch" "Left Headphone Mixer Left DAC Switch" "Right Headphone Mixer Right DAC Switch" \
+         "Headphone Left Switch" "Headphone Right Switch" "Headphone Switch" "Headphone Jack Switch" "Int Mic Switch" \
+         "MIC2 Mux" "Left ADC Mixer MIC2 Switch" "Right ADC Mixer MIC2 Switch"; do
+  set_ "$c" on
+done
+set_ "Speaker Volume" 80%
+set_ "Headphone Volume" 70%
+set_ "Digital Volume" 85%
+set_ "DAC Volume" 100%
+set_ "Master Playback Volume" 85%
+set_ "MIC2 Volume" 60%
+wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 2>/dev/null || true
+echo "ok $card"

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Open a Windows program or installer (.exe / .msi). If Windows apps aren't added yet, offer them first.
+if [ "$1" = "--setup" ]; then
+  command -v wine >/dev/null || exec velthon-store windows
+  WINEPREFIX="$HOME/.wine" wineboot -u >/dev/null 2>&1
+  notify-send -a "Windows apps" "Windows apps are ready" "Double-click any .exe or .msi file to install or run it."
+  exec xdg-open "$HOME/.wine/drive_c" 2>/dev/null
+fi
+f="$1"
+[ -n "$f" ] || exit 0
+if ! command -v wine >/dev/null; then
+  notify-send -a "Windows apps" "Add Windows apps first" "Opening the App Center…"
+  exec velthon-store windows
+fi
+case "$f" in
+  *.msi|*.MSI) exec wine msiexec /i "$f" ;;
+  *) exec wine start /unix "$f" ;;
+esac

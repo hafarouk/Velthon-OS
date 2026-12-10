@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Windows app
+Comment=Run Windows programs and installers
+Exec=velthon-exe %f
+Icon=wine
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-shortcut;application/vnd.microsoft.portable-executable;application/x-msdos-program;

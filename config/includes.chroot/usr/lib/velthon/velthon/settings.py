@@ -16,13 +16,19 @@ from velthon.settings_more import More  # noqa: E402
 GLib.set_prgname("velthon-settings")
 
 PANELS = [
-    ("setup", "Set up VELTHON", "emblem-default"), ("wifi", "Wi‑Fi", "network-wireless"), ("bluetooth", "Bluetooth", "bluetooth"),
-    ("notifications", "Notifications", "preferences-system-notifications"), ("sound", "Sound", "audio-volume-high"),
-    ("display", "Display", "video-display"), ("appearance", "Appearance", "preferences-desktop-theme"), ("dock", "Dock", "user-desktop"),
-    ("mouse", "Mouse & touchpad", "input-mouse"), ("keyboard", "Keyboard", "input-keyboard"), ("battery", "Battery", "battery"),
-    ("datetime", "Date & time", "preferences-system-time"), ("users", "Users & password", "system-users"), ("accounts", "Accounts", "Mail"),
-    ("storage", "Storage", "drive-harddisk"), ("printers", "Printers", "printer"), ("defaults", "Default apps", "applications-system"),
-    ("android", "Android apps", "android"), ("updates", "Software updates", "software-update-available"), ("about", "About", "computer"),
+    # key, name, icon, sidebar section
+    ("setup", "Set up VELTHON", "emblem-default", ""),
+    ("wifi", "Wi‑Fi", "network-wireless", "Network"), ("bluetooth", "Bluetooth", "bluetooth", "Network"),
+    ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock", "user-desktop", "Personal"),
+    ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),
+    ("display", "Display", "video-display", "Personal"),
+    ("mouse", "Mouse & touchpad", "input-mouse", "Devices"), ("keyboard", "Keyboard", "input-keyboard", "Devices"),
+    ("printers", "Printers", "printer", "Devices"), ("battery", "Battery", "battery", "Devices"),
+    ("users", "Users & password", "system-users", "People"), ("accounts", "Accounts", "Mail", "People"),
+    ("apps", "App Center", "Store", "Apps"), ("windows", "Windows apps", "Spaces", "Apps"), ("android", "Android apps", "android", "Apps"),
+    ("defaults", "Default apps", "applications-system", "Apps"),
+    ("datetime", "Date & time", "preferences-system-time", "System"), ("storage", "Storage", "drive-harddisk", "System"),
+    ("updates", "Software updates", "software-update-available", "System"), ("about", "About", "computer", "System"),
 ]
 
 
@@ -55,6 +61,7 @@ class Settings(More, Gtk.Window):
         .st-side row {{ border-radius: 8px; padding: 3px 8px; margin: 1px 8px; font-size: 13px; }}
         .st-side row:selected {{ background: alpha({t['accent']}, 0.22); }}
         .st-side label {{ color: {t['text']}; }}
+        .st-side .st-group {{ color: {t['muted']}; font-size: 10px; letter-spacing: 1px; margin: 12px 18px 3px 18px; }}
         scale highlight {{ background: {t['accent']}; }}
         switch:checked {{ background: {t['accent']}; }}
         """)
@@ -71,8 +78,9 @@ class Settings(More, Gtk.Window):
         search.set_margin_bottom(8)
         side.pack_start(search, False, False, 0)
         self.nav = Gtk.ListBox()
-        for key, name, icon in PANELS:
+        for key, name, icon, group in PANELS:
             r = Gtk.ListBoxRow()
+            r.group = group
             h = Gtk.Box(spacing=10)
             h.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 16)), False, False, 0)
             h.pack_start(Gtk.Label(label=name, xalign=0), True, True, 0)
@@ -80,6 +88,15 @@ class Settings(More, Gtk.Window):
             r.key, r.name = key, name
             self.nav.add(r)
         self.nav.connect("row-selected", lambda _l, r: r and self.show_panel(r.key))
+
+        def header(row, before):
+            if row.group and (before is None or before.group != row.group):
+                l = Gtk.Label(label=row.group.upper(), xalign=0)
+                l.get_style_context().add_class("st-group")
+                row.set_header(l)
+            else:
+                row.set_header(None)
+        self.nav.set_header_func(header)
         search.connect("search-changed", lambda e: self.nav.set_filter_func(lambda r: e.get_text().lower() in r.name.lower()))
         nav_sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         nav_sc.add(self.nav)
@@ -256,11 +273,37 @@ class Settings(More, Gtk.Window):
         vol = int(float(m.group(1)) * 100) if m else 50
         self.row("Volume", None, self.slider(0, 100, vol, lambda v: sh("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v}%")), "audio-volume-high")
         self.row("Speakers, headphones and microphone", "Choose devices and levels", self.button("Open", lambda: C.run("pavucontrol"), False), "audio-card")
+        self.row("Test the speakers", None, self.button("Play a sound", lambda: subprocess.Popen(
+            ["sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga || speaker-test -t sine -l 1"]), False), "Speaker")
+        self.h2("No sound?")
+        self.row("Fix sound", "Turns on the Chromebook's speaker and headphone switches, and checks the audio driver",
+                 self.button("Fix sound", self.fix_sound), "Speaker")
+        cur = open("/etc/modprobe.d/velthon-audio.conf").read() if os.path.exists("/etc/modprobe.d/velthon-audio.conf") else ""
+        drv = "SST" if "=2" in cur else "SOF" if "=3" in cur else "Automatic"
+        box = Gtk.Box(spacing=4)
+        for key, name in (("auto", "Automatic"), ("sof", "SOF"), ("sst", "SST")):
+            b = Gtk.Button(label=name)
+            b.get_style_context().add_class("st-btn" if name == drv else "st-btn2")
+            b.connect("clicked", lambda _b, k=key: self.admin("audiodriver", k, done=lambda c, o: (
+                self.toast("Audio driver changed. Restart the laptop to use it." if c == 0 else "Couldn't change the audio driver."), self.p_sound(), self.body.show_all())))
+            box.pack_start(b, False, False, 0)
+        self.row("Intel audio driver", "If Fix sound finds no sound card, try the other driver and restart (installed VELTHON only)", box, "audio-card")
+
+    def fix_sound(self):
+        out = sh("/usr/lib/velthon/velthon-sound-fix").strip()
+        if out.startswith("ok"):
+            sh("sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga")
+            self.toast("Speakers switched on. You should hear a sound now.")
+        elif out == "none":
+            self.toast("No sound card was found. Choose the other Intel audio driver below and restart.")
+        else:
+            self.toast("Sound card found and unmuted. If it's still silent, pick the speakers in “Speakers, headphones and microphone”.")
 
     def p_appearance(self):
         self.clear("Appearance")
         self.h2("Theme")
-        row = Gtk.Box(spacing=12)
+        row = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE,
+                          column_spacing=12, row_spacing=12, homogeneous=True)
         cur = C.settings()["theme"]
         for key, t in C.THEMES.items():
             b = Gtk.Button()
@@ -270,18 +313,21 @@ class Settings(More, Gtk.Window):
             if key == cur:
                 v.get_style_context().add_class("on")
             sw = Gtk.DrawingArea()
-            sw.set_size_request(120, 72)
+            sw.set_size_request(168, 100)
             sw.connect("draw", lambda w, cr, t=t: self.draw_swatch(cr, w, t))
             v.pack_start(sw, False, False, 0)
-            lab = Gtk.Label(label=t["name"])
-            lab.get_style_context().add_class("st-sub")
+            lab = Gtk.Label(label=t["name"], xalign=0)
+            lab.get_style_context().add_class("st-txt")
             v.pack_start(lab, False, False, 0)
+            sub = Gtk.Label(label=t.get("about", ""), xalign=0)
+            sub.get_style_context().add_class("st-sub")
+            v.pack_start(sub, False, False, 0)
             b.add(v)
             b.connect("clicked", lambda _b, k=key: self.set_theme(k))
-            row.pack_start(b, False, False, 0)
+            row.add(b)
         self.body.pack_start(row, False, False, 0)
         s = C.settings()
-        self.row("VELTHON line icons", "Dock, Launchpad and Search use VELTHON's own icons, like the phone launcher. Off = the apps' original icons.",
+        self.row("VELTHON line icons", "Use VELTHON's own line icons instead of the theme's colour icons",
                  self.switch(s["gold_icons"], lambda v: (C.save(gold_icons=v), self.refresh_icons())), "applications-graphics")
         self.h2("Icon colour")
         row = Gtk.Box(spacing=10)
@@ -419,21 +465,92 @@ class Settings(More, Gtk.Window):
         os.makedirs(os.path.join(C.CACHE, "icons"), exist_ok=True)
         os.execv(sys.executable, [sys.executable, sys.argv[0], page])
 
+    _swatch_cache = {}
+
+    def swatch_parts(self, t):
+        """Wallpaper thumbnail and four sample icons in the theme's own icon set."""
+        key = t["name"]
+        if key in self._swatch_cache:
+            return self._swatch_cache[key]
+        from gi.repository import GdkPixbuf
+        wall = None
+        try:
+            wall = GdkPixbuf.Pixbuf.new_from_file_at_scale(C.wallpaper_file(t.get("wallpaper", "dusk")), 168, 100, False)
+        except Exception:
+            pass
+        icons = []
+        if t.get("icons") == "velthon":
+            for n in ("Browser", "Files", "Notes", "Settings"):
+                try:
+                    icons.append(C.vicon_pixbuf(n, 14, t["accent"]))
+                except Exception:
+                    pass
+        else:
+            it = Gtk.IconTheme()
+            it.set_custom_theme(C.gtk_icon_theme(t))
+            for n in ("firefox-esr", "system-file-manager", "accessories-text-editor", "preferences-system"):
+                try:
+                    icons.append(it.load_icon(n, 18, Gtk.IconLookupFlags.FORCE_SIZE))
+                except Exception:
+                    pass
+        self._swatch_cache[key] = (wall, icons)
+        return wall, icons
+
     def draw_swatch(self, cr, w, t):
+        import math
         a = w.get_allocation()
+        W, H = a.width, a.height
+        r = 10
+        cr.new_sub_path()
+        cr.arc(W - r, r, r, -math.pi / 2, 0)
+        cr.arc(W - r, H - r, r, 0, math.pi / 2)
+        cr.arc(r, H - r, r, math.pi / 2, math.pi)
+        cr.arc(r, r, r, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+        cr.clip()
+        wall, icons = self.swatch_parts(t)
         rgba = Gdk.RGBA()
-        rgba.parse(t["bg"])
-        cr.set_source_rgb(rgba.red, rgba.green, rgba.blue)
-        cr.rectangle(0, 0, a.width, a.height)
+        if wall:
+            Gdk.cairo_set_source_pixbuf(cr, wall, 0, 0)
+            cr.paint()
+        else:
+            rgba.parse(t["bg"])
+            cr.set_source_rgb(rgba.red, rgba.green, rgba.blue)
+            cr.paint()
+        # menu bar
+        rgba.parse(t["glass"])
+        cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, max(0.6, rgba.alpha))
+        cr.rectangle(0, 0, W, 9)
+        cr.fill()
+        # a small window in the theme's colours
+        rgba.parse(t["surface"])
+        cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 0.96)
+        cr.rectangle(W * 0.18, 18, W * 0.64, H * 0.42)
         cr.fill()
         rgba.parse(t["accent"])
         cr.set_source_rgb(rgba.red, rgba.green, rgba.blue)
-        cr.arc(a.width / 2, a.height / 2, 14, 0, 6.3)
+        cr.rectangle(W * 0.18 + 8, 26, W * 0.22, 5)
         cr.fill()
+        # Dock with the theme's icons
+        n = max(1, len(icons))
+        size = 18
+        dw = n * (size + 6) + 10
+        x0, y0 = (W - dw) / 2, H - size - 12
+        rgba.parse(t["glass"])
+        cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, max(0.55, rgba.alpha))
+        cr.rectangle(x0, y0 - 3, dw, size + 8)
+        cr.fill()
+        for i, pb in enumerate(icons):
+            x = x0 + 8 + i * (size + 6) + (size - pb.get_width()) / 2
+            y = y0 + 1 + (size - pb.get_height()) / 2
+            Gdk.cairo_set_source_pixbuf(cr, pb, x, y)
+            cr.paint()
         return False
 
     def set_theme(self, key):
-        C.save(theme=key)
+        C.apply_theme_pack(key)
+        import shutil
+        shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
         open(os.path.join(C.CONF_DIR, "theme-chosen"), "w").close()
         C.run("velthon-session", "apply-theme")
         os.execv(sys.executable, [sys.executable, sys.argv[0], "appearance"])
@@ -536,12 +653,46 @@ class Settings(More, Gtk.Window):
             pass
         self.row("Saving power", "VELTHON lowers the screen and pauses background work on battery automatically.", None, "battery-low")
 
+    def draw_hero(self, w, cr):
+        """The real VELTHON logo on a soft light band — never inverted, never boxed."""
+        import math
+        from gi.repository import GdkPixbuf
+        a = w.get_allocation()
+        W, H, r = a.width, a.height, 14
+        cr.new_sub_path()
+        cr.arc(W - r, r, r, -math.pi / 2, 0)
+        cr.arc(W - r, H - r, r, 0, math.pi / 2)
+        cr.arc(r, H - r, r, math.pi / 2, math.pi)
+        cr.arc(r, r, r, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+        import cairo
+        g = cairo.LinearGradient(0, 0, W, H)
+        g.add_color_stop_rgb(0, 0.988, 0.976, 0.949)
+        g.add_color_stop_rgb(1, 0.949, 0.929, 0.886)
+        cr.set_source(g)
+        cr.fill()
+        if not hasattr(self, "_logo"):
+            self._logo = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-logo.svg", 118, 118)
+        Gdk.cairo_set_source_pixbuf(cr, self._logo, 28, (H - self._logo.get_height()) / 2)
+        cr.paint()
+        cr.select_font_face("Inter", 0, 1)
+        cr.set_source_rgb(0.08, 0.08, 0.08)
+        cr.set_font_size(22 * C.text_scale())
+        cr.move_to(176, H / 2 - 6)
+        cr.show_text("VELTHON OS")
+        cr.select_font_face("Inter", 0, 0)
+        cr.set_source_rgb(0.42, 0.40, 0.36)
+        cr.set_font_size(13 * C.text_scale())
+        cr.move_to(176, H / 2 + 18)
+        cr.show_text("Version 1.0  ·  © 2026 VELTHON")
+        return False
+
     def p_about(self):
         self.clear("About")
-        logo = Gtk.Image.new_from_pixbuf(__import__("gi.repository.GdkPixbuf", fromlist=["Pixbuf"]).Pixbuf.new_from_file_at_size(
-            f"{C.SHARE}/brand/{'velthon-logo-dark' if C.theme()['dark'] else 'velthon-logo'}.svg", 120, 120))
-        logo.set_halign(Gtk.Align.START)
-        self.body.pack_start(logo, False, False, 0)
+        hero = Gtk.DrawingArea()
+        hero.set_size_request(-1, 150)
+        hero.connect("draw", self.draw_hero)
+        self.body.pack_start(hero, False, False, 0)
         rd = lambda p: open(p).read().strip() if os.path.exists(p) else ""
         model = " ".join(x for x in (rd("/sys/class/dmi/id/sys_vendor"), rd("/sys/class/dmi/id/product_name")) if x)
         cpu = next((l.split(":", 1)[1].strip() for l in open("/proc/cpuinfo") if l.startswith("model name")), "")

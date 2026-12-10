@@ -28,6 +28,13 @@ def start_session():
         subprocess.Popen(["waydroid", "session", "start"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def is_live():
+    try:
+        return "boot=live" in open("/proc/cmdline").read() and not os.path.exists("/var/lib/waydroid/images/system.img")
+    except Exception:
+        return False
+
+
 class Wizard(Gtk.Window):
     def __init__(self):
         super().__init__(title="Android apps")
@@ -36,8 +43,10 @@ class Wizard(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window {{ background: {t['bg']}; }}
-        .a-h1 {{ color: {t['text']}; font-size: 24px; font-weight: 600; }}
-        .a-txt {{ color: {t['muted']}; font-size: 14px; }}
+        .a-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
+        .a-txt {{ color: {t['muted']}; font-size: 13px; }}
+        .a-btn {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 12px; padding: 6px 16px; font-weight: 600; box-shadow: none; }}
+        .a-sub {{ color: {t['muted']}; font-size: 11px; font-family: monospace; }}
         .a-choice {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 16px; padding: 14px; }}
         .a-choice:hover {{ border-color: {t['accent']}; }}
         .a-t {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
@@ -66,12 +75,27 @@ class Wizard(Gtk.Window):
         l.get_style_context().add_class(cls)
         self.box.pack_start(l, False, False, 0)
 
+    def live_view(self):
+        """On the USB stick everything new lives in memory, which is too small for Android — install VELTHON first."""
+        self.clear()
+        self.box.pack_start(Gtk.Image.new_from_pixbuf(C.icon("android", 64)), False, False, 0)
+        self.label("Install VELTHON to use Android apps", "a-h1")
+        self.label("You're running VELTHON from the USB stick. Here everything new is kept in the laptop's memory and is "
+                   "erased when you restart, and Android needs about 3 GB of space. Install VELTHON on this laptop, "
+                   "then turn on Android apps in Settings.", "a-txt")
+        b = Gtk.Button(label="Install VELTHON on this laptop")
+        b.get_style_context().add_class("a-btn")
+        b.connect("clicked", lambda *_: C.run("velthon-install"))
+        self.box.pack_start(b, False, False, 6)
+
     def choose_view(self):
+        if is_live() and "--force" not in sys.argv:
+            return self.live_view()
         self.clear()
         self.box.pack_start(Gtk.Image.new_from_pixbuf(C.icon("android", 64)), False, False, 0)
         self.label("Run Android apps on VELTHON", "a-h1")
         self.label("Android runs inside VELTHON, and its apps open in normal windows. This needs an internet connection "
-                   "and about 1 GB. It only runs while you use an Android app, so it doesn't slow the laptop down.", "a-txt")
+                   "and about 3 GB of free space. It only runs while you use an Android app, so it doesn't slow the laptop down.", "a-txt")
         for gapps, title, sub in ((False, "Android apps (recommended)", "Lighter. Install any APK by double-clicking it, or use a store like F-Droid or Aurora."),
                                   (True, "Android apps with Google Play", "Adds Google Play and Google services. Heavier. Google asks you to register the device once.")):
             b = Gtk.Button()
@@ -104,11 +128,17 @@ class Wizard(Gtk.Window):
 
         def work():
             p = subprocess.Popen(["pkexec", "/usr/lib/velthon/velthon-android-root", typ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.log = []
             for line in p.stdout:
                 line = line.strip()
                 if line:
+                    self.log.append(line)
                     GLib.idle_add(self.status.set_text, line[-120:])
             ok = p.wait() == 0
+            try:
+                open(os.path.expanduser("~/android-setup.log"), "w").write("\n".join(self.log) + "\n")
+            except Exception:
+                pass
             GLib.idle_add(self.finish, ok, gapps)
         threading.Thread(target=work, daemon=True).start()
 
@@ -117,7 +147,24 @@ class Wizard(Gtk.Window):
         if not ok:
             self.clear()
             self.label("Couldn’t set up Android", "a-h1")
-            self.label("Check the internet connection and try again.", "a-txt")
+            tail = "\n".join(getattr(self, "log", [])[-6:]) or "No details."
+            low = tail.lower()
+            if "no space" in low or "disk full" in low or "errno 28" in low:
+                why = "The drive is full. Android needs about 3 GB free."
+            elif "binder" in low:
+                why = "This laptop's Android support (binder) didn't start. Restart and try again."
+            elif "dns" in low or "connection" in low or "timed out" in low or "resolve" in low or "urlopen" in low:
+                why = "The Android download didn't reach its server. Check the internet connection and try again."
+            elif "not authorized" in low or "dismissed" in low:
+                why = "The administrator password wasn't accepted."
+            else:
+                why = "Something went wrong while setting up Android. The details are below and saved in your Home folder (android-setup.log)."
+            self.label(why, "a-txt")
+            d = Gtk.Label(label=tail, xalign=0)
+            d.set_line_wrap(True)
+            d.set_selectable(True)
+            d.get_style_context().add_class("a-sub")
+            self.box.pack_start(d, False, False, 0)
             b = Gtk.Button(label="Try again")
             b.connect("clicked", lambda *_: self.choose_view() or self.box.show_all())
             self.box.pack_start(b, False, False, 0)

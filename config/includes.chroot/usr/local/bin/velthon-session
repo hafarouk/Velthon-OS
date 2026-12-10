@@ -5,6 +5,7 @@ cmd="$1"; shift
 gtk_theme() {
   dark=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print(int(C.theme()["dark"]))' 2>/dev/null || echo 1)
   if [ "$dark" = 1 ]; then g=Adwaita-dark; i=Papirus-Dark; s=prefer-dark; l=VELTHON-Dark; else g=Adwaita; i=Papirus-Light; s=prefer-light; l=VELTHON-Light; fi
+  i=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print(C.gtk_icon_theme())' 2>/dev/null || echo "$i")
   [ -d /usr/share/icons/$i ] || i=Papirus
   gsettings set org.gnome.desktop.interface gtk-theme "$g"
   gsettings set org.gnome.desktop.interface icon-theme "$i"
@@ -21,14 +22,14 @@ case "$cmd" in
   autostart)
     dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP >/dev/null 2>&1
     velthon-intro &
+    /usr/lib/velthon/velthon-sound-fix >/dev/null 2>&1 &
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
     velthon-home &
     waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
     velthon-dock &
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &
-    nm-applet --indicator &
-    blueman-applet &
+    # Wi-Fi and Bluetooth live in the menu bar and Settings; their extra tray apps are left out to save memory
     lxpolkit &
     swayidle -w timeout 300 'velthon-session lock' timeout 330 'wlopm --off "*"' resume 'wlopm --on "*"' before-sleep 'velthon-session lock' &
     [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &

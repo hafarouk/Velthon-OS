@@ -1,16 +1,22 @@
 # VELTHON boot menu
-desktop-image: "/boot/grub/splash.png"
 desktop-color: "#FFFFFF"
 title-text: ""
 message-font: "Velthon Regular 14"
 message-color: "#0B0B0B"
 terminal-font: "Velthon Regular 14"
 
+# the logo is drawn at its own size, so it is never stretched on any screen
++ image {
+        left = 50%-100
+        top = 11%
+        file = "logo.png"
+}
+
 + boot_menu {
-        left = 34%
-        width = 32%
-        top = 55%
-        height = 32%
+        left = 50%-220
+        width = 440
+        top = 56%
+        height = 30%
         item_color = "#8A8A8A"
         item_font = "Velthon Medium 18"
         selected_item_color = "#0B0B0B"
@@ -30,7 +36,7 @@ terminal-font: "Velthon Regular 14"
         left = 0
         width = 100%
         height = 20
-        text = "Enter to start  ·  E to edit options"
+        text = "Enter to start  ·  ↑ ↓ to choose  ·  E to edit options"
         align = "center"
         color = "#A0A0A0"
         font = "Velthon Regular 14"
@@ -46,4 +52,15 @@ terminal-font: "Velthon Regular 14"
         fg_color = "#F8C400"
         bg_color = "#EEEEEE"
         border_color = "#FFFFFF"
+}
+
++ label {
+        top = 100%-26
+        left = 0
+        width = 100%
+        height = 16
+        text = "VELTHON OS 1.0  ·  © 2026 VELTHON"
+        align = "center"
+        color = "#B8B8B8"
+        font = "Velthon Regular 14"
 }

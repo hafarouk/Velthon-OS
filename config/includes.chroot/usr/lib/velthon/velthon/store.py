@@ -1,0 +1,184 @@
+"""VELTHON App Center — curated laptop apps installed with one click.
+The base system stays light; bigger apps (Office, Mail & Calendar, Windows apps…) are added only when wanted.
+Installs run through /usr/lib/velthon/velthon-admin install <id>, which only accepts the ids listed in CATALOG."""
+import os
+import shutil
+import subprocess
+import sys
+import threading
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk, Pango  # noqa: E402
+
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C  # noqa: E402
+
+GLib.set_prgname("velthon-store")
+
+# id, name, what it is, category, size, line icon, command that shows it is installed, launch command
+CATALOG = [
+    ("windows", "Windows apps", "Run many Windows programs (.exe and .msi). Double-click an installer to start it.", "Essentials", "≈ 700 MB", "Spaces", "wine", "velthon-exe --setup"),
+    ("android", "Android apps", "Run Android apps (APK) in their own windows.", "Essentials", "≈ 2 GB", "Android", None, "velthon-android"),
+    ("office", "Office", "Documents, spreadsheets and presentations (LibreOffice). Opens Word, Excel and PowerPoint files.", "Work", "≈ 400 MB", "Document", "libreoffice", "libreoffice --writer"),
+    ("office-lite", "Office Lite", "Small, fast word processor and spreadsheet (AbiWord and Gnumeric).", "Work", "≈ 60 MB", "Notes", "abiword", "abiword"),
+    ("mail", "Mail & Calendar", "Mail, calendar and contacts. Works with Microsoft 365 / Exchange, Google and any email.", "Work", "≈ 150 MB", "Mail", "evolution", "evolution"),
+    ("thunderbird", "Thunderbird", "Mozilla's mail app.", "Work", "≈ 250 MB", "Mail", "thunderbird", "thunderbird"),
+    ("remote", "Remote desktop", "Connect to a Windows PC or server (RDP and VNC).", "Work", "≈ 30 MB", "Display", "remmina", "remmina"),
+    ("chromium", "Chromium", "A second web browser.", "Internet", "≈ 300 MB", "Browser", "chromium", "chromium"),
+    ("telegram", "Telegram", "Messaging app.", "Internet", "≈ 120 MB", "Messages", "telegram-desktop", "telegram-desktop"),
+    ("vlc", "VLC", "Plays almost any video or music file.", "Media", "≈ 80 MB", "Play", "vlc", "vlc"),
+    ("gimp", "Photo editor", "Edit and retouch photos (GIMP).", "Media", "≈ 200 MB", "Gallery", "gimp", "gimp"),
+    ("inkscape", "Drawing", "Vector drawing and logos (Inkscape).", "Media", "≈ 150 MB", "Edit", "inkscape", "inkscape"),
+    ("shotcut", "Video editor", "Simple video editing (Shotcut).", "Media", "≈ 250 MB", "Play", "shotcut", "shotcut"),
+]
+
+
+def installed(cmd):
+    return bool(cmd and shutil.which(cmd))
+
+
+class Store(Gtk.Window):
+    def __init__(self, focus=None):
+        super().__init__(title="App Center")
+        self.set_default_size(820, 560)
+        self.set_icon_name("system-software-install")
+        t = C.theme()
+        C.apply_css(f"""
+        window {{ background: {t['bg']}; }}
+        .ap-side {{ background: {t['surface']}; border-right: 1px solid {t['edge']}; }}
+        .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
+        .ap-cat {{ color: {t['muted']}; font-size: 13px; background: transparent; border: none; box-shadow: none; padding: 6px 12px; border-radius: 8px; }}
+        .ap-cat.on {{ color: {t['text']}; background: alpha({t['accent']}, 0.16); }}
+        .ap-row {{ padding: 12px 4px; border-bottom: 1px solid {t['edge']}; }}
+        .ap-name {{ color: {t['text']}; font-size: 14px; font-weight: 600; }}
+        .ap-desc {{ color: {t['muted']}; font-size: 12px; }}
+        .ap-size {{ color: {t['muted']}; font-size: 11px; }}
+        .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 14px; padding: 3px 16px; font-weight: 600; box-shadow: none; }}
+        .ap-open {{ background: alpha({t['text']}, 0.08); color: {t['text']}; border: none; border-radius: 14px; padding: 3px 16px; box-shadow: none; }}
+        .ap-note {{ color: {t['muted']}; font-size: 12px; }}
+        """)
+        self.connect("destroy", Gtk.main_quit)
+        root = Gtk.Box()
+        self.add(root)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        side.get_style_context().add_class("ap-side")
+        side.set_border_width(14)
+        side.set_size_request(190, -1)
+        h = Gtk.Box(spacing=10)
+        h.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Store", 22, C.icon_color())), False, False, 0)
+        title = Gtk.Label(label="App Center", xalign=0)
+        title.get_style_context().add_class("ap-h1")
+        h.pack_start(title, False, False, 0)
+        side.pack_start(h, False, False, 10)
+        self.cats = {}
+        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Installed"):
+            b = Gtk.Button(label=cat)
+            b.get_style_context().add_class("ap-cat")
+            b.get_child().set_xalign(0)
+            b.connect("clicked", lambda _b, c=cat: self.show_cat(c))
+            side.pack_start(b, False, False, 0)
+            self.cats[cat] = b
+        root.pack_start(side, False, False, 0)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        right.set_border_width(18)
+        self.note = Gtk.Label(xalign=0)
+        self.note.set_line_wrap(True)
+        self.note.get_style_context().add_class("ap-note")
+        if "boot=live" in open("/proc/cmdline").read():
+            self.note.set_text("You're running VELTHON from the USB stick: apps you add here are removed when you restart. Install VELTHON to keep them.")
+        right.pack_start(self.note, False, False, 0)
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        sc.add(self.list)
+        right.pack_start(sc, True, True, 0)
+        root.pack_start(right, True, True, 0)
+        self.busy = set()
+        self.show_all()
+        self.show_cat("All apps")
+        if focus:
+            for it in CATALOG:
+                if it[0] == focus and not installed(it[6]):
+                    self.get(it)
+
+    def show_cat(self, cat):
+        self.cat = cat
+        for c, b in self.cats.items():
+            (b.get_style_context().add_class if c == cat else b.get_style_context().remove_class)("on")
+        for ch in self.list.get_children():
+            self.list.remove(ch)
+        for it in CATALOG:
+            if cat == "Installed" and not installed(it[6]):
+                continue
+            if cat not in ("All apps", "Installed") and it[3] != cat:
+                continue
+            self.list.pack_start(self.row(it), False, False, 0)
+        self.list.show_all()
+
+    def row(self, it):
+        aid, name, desc, _cat, size, vicon, cmd, run = it
+        r = Gtk.Box(spacing=14)
+        r.get_style_context().add_class("ap-row")
+        r.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color())), False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        n = Gtk.Label(label=name, xalign=0)
+        n.get_style_context().add_class("ap-name")
+        d = Gtk.Label(label=desc, xalign=0)
+        d.set_line_wrap(True)
+        d.set_max_width_chars(60)
+        d.get_style_context().add_class("ap-desc")
+        z = Gtk.Label(label=size, xalign=0)
+        z.get_style_context().add_class("ap-size")
+        for w in (n, d, z):
+            v.pack_start(w, False, False, 0)
+        r.pack_start(v, True, True, 0)
+        if aid in self.busy:
+            sp = Gtk.Spinner()
+            sp.start()
+            r.pack_end(sp, False, False, 0)
+        elif aid == "android" or installed(cmd):
+            b = Gtk.Button(label="Open")
+            b.get_style_context().add_class("ap-open")
+            b.connect("clicked", lambda *_: subprocess.Popen(run, shell=True))
+            r.pack_end(b, False, False, 0)
+        else:
+            b = Gtk.Button(label="Get")
+            b.get_style_context().add_class("ap-get")
+            b.connect("clicked", lambda *_: self.get(it))
+            r.pack_end(b, False, False, 0)
+        return r
+
+    def get(self, it):
+        aid, name = it[0], it[1]
+        self.busy.add(aid)
+        self.show_cat(self.cat)
+
+        def work():
+            try:
+                p = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "install", aid], capture_output=True, text=True, timeout=7200)
+                ok, out = p.returncode == 0, (p.stdout + p.stderr)[-300:]
+            except Exception as e:
+                ok, out = False, str(e)
+            GLib.idle_add(self.done, aid, name, ok, out)
+        threading.Thread(target=work, daemon=True).start()
+
+    def done(self, aid, name, ok, out):
+        self.busy.discard(aid)
+        subprocess.Popen(["notify-send", "-a", "App Center", name + (" is ready" if ok else " didn't install"),
+                          "Find it in Launchpad." if ok else (out.strip().splitlines() or ["Check the internet connection."])[-1]])
+        self.show_cat(self.cat)
+        return False
+
+
+def main():
+    lock = C.single_instance("store")
+    if not lock:
+        return
+    focus = sys.argv[1] if len(sys.argv) > 1 else None
+    Store(focus)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

@@ -151,10 +151,7 @@ class Dock(Gtk.Window):
         t = C.theme()
         s = C.settings()
         glass = dict((k, v) for k, _n, v in C.DOCK_GLASS).get(s.get("dock_glass", "theme")) or t['glass']
-        tile = dict((k, v) for k, _n, v in C.DOCK_TILES).get(s.get("dock_tile", "theme")) or ('#0B0B0B' if t['dark'] else '#FFFFFF')
-        if tile == "accent":
-            tile = t['accent']
-        ring = f"1px solid alpha({t['accent']}, 0.55)" if s.get("dock_ring", True) else "1px solid transparent"
+        tile, ring = C.tile_style(t)
         edge = "transparent" if s.get("dock_glass") == "clear" else t['edge']
         shadow = "none" if s.get("dock_glass") == "clear" else "0 10px 30px rgba(0,0,0,0.35)"
         extra = f"""

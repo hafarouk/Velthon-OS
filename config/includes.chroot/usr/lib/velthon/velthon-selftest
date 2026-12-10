@@ -19,7 +19,7 @@ velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3
 velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
-for p in setup wifi appearance dock android keyboard about mouse datetime users accounts notifications storage printers defaults updates; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
+for p in setup wifi appearance dock android keyboard about mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
 velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
 velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
 for a in notes calendar clock; do velthon-$a >$O/app-$a.log 2>&1 & shot 19_app_$a 5; pkill -f "velthon/apps.py $a"; done
@@ -49,7 +49,15 @@ for w in gold-silk ivory "#14213D" dusk; do
   python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(wallpaper='$w')"
   shot "20_wallpaper_$(echo $w | tr -d '#')" 6
 done
-python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.save(theme="gold-night", icon_color="theme")'
+# every theme as a complete look (colours, icon set, wallpaper)
+for k in daylight midnight ocean graphite ivory-light; do
+  python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.apply_theme_pack('$k')"
+  velthon-session apply-theme >/dev/null 2>&1; rm -rf "$HOME/.cache/velthon/icons"; sleep 3
+  velthon-launchpad >/dev/null 2>&1 & shot "24_pack_${k}_launchpad" 7; pkill -f velthon/launchpad.py
+  shot "24_pack_${k}_desktop" 3
+done
+velthon-store >$O/store.log 2>&1 & shot 25_app_center 7; pkill -f velthon/store.py
+python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.apply_theme_pack("gold-night")'
 velthon-session apply-theme >/dev/null 2>&1; sleep 4
 log "== Android support"
 sudo modprobe binder_linux devices=binder,hwbinder,vndbinder 2>>$O/report.txt; lsmod | grep -i binder >> $O/report.txt

@@ -27,25 +27,48 @@ tooltip label {{ color: {t['text']}; }}
 
 swaync = f"""
 * {{ font-family: Inter, sans-serif; }}
-.control-center {{ background: {t['glass'].replace('0.62', '0.92')}; border: 1px solid {t['edge']}; border-radius: 22px; color: {t['text']}; margin: 8px; }}
-.control-center .widget-title > label {{ color: {t['text']}; font-size: 18px; font-weight: 600; }}
-.control-center .widget-title > button, .widget-dnd > switch {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; }}
+/* one clean panel; sections divided by thin lines, no boxes */
+.control-center {{ background: {t['glass'].replace('0.62', '0.96')}; border: 1px solid {t['edge']}; border-radius: 16px; color: {t['text']}; margin: 6px; padding: 6px 4px; }}
+.control-center .widget-title {{ margin: 6px 14px 2px 14px; }}
+.control-center .widget-title > label {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
+.control-center .widget-title > button {{ background: transparent; color: {t['accent']}; border: none; box-shadow: none; font-size: 12px; padding: 2px 6px; }}
+.control-center .widget-title > button:hover {{ background: alpha({t['accent']}, 0.12); border-radius: 8px; }}
+.widget-dnd {{ margin: 4px 14px 8px 14px; padding-bottom: 10px; border-bottom: 1px solid {t['edge']}; }}
+.widget-dnd > label {{ color: {t['text']}; font-size: 13px; }}
+.widget-dnd > switch {{ background: alpha({t['muted']}, 0.35); border: none; border-radius: 12px; }}
 .widget-dnd > switch:checked {{ background: {t['accent']}; }}
-.widget-buttons-grid > flowbox > flowboxchild > button {{ background: {t['card']}; color: {t['text']}; border-radius: 16px; border: 1px solid {t['edge']}; min-height: 52px; font-size: 18px; }}
-.widget-buttons-grid > flowbox > flowboxchild > button.toggle:checked {{ background: {t['accent']}; color: {t['ink']}; }}
-.widget-volume, .widget-backlight, .widget-mpris {{ background: {t['card']}; border-radius: 16px; padding: 8px 12px; margin: 6px 0; }}
-trough highlight {{ background: {t['accent']}; }}
-.notification-row .notification-background .notification {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 16px; color: {t['text']}; }}
-.notification-row .notification-background .notification .summary {{ color: {t['text']}; font-weight: 600; }}
-.notification-row .notification-background .notification .body {{ color: {t['muted']}; }}
-.floating-notifications .notification-row .notification-background .notification {{ background: {t['glass'].replace('0.62', '0.94')}; }}
+.widget-dnd > switch slider {{ background: #FFFFFF; border-radius: 10px; }}
+.widget-buttons-grid {{ margin: 0 10px; padding: 4px 0 10px 0; border-bottom: 1px solid {t['edge']}; background: transparent; }}
+.widget-buttons-grid > flowbox > flowboxchild > button {{ background: transparent; color: {t['text']}; border: none; box-shadow: none;
+   border-radius: 50%; min-width: 40px; min-height: 40px; font-size: 16px; margin: 2px; }}
+.widget-buttons-grid > flowbox > flowboxchild > button:hover {{ background: alpha({t['text']}, 0.08); }}
+.widget-buttons-grid > flowbox > flowboxchild > button.toggle:checked {{ background: alpha({t['accent']}, 0.18); color: {t['accent']}; }}
+.widget-volume, .widget-backlight {{ background: transparent; margin: 0 14px; padding: 6px 0; }}
+.widget-backlight {{ padding-bottom: 10px; border-bottom: 1px solid {t['edge']}; }}
+.widget-volume label, .widget-backlight label {{ color: {t['muted']}; font-size: 14px; }}
+.widget-mpris {{ background: transparent; margin: 0 14px; padding: 8px 0; border-bottom: 1px solid {t['edge']}; }}
+scale trough {{ background: alpha({t['muted']}, 0.30); min-height: 4px; border-radius: 2px; }}
+scale trough highlight {{ background: {t['accent']}; border-radius: 2px; }}
+scale slider {{ background: #FFFFFF; min-width: 14px; min-height: 14px; border-radius: 7px; box-shadow: 0 1px 3px rgba(0,0,0,0.35); }}
+.control-center-list {{ background: transparent; }}
+.control-center .notification-row {{ outline: none; }}
+.control-center .notification-row .notification-background {{ background: transparent; border: none; box-shadow: none; padding: 0; margin: 0 8px; }}
+.control-center .notification-row .notification-background .notification {{ background: transparent; border: none; border-bottom: 1px solid {t['edge']};
+   border-radius: 0; box-shadow: none; padding: 8px 6px; color: {t['text']}; }}
+.notification .summary {{ color: {t['text']}; font-weight: 600; font-size: 13px; }}
+.notification .body {{ color: {t['muted']}; font-size: 12px; }}
+.notification .time {{ color: {t['muted']}; font-size: 11px; margin-right: 6px; }}
+.notification-row .close-button {{ background: transparent; color: {t['muted']}; border: none; box-shadow: none; }}
+/* pop-up notifications: a single clean card */
+.floating-notifications .notification-row .notification-background .notification {{ background: {t['glass'].replace('0.62', '0.96')};
+   border: 1px solid {t['edge']}; border-radius: 14px; color: {t['text']}; padding: 10px; }}
 progressbar progress {{ background: {t['accent']}; }}
 """
 
 r = t["bg"].lstrip("#")
 fuzzel = f"""[main]
 font=Inter:size=12
-icon-theme=Papirus
+icon-theme={C.gtk_icon_theme(t)}
 terminal=foot
 layer=overlay
 horizontal-pad=16
@@ -109,7 +132,7 @@ dialog .dialog-vbox, messagedialog .dialog-vbox {{ background: {t['bg'] if dark 
 """
 ini = f"""[Settings]
 gtk-theme-name={'Adwaita-dark' if dark else 'Adwaita'}
-gtk-icon-theme-name={'Papirus-Dark' if dark else 'Papirus-Light'}
+gtk-icon-theme-name={C.gtk_icon_theme(t)}
 gtk-application-prefer-dark-theme={1 if dark else 0}
 gtk-font-name=Inter {round(10 * k)}
 gtk-cursor-theme-name=Adwaita

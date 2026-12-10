@@ -19,16 +19,16 @@ rename() {
 # --- GRUB (UEFI and BIOS-GRUB)
 if [ -d "$B/boot/grub" ]; then
   find "$B/boot/grub" -name '*.cfg' | while read f; do rename "$f"; done
-  cp "$A/splash-wide.png" "$B/boot/grub/splash.png"
-  [ -f "$B/boot/grub/live-theme/theme.txt" ] && cp "$A/theme.txt" "$B/boot/grub/live-theme/theme.txt" && cp "$A"/sel_*.png "$B/boot/grub/live-theme/"
-  for p in $(find "$B" -name splash.png -not -path '*isolinux*' -not -path '*syslinux*'); do cp "$A/splash-wide.png" "$p"; done
+  cp "$A/splash-white.png" "$B/boot/grub/splash.png"
+  [ -f "$B/boot/grub/live-theme/theme.txt" ] && cp "$A/theme.txt" "$B/boot/grub/live-theme/theme.txt" && cp "$A"/sel_*.png "$A/logo.png" "$B/boot/grub/live-theme/"
+  for p in $(find "$B" -name splash.png -not -path '*isolinux*' -not -path '*syslinux*'); do cp "$A/splash-white.png" "$p"; done
   # VELTHON fonts (Inter) for the menu
   for f in "$A"/*.pf2; do [ -f "$f" ] && cp "$f" "$B/boot/grub/"; done
   if [ -f "$B/boot/grub/theme.cfg" ]; then
     { for f in "$A"/*.pf2; do [ -f "$f" ] && echo "loadfont /boot/grub/$(basename $f)"; done; cat "$B/boot/grub/theme.cfg"; } > /tmp/theme.cfg && mv /tmp/theme.cfg "$B/boot/grub/theme.cfg"
   fi
   # draw the menu at the laptop's own wide resolution, so nothing is stretched
-  sed -i 's/set gfxmode=800x600/set gfxmode=1366x768,1280x720,1920x1080,1600x900,auto/' "$B/boot/grub/config.cfg" 2>/dev/null || true
+  sed -i 's/set gfxmode=800x600/set gfxmode=auto/' "$B/boot/grub/config.cfg" 2>/dev/null || true
   # no start-up beep
   sed -i '/^insmod play/d; /^play /d' "$B/boot/grub/config.cfg" 2>/dev/null || true
   grep -rn "menuentry\|submenu" "$B/boot/grub/grub.cfg" | head -12

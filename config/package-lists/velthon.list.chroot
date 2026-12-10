@@ -21,3 +21,4 @@ firefox-esr thunar thunar-archive-plugin thunar-volman tumbler xarchiver foot mo
 calamares calamares-settings-debian qt6-wayland qtwayland5
 # --- Android apps (Waydroid itself comes from Debian backports in a hook)
 lxc python3-gbinder
+cracklib-runtime
