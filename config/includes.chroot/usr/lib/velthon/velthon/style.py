@@ -102,18 +102,20 @@ gtk = f"""/* VELTHON style for apps — written by VELTHON Settings */
 @define-color accent_fg_color {t['ink']};
 @define-color theme_selected_bg_color {t['accent']};
 @define-color theme_selected_fg_color {t['ink']};
-@define-color theme_bg_color {t['bg'] if dark else '#F2EDE2'};
+@define-color theme_bg_color {t['bg']};
 @define-color theme_base_color {t['surface']};
 @define-color theme_fg_color {t['text']};
 @define-color theme_text_color {t['text']};
-@define-color window_bg_color {t['bg'] if dark else '#F2EDE2'};
+@define-color window_bg_color {t['bg']};
 @define-color view_bg_color {t['surface']};
 @define-color headerbar_bg_color {t['surface']};
 @define-color borders {('rgba(255,255,255,0.10)' if dark else 'rgba(0,0,0,0.12)')};
 * {{ -gtk-outline-radius: 8px; }}
 window, .background {{ background-color: @theme_bg_color; color: @theme_fg_color; }}
-headerbar, .titlebar {{ background: {t['surface']}; border: none; box-shadow: none; min-height: 40px; }}
-button {{ border-radius: 9px; }}
+headerbar, .titlebar {{ background: {t['bg']}; border: none; border-bottom: 1px solid @borders; box-shadow: none; min-height: 38px; }}
+button {{ border-radius: 8px; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }}
+button:not(.suggested-action):not(.destructive-action) {{ background-image: none; }}
+button.flat:hover, toolbar button:hover {{ background: alpha({t['text']}, 0.07); }}
 button.suggested-action {{ background: {t['accent']}; color: {t['ink']}; border: none; }}
 entry {{ border-radius: 9px; }}
 entry:focus {{ box-shadow: inset 0 0 0 1px {t['accent']}; border-color: {t['accent']}; }}
@@ -122,13 +124,22 @@ switch:checked {{ background: {t['accent']}; border-color: {t['accent']}; }}
 scale highlight, progressbar progress, levelbar block.filled {{ background: {t['accent']}; border-color: {t['accent']}; }}
 checkbutton check:checked, radiobutton radio:checked {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; }}
 menu, .menu, .context-menu, popover.background contents {{ border-radius: 10px; }}
-menuitem:hover {{ background: {t['accent']}; color: {t['ink']}; }}
+menuitem:hover {{ background: alpha({t['accent']}, 0.16); color: {t['text']}; }}
+menu, .menu, .context-menu {{ padding: 4px; border: 1px solid @borders; }}
+menuitem {{ padding: 5px 10px; border-radius: 6px; }}
+tooltip, tooltip.background {{ background: {'#1E1F23' if dark else '#2A2A2A'}; color: #FFFFFF; border-radius: 6px; }}
+notebook > header {{ background: {t['bg']}; border-color: @borders; }}
+notebook > header tab:checked {{ box-shadow: inset 0 -2px {t['accent']}; }}
 scrollbar slider {{ border-radius: 6px; min-width: 6px; min-height: 6px; }}
 .view, iconview, treeview.view, textview text, list, .content-view {{ background-color: {t['surface']}; color: {t['text']}; }}
 menubar, toolbar, .toolbar, .primary-toolbar {{ background: {t['surface']}; color: {t['text']}; border: none; }}
 statusbar {{ background: {t['surface']}; color: {t['muted']}; }}
-dialog .dialog-vbox, messagedialog .dialog-vbox {{ background: {t['bg'] if dark else '#F2EDE2'}; }}
-.sidebar, placessidebar {{ background: {t['surface']}; }}
+dialog .dialog-vbox, messagedialog .dialog-vbox {{ background: {t['bg']}; }}
+/* laptop pattern: tinted sidebar, clean white (or dark) content */
+.sidebar, placessidebar, placessidebar list, .thunar .sidebar {{ background: {t['bg']}; border-right: 1px solid @borders; }}
+placessidebar row {{ border-radius: 6px; margin: 1px 6px; min-height: 28px; }}
+placessidebar row:selected {{ background: alpha({t['accent']}, 0.18); color: {t['text']}; }}
+pathbar button, .path-bar button {{ border-radius: 6px; padding: 2px 8px; }}
 """
 ini = f"""[Settings]
 gtk-theme-name={'Adwaita-dark' if dark else 'Adwaita'}

@@ -32,7 +32,13 @@ case "$cmd" in
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &
     # Wi-Fi and Bluetooth live in the menu bar and Settings; their extra tray apps are left out to save memory
     lxpolkit &
-    swayidle -w timeout 300 'velthon-session lock' timeout 330 'wlopm --off "*"' resume 'wlopm --on "*"' before-sleep 'velthon-session lock' &
+    if grep -q velthon.test /proc/cmdline; then :    # the laptop test must never lock or blank
+    elif grep -q "boot=live" /proc/cmdline; then
+      # USB version: just turn the screen off when idle — no password lock
+      swayidle -w timeout 600 'wlopm --off "*"' resume 'wlopm --on "*"' &
+    else
+      swayidle -w timeout 600 'velthon-session lock' timeout 630 'wlopm --off "*"' resume 'wlopm --on "*"' before-sleep 'velthon-session lock' &
+    fi
     [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
     xdg-user-dirs-update
     grep -q velthon.test /proc/cmdline && /usr/lib/velthon/velthon-selftest &
