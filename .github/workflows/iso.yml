@@ -109,6 +109,35 @@ jobs:
             exit 1
           fi
           echo "Self-test passed with no FAIL, NOSHOT or Python errors"
+  boot:
+    # Start the image through its own boot menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot on;
+    # each must reach the desktop with a clean start-up check (issue #9).
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [bios, uefi, secureboot]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: VELTHON-OS-USB }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ls /usr/share/OVMF
+      - name: Start through the boot menu (${{ matrix.mode }})
+        run: tools/boot-check.sh ${{ matrix.mode }} "$(ls VELTHON-OS-*-amd64.iso | head -1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-${{ matrix.mode }}
+          path: |
+            boot-${{ matrix.mode }}/*.png
+            boot-${{ matrix.mode }}/r/
   source:
     # GPL source: every Debian source package in the image, at the exact version shipped.
     # On every build this checks that all of them can still be downloaded (the build fails if one can't).

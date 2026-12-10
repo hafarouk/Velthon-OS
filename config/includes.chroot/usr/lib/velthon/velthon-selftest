@@ -5,6 +5,12 @@ O=/tmp/vt; mkdir -p $O; cd $O
 log() { echo "$(date +%T) $*" >> $O/report.txt; }
 shot() { sleep ${2:-4}; grim "$O/$1.png" && log "SHOT $1" || log "NOSHOT $1"; }
 alive() { pgrep -f "$1" >/dev/null && log "OK running: $1" || log "FAIL not running: $1"; }
+# copy the results to the test's results disk and switch off
+finish() {
+  D=$(sudo blkid -t TYPE=vfat -o device | grep -E '/dev/(vd|sd)' | head -1); log "results disk $D"
+  sudo mkdir -p /mnt/r && sudo mount "$D" /mnt/r && sudo cp -r $O/. /mnt/r/ && sync && sudo umount /mnt/r
+  sudo poweroff
+}
 sleep 25
 log "== VELTHON self-test"; uname -a >> $O/report.txt
 # the intro, frame by frame
@@ -20,6 +26,18 @@ if grep -qi google /sys/class/dmi/id/sys_vendor 2>/dev/null; then :; elif [ -e /
 command -v flatpak >/dev/null && log "OK flatpak present" || log "FAIL flatpak missing"
 for d in velthon-appimage velthon-apk velthon-exe; do [ -f /usr/share/applications/$d.desktop ] && log "OK handler $d" || log "FAIL handler $d missing"; done
 shot 01_first_login 2
+# "velthon.test=boot": the start-up check of the boot test (BIOS, UEFI, Secure Boot): desktop up, then stop
+if grep -q "velthon.test=boot" /proc/cmdline; then
+  if [ -d /sys/firmware/efi ]; then
+    sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}')
+    [ "$sb" = 1 ] && log "OK boot mode: UEFI secure boot on" || log "OK boot mode: UEFI secure boot off"
+  else
+    log "OK boot mode: BIOS"
+  fi
+  log "== done"
+  finish
+  exit 0
+fi
 pkill -f velthon/settings.py; shot 02_home_dock 3
 velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon/launchpad.py
 velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3; wtype -k Escape; pkill -f velthon/search.py
@@ -84,6 +102,4 @@ for f in $O/*.log; do [ -s "$f" ] && { echo "--- $f"; tail -20 "$f"; } >> $O/rep
 journalctl -b -p err --no-pager | tail -60 >> $O/report.txt
 journalctl --user -b --no-pager | grep -iE "error|traceback|exception" | tail -60 >> $O/report.txt
 log "== done"
-D=$(sudo blkid -t TYPE=vfat -o device | grep -E '/dev/(vd|sd)' | head -1); log "results disk $D"
-sudo mkdir -p /mnt/r && sudo mount "$D" /mnt/r && sudo cp -r $O/. /mnt/r/ && sync && sudo umount /mnt/r
-sudo poweroff
+finish

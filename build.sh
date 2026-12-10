@@ -17,7 +17,7 @@ lb config \
   --security true --updates true \
   --apt-recommends false \
   --debian-installer none \
-  --binary-images iso-hybrid --bootloaders grub-efi,syslinux --uefi-secure-boot disable \
+  --binary-images iso-hybrid --bootloaders grub-efi,syslinux --uefi-secure-boot enable \
   --iso-volume "VELTHON" --iso-application "VELTHON OS" --iso-publisher "VELTHON - velthon.tech" \
   --bootappend-live "boot=live components quiet splash username=velthon user-fullname=VELTHON hostname=velthon locales=en_US.UTF-8" \
   --firmware-binary false --firmware-chroot false \
