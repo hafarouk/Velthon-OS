@@ -1,0 +1,4 @@
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3740): dbind-WARNING **: 21:09:23.478: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files

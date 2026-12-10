@@ -1,0 +1,361 @@
+21:07:38 == VELTHON self-test
+Linux velthon 6.12.121+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.121-1 (2026-12-06) x86_64 GNU/Linux
+21:07:45 OK running: labwc
+21:07:45 OK running: waybar
+21:07:45 OK running: swaync
+21:07:45 OK running: velthon/dock.py
+21:07:45 OK running: velthon/home.py
+21:07:45 FAIL not running: nm-applet
+21:07:45 OK running: lxpolkit
+21:07:47 SHOT 01_first_login
+21:07:50 SHOT 02_home_dock
+21:07:56 SHOT 03_launchpad
+21:08:03 SHOT 04_search_sum
+21:08:10 SHOT 05_search_apps
+21:08:13 SHOT 06_control_center
+21:08:16 SHOT 07_velthon_menu
+21:08:22 SHOT 08_settings_setup
+21:08:27 SHOT 08_settings_wifi
+21:08:32 SHOT 08_settings_appearance
+21:08:37 SHOT 08_settings_dock
+21:08:42 SHOT 08_settings_android
+21:08:47 SHOT 08_settings_keyboard
+21:08:52 SHOT 08_settings_about
+21:08:57 SHOT 08_settings_mouse
+21:09:02 SHOT 08_settings_datetime
+21:09:08 SHOT 08_settings_users
+21:09:13 SHOT 08_settings_accounts
+21:09:18 SHOT 08_settings_notifications
+21:09:23 SHOT 08_settings_storage
+21:09:28 SHOT 08_settings_printers
+21:09:33 SHOT 08_settings_defaults
+21:09:38 SHOT 08_settings_updates
+21:09:43 SHOT 08_settings_apps
+21:09:48 SHOT 08_settings_windows
+21:09:54 SHOT 08_settings_legal
+21:10:01 SHOT 08_settings_licences
+21:10:06 SHOT 19_app_notes
+21:10:11 SHOT 19_app_calendar
+21:10:16 SHOT 19_app_clock
+21:10:29 SHOT 23_mission_control
+21:10:34 SHOT 09_android_setup
+21:10:40 SHOT 10_files
+21:10:44 SHOT 11_terminal
+21:11:09 SHOT 12_firefox
+21:11:35 SHOT 16_installer
+21:11:37 SHOT 13_notification
+21:11:46 SHOT 14_theme_ivory
+21:11:56 SHOT 15_theme_royal_launchpad
+21:12:05 SHOT 17_icons_silver
+21:12:11 SHOT 18_settings_icon_colours
+21:12:19 SHOT 21_dock_gold_glass
+21:12:24 SHOT 21_dock_clear_white
+21:12:34 SHOT 22_text_icons_larger
+21:12:43 SHOT 20_wallpaper_gold-silk
+21:12:50 SHOT 20_wallpaper_ivory
+21:12:56 SHOT 20_wallpaper_14213D
+21:13:02 SHOT 20_wallpaper_dusk
+21:13:14 SHOT 24_pack_daylight_launchpad
+21:13:17 SHOT 24_pack_daylight_desktop
+21:13:28 SHOT 24_pack_midnight_launchpad
+21:13:31 SHOT 24_pack_midnight_desktop
+21:13:43 SHOT 24_pack_ocean_launchpad
+21:13:46 SHOT 24_pack_ocean_desktop
+21:13:57 SHOT 24_pack_graphite_launchpad
+21:14:01 SHOT 24_pack_graphite_desktop
+21:14:12 SHOT 24_pack_ivory-light_launchpad
+21:14:15 SHOT 24_pack_ivory-light_desktop
+21:14:22 SHOT 25_app_center
+21:14:28 == Android support
+binder_linux          237568  0
+crw------- 1 root root 10, 260 Dec 10 21:07 /dev/binder
+crw------- 1 root root 10, 261 Dec 10 21:07 /dev/hwbinder
+crw------- 1 root root 10, 262 Dec 10 21:07 /dev/vndbinder
+1.6.3
+21:14:28 == hardware and drivers
+00:00.0 Host bridge: Intel Corporation 82G33/G31/P35/P31 Express DRAM Controller
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+00:01.0 Ethernet controller: Red Hat, Inc. Virtio network device
+	Subsystem: Red Hat, Inc. Device 0001
+	Kernel driver in use: virtio-pci
+00:02.0 VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU (rev 01)
+	Subsystem: Red Hat, Inc. QEMU
+	Kernel driver in use: virtio-pci
+00:03.0 USB controller: Red Hat, Inc. QEMU XHCI Host Controller (rev 01)
+	Subsystem: Red Hat, Inc. Device 1100
+	Kernel driver in use: xhci_hcd
+	Kernel modules: xhci_pci
+00:04.0 SCSI storage controller: Red Hat, Inc. Virtio block device
+	Subsystem: Red Hat, Inc. Device 0002
+	Kernel driver in use: virtio-pci
+00:05.0 SCSI storage controller: Red Hat, Inc. Virtio block device
+	Subsystem: Red Hat, Inc. Device 0002
+	Kernel driver in use: virtio-pci
+00:1f.0 ISA bridge: Intel Corporation 82801IB (ICH9) LPC Interface Controller (rev 02)
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+	Kernel driver in use: lpc_ich
+	Kernel modules: lpc_ich
+00:1f.2 SATA controller: Intel Corporation 82801IR/IO/IH (ICH9R/DO/DH) 6 port SATA Controller [AHCI mode] (rev 02)
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+	Kernel driver in use: ahci
+	Kernel modules: ahci
+00:1f.3 SMBus: Intel Corporation 82801I (ICH9 Family) SMBus Controller (rev 02)
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+	Kernel driver in use: i801_smbus
+	Kernel modules: i2c_i801
+3com
+advansys
+agere_ap_fw.bin
+agere_sta_fw.bin
+airoha
+amphion
+ar3k
+ar5523.bin
+arm
+as102_data1_st.hex
+as102_data2_st.hex
+ath10k
+ath11k
+ath12k
+ath3k-1.fw
+ath6k
+av7110
+brcm
+cadence
+cis
+cnm
+ctefx.bin
+ctspeq.bin
+cxgb3
+cxgb4
+dabusb
+dsp56k
+dvb-fe-xc4000-1.4.1.fw
+dvb-fe-xc5000-1.6.114.fw
+dvb-fe-xc5000c-4.1.30.7.fw
+dvb-usb-dib0700-1.20.fw
+dvb-usb-it9135-01.fw
+dvb-usb-it9135-02.fw
+dvb-usb-terratec-h5-drxk.fw
+ene-ub6250
+f2255usb.bin
+go7007
+htc_7010.fw
+htc_9271.fw
+i915
+imx
+INT8866RCA2.bin
+intel
+intel-ucode
+isci
+iwlwifi-1000-5.ucode
+iwlwifi-100-5.ucode
+iwlwifi-105-6.ucode
+iwlwifi-135-6.ucode
+iwlwifi-2000-6.ucode
+/lib/firmware/iwlwifi-7260-17.ucode
+active
+active
+active
+active
+active
+inactive
+active
+               total        used        free      shared  buff/cache   available
+Mem:            3409         787        1645         124        1322        2621
+Swap:           2045           0        2045
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         1.7G   85M  1.6G   5% /
+PRETTY_NAME="VELTHON OS 1.0"
+NAME="VELTHON OS"
+VERSION_ID="1.0"
+VERSION="1.0 (Gold)"
+VERSION_CODENAME=trixie
+ID=velthon
+ID_LIKE=debian
+HOME_URL="https://velthon.tech"
+SUPPORT_URL="https://velthon.tech"
+LOGO=start-here
+/usr/lib/velthon/velthon-selftest: 73: plymouth-set-default-theme: not found
+/usr/share/icons:
+Adwaita
+default
+elementary-xfce
+elementary-xfce-dark
+elementary-xfce-hidpi
+hicolor
+locolor
+Numix
+Numix-Circle
+Numix-Circle-Light
+Numix-Light
+Papirus
+Papirus-Dark
+Papirus-Light
+
+/usr/share/themes:
+Default
+Emacs
+VELTHON-Dark
+VELTHON-Greeter
+VELTHON-Light
+21:14:28 == errors
+--- /tmp/vt/android.log
+
+(android.py:4872): dbind-WARNING **: 21:10:29.706: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/app-calendar.log
+
+(apps.py:4451): dbind-WARNING **: 21:10:06.364: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/app-clock.log
+
+(apps.py:4538): dbind-WARNING **: 21:10:11.472: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/app-notes.log
+
+(apps.py:4367): dbind-WARNING **: 21:10:01.259: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/installer.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+Authorization required, but no authorization protocol specified
+
+Cannot open display ":0"
+--- /tmp/vt/intro.log
+
+(intro.py:2158): dbind-WARNING **: 21:07:38.141: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/labwc.log
+
+(home.py:1724): dbind-WARNING **: 21:13:46.875: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:06:36.105 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:06:36.106 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:06:36.106 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602c0294cd0
+** Message: 21:13:47.801: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:13:47.804: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:8874): dbind-WARNING **: 21:14:01.234: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:14:01.461: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:06:50.679 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:06:50.679 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:06:50.679 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602beee2ff0
+** Message: 21:14:02.385: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:14:02.387: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+--- /tmp/vt/launchpad.log
+/usr/lib/velthon/velthon/launchpad.py:13: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+
+(launchpad.py:2397): dbind-WARNING **: 21:07:50.979: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/search.log
+/usr/lib/velthon/velthon/search.py:13: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+
+(search.py:2450): dbind-WARNING **: 21:07:57.078: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-about.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3184): dbind-WARNING **: 21:08:47.727: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-accounts.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3500): dbind-WARNING **: 21:09:08.150: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-android.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3015): dbind-WARNING **: 21:08:37.517: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-appearance.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:2848): dbind-WARNING **: 21:08:27.300: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-apps.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3982): dbind-WARNING **: 21:09:38.817: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-datetime.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3338): dbind-WARNING **: 21:08:57.941: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-defaults.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3819): dbind-WARNING **: 21:09:28.604: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-dock.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:2928): dbind-WARNING **: 21:08:32.418: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-keyboard.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3101): dbind-WARNING **: 21:08:42.626: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-legal.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:4163): dbind-WARNING **: 21:09:49.027: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-mouse.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3260): dbind-WARNING **: 21:08:52.837: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-notifications.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3576): dbind-WARNING **: 21:09:13.262: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-printers.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3740): dbind-WARNING **: 21:09:23.478: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-setup.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:2663): dbind-WARNING **: 21:08:17.082: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-storage.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3663): dbind-WARNING **: 21:09:18.366: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-updates.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3903): dbind-WARNING **: 21:09:33.694: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-users.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:3422): dbind-WARNING **: 21:09:03.052: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-wifi.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:2751): dbind-WARNING **: 21:08:22.194: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/settings-windows.log
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:4066): dbind-WARNING **: 21:09:43.918: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/spaces.log
+/usr/lib/velthon/velthon/spaces.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+
+(spaces.py:4794): dbind-WARNING **: 21:10:25.581: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+--- /tmp/vt/store.log
+
+(store.py:9112): dbind-WARNING **: 21:14:15.717: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+-- No entries --
+Dec 10 21:07:12 velthon xdg-desktop-por[1788]: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+21:14:28 == done
+21:14:28 results disk /dev/vda

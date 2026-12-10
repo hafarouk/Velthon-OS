@@ -1,0 +1,2 @@
+
+(apps.py:4538): dbind-WARNING **: 21:10:11.472: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files

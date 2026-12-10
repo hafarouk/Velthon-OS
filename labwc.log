@@ -1,0 +1,250 @@
+00:00:00.010 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:00:00.012 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:00:00.012 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bc2e7190
+libEGL warning: egl: failed to create dri2 screen
+00:00:00.353 [ERROR] [EGL] command: eglInitialize, error: EGL_NOT_INITIALIZED (0x3001), message: "DRI2: failed to create screen"
+libEGL warning: egl: failed to create dri2 screen
+00:00:00.357 [ERROR] [EGL] command: eglInitialize, error: EGL_NOT_INITIALIZED (0x3001), message: "DRI2: failed to create screen"
+libEGL warning: NEEDS EXTENSION: falling back to kms_swrast
+
+(intro.py:1670): dbind-WARNING **: 21:07:11.736: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(style.py:1672): dbind-WARNING **: 21:07:11.817: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+
+(swaync:1727): dbind-WARNING **: 21:07:12.468: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+** Message: 21:07:12.494: configModel.vala:297: Loading Config: "/etc/velthon/swaync/config.json"
+** Message: 21:07:12.495: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:07:12.498: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+
+(lxpolkit:1729): dbind-WARNING **: 21:07:12.500: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+** Message: 21:07:12.560: factory.vala:44: Loading widget: title
+** Message: 21:07:12.560: factory.vala:44: Loading widget: dnd
+** Message: 21:07:12.561: factory.vala:44: Loading widget: buttons-grid
+** Message: 21:07:12.587: factory.vala:44: Loading widget: volume
+
+** (swaync:1727): WARNING **: 21:07:12.587: backlightUtil.vala:41: Could not find device /sys/class/backlight/intel_backlight/brightness
+
+** Message: 21:07:12.598: factory.vala:44: Loading widget: backlight
+** Message: 21:07:12.600: factory.vala:44: Loading widget: mpris
+
+(waybar:1725): dbind-WARNING **: 21:07:12.650: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+[2026-12-10 21:07:12.694] [info] Using configuration file /home/velthon/.config/velthon/waybar.jsonc
+
+(home.py:1724): dbind-WARNING **: 21:07:12.718: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/dock.py:13: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(dock.py:1726): dbind-WARNING **: 21:07:12.832: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+[2026-12-10 21:07:13.207] [info] Discovered appearance 'dark'
+[2026-12-10 21:07:13.207] [info] Using CSS file /home/velthon/.config/velthon/waybar.css
+[2026-12-10 21:07:13.287] [warning] no bluetooth controller found
+[2026-12-10 21:07:13.413] [warning] No batteries.
+[2026-12-10 21:07:13.490] [error] clock: chrono format error: invalid  specifier in chrono-specs
+[2026-12-10 21:07:13.491] [info] Bar configured (width: 1280, height: 28) for output: Virtual-1
+/usr/lib/velthon/velthon/settings.py:10: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+(settings.py:1858): dbind-WARNING **: 21:07:15.564: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+[2026-12-10 21:08:00.623] [error] clock: chrono format error: invalid  specifier in chrono-specs
+yes && echo true || echo false': 1: Syntax error: Unterminated quoted string
+
+** (swaync:1727): WARNING **: 21:08:10.726: backlightUtil.vala:62: Could not find device /sys/class/backlight/intel_backlight/brightness
+
+[2026-12-10 21:09:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+[2026-12-10 21:10:00.001] [error] clock: chrono format error: invalid  specifier in chrono-specs
+[2026-12-10 21:11:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+pkill: killing pid 1329 failed: Operation not permitted
+Refusing to try glamor on llvmpipe
+XWAYLAND: Disabling GLAMOR support
+EGL setup failed, disabling glamor
+Failed to initialize glamor, falling back to sw
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Unsupported maximum keycode 708, clipping.
+>                   X11 cannot support keycodes above 255.
+> Warning:          Could not resolve keysym XF86KbdInputAssistPrevgrou
+> Warning:          Could not resolve keysym XF86KbdInputAssistNextgrou
+Errors from xkbcomp are not fatal to the X server
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:6414): dbind-WARNING **: 21:11:37.496: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:11:37.727: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+[2026-12-10 21:11:38.300] [info] Received new appearance 'light'
+[2026-12-10 21:11:38.300] [info] Using CSS file /home/velthon/.config/velthon/waybar.css
+00:04:26.949 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:04:26.949 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:04:26.949 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bf063610
+** Message: 21:11:38.693: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:11:38.695: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:6599): dbind-WARNING **: 21:11:47.101: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:11:47.334: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:04:36.580 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:04:36.581 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:04:36.581 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bee60840
+** Message: 21:11:48.273: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:11:48.276: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:6780): dbind-WARNING **: 21:11:56.599: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:11:56.829: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:04:45.970 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:04:45.970 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:04:45.970 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bf0a8da0
+** Message: 21:11:57.670: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:11:57.672: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7054): dbind-WARNING **: 21:12:12.183: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:12.408: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7196): dbind-WARNING **: 21:12:19.510: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:19.733: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7260): dbind-WARNING **: 21:12:24.901: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:25.141: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:05:14.308 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:05:14.308 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:05:14.308 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bee9fb00
+** Message: 21:12:26.006: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:12:26.008: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7488): dbind-WARNING **: 21:12:34.342: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:34.585: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:05:23.754 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:05:23.754 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:05:23.754 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bf099df0
+** Message: 21:12:35.452: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:12:35.455: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7621): dbind-WARNING **: 21:12:37.666: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:37.887: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7698): dbind-WARNING **: 21:12:44.023: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:44.252: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7772): dbind-WARNING **: 21:12:50.330: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:50.557: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7846): dbind-WARNING **: 21:12:56.585: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:12:56.803: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:7924): dbind-WARNING **: 21:13:02.979: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:13:03.213: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:05:52.423 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:05:52.424 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:05:52.424 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bf08f2b0
+** Message: 21:13:04.122: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:13:04.129: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:8161): dbind-WARNING **: 21:13:17.530: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:13:17.837: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:06:07.035 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:06:07.035 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:06:07.035 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602befbdde0
+** Message: 21:13:18.733: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:13:18.736: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:8399): dbind-WARNING **: 21:13:32.141: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:13:32.365: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:06:21.556 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:06:21.556 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:06:21.556 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602bedcec10
+** Message: 21:13:33.249: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:13:33.251: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:8636): dbind-WARNING **: 21:13:46.644: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:13:46.875: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:06:36.105 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:06:36.106 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:06:36.106 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602c0294cd0
+** Message: 21:13:47.801: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:13:47.804: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+
+(-c:8874): dbind-WARNING **: 21:14:01.234: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+/usr/lib/velthon/velthon/home.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+(home.py:1724): dbind-WARNING **: 21:14:01.461: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+00:06:50.679 [ERROR] [../src/osd-field.c:337] bad windowSwitcher field 'icon'
+00:06:50.679 [ERROR] [../src/osd-field.c:356] Invalid OSD field: no content set
+00:06:50.679 [ERROR] [../src/config/rcxml.c:1873] Deleting invalid window switcher field 0x5602beee2ff0
+** Message: 21:14:02.385: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 21:14:02.387: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
