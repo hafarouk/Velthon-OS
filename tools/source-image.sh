@@ -12,13 +12,13 @@ Types: deb-src
 URIs: http://deb.debian.org/debian
 Suites: trixie trixie-updates trixie-backports
 Components: main contrib non-free non-free-firmware
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 
 Types: deb-src
 URIs: http://deb.debian.org/debian-security
 Suites: trixie-security
 Components: main contrib non-free non-free-firmware
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
 apt-get update -qq
 

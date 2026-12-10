@@ -24,8 +24,9 @@ kernel), ARM laptops and Apple Silicon Macs.
 
 Every push builds the image (`VELTHON-OS-<version>-amd64.iso`, version from `VERSION`), boots it in a virtual
 laptop and runs the self-test; any failure turns the build red. It also starts the image through its own boot menu
-on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot on, and checks that the desktop comes up each time. The same build checks that the source code of
-every Debian package in the image can be downloaded at the exact version shipped.
+on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot on, and checks that the desktop comes up each time.
+The same build checks that the source code of every Debian package in the image can be downloaded at the exact
+version shipped.
 
 Before publishing an image, run the workflow by hand (Actions › Build VELTHON OS › Run workflow) with
 **source_image** ticked, and publish `VELTHON-OS-<version>-source.iso` next to the ISO. The image contains GPL
