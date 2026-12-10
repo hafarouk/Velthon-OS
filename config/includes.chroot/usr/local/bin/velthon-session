@@ -18,7 +18,8 @@ case "$cmd" in
            GDK_BACKEND="wayland,x11" SDL_VIDEODRIVER=wayland _JAVA_AWT_WM_NONREPARENTING=1 XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
     # first login: give the user the VELTHON desktop files
     [ -f "$HOME/.config/labwc/rc.xml" ] || { mkdir -p "$HOME/.config"; cp -rn /etc/skel/.config/. "$HOME/.config/"; }
-    exec labwc ;;
+    mkdir -p "$HOME/.cache/velthon"
+    exec labwc >"$HOME/.cache/velthon/labwc.log" 2>&1 ;;
   autostart)
     dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP >/dev/null 2>&1
     velthon-intro &
@@ -42,9 +43,13 @@ case "$cmd" in
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
     labwc --reconfigure
-    pkill -x waybar; waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" >/dev/null 2>&1 &
+    L="$HOME/.cache/velthon"; mkdir -p "$L"
+    pkill -x waybar; sleep 0.3
+    waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" >"$L/waybar.log" 2>&1 &
     swaync-client -rs >/dev/null 2>&1
-    rm -rf "$HOME/.cache/velthon/icons"; pkill -f velthon/dock.py; sleep 0.3; velthon-dock >/dev/null 2>&1 &
+    rm -rf "$HOME/.cache/velthon/icons"; pkill -f velthon/dock.py
+    for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -f velthon/dock.py >/dev/null || break; sleep 0.2; done
+    velthon-dock >"$L/dock.log" 2>&1 &
     ;;
   lock)
     pgrep -x swaylock >/dev/null && exit 0
