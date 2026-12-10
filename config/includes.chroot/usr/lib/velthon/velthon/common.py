@@ -100,6 +100,25 @@ def theme():
     return THEMES.get(settings()["theme"], THEMES["gold-night"])
 
 
+def with_alpha(color, a):
+    """The same colour with another opacity: "#RRGGBB" or "rgba(r,g,b,x)" -> "rgba(r,g,b,a)"."""
+    c = color.strip()
+    if c.startswith("#") and len(c) == 7:
+        r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    else:
+        m = re.match(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", c)
+        if not m:
+            return c
+        r, g, b = (int(x) for x in m.groups())
+    return f"rgba({r},{g},{b},{a})"
+
+
+def rgb01(color):
+    """"#RRGGBB" -> (r, g, b) from 0 to 1, for Cairo."""
+    c = color.lstrip("#")
+    return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
 ICON_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#C9CDD3", "Silver"), ("#F4EFE2", "Cream"), ("#5B8CFF", "Royal Blue"), ("#E8A0B4", "Rose")]
 
 

@@ -18,6 +18,9 @@
   build makes VELTHON-OS-<version>-source.iso to publish next to the image. The licence notice says so.
 - Starts with Secure Boot on: the image uses Debian's signed boot files. Every build starts it through its own boot
   menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot, and fails if the desktop doesn't come up.
+- Look: Control Center, notifications, Search and All Apps are solid on every theme (on most themes text used to
+  show through); the menu bar, notification dot, date and setup button follow the theme; the Dock stands out on light
+  wallpapers and its shadow no longer leaves a grey box.
 - No Apple feature names left in the code, and the build fails if one comes back.
 - The laptop test now fails the build on any FAIL, missing screenshot or Python error. Removed two false failures
   (nm-applet is intentionally not started; labwc's window switcher has no "icon" field).

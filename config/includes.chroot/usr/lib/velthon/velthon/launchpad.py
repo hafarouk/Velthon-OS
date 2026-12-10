@@ -45,7 +45,7 @@ class AllApps(Gtk.Window):
         flowboxchild {{ border-radius: 18px; padding: 8px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)
-        self.dim = (0, 0, 0, 0.82) if t["dark"] else (0.965, 0.945, 0.902, 0.93)
+        self.dim = C.rgb01(t["bg"]) + ((0.93,) if t["dark"] else (0.975,))
         self.connect("draw", self.paint_bg)
         self.apps = C.all_apps()
         self.mode = "folders"

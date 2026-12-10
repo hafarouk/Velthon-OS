@@ -37,14 +37,14 @@ class Home(Gtk.Window):
         .h-date {{ color: {t['accent']}; font-size: 15px; letter-spacing: 1px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }}
         .h-wx {{ color: rgba(255,255,255,0.95); font-size: 15px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         .h-pill {{ background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 9px 16px; color: rgba(255,255,255,0.8); font-size: 13px; }}
-        .h-setup {{ background: alpha({t['accent']}, 0.92); border-radius: 18px; padding: 8px 16px; color: #0B0B0B; font-size: 13px; font-weight: 600; }}
+        .h-setup {{ background: alpha({t['accent']}, 0.92); border-radius: 18px; padding: 8px 16px; color: {t['ink']}; font-size: 13px; font-weight: 600; }}
         .h-greet {{ color: rgba(255,255,255,0.92); font-size: 16px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         """ + ("""
         .h-clock { color: #15130F; text-shadow: none; }
         .h-greet, .h-wx { color: rgba(21,19,15,0.85); text-shadow: none; }
-        .h-date { color: #8A6A00; text-shadow: none; }
+        .h-date { color: %s; text-shadow: none; }
         .h-pill { background: rgba(255,255,255,0.55); border-color: rgba(0,0,0,0.08); color: rgba(21,19,15,0.7); }
-        """ if self.light else ""))
+        """ % ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else ""))
         area = Gtk.DrawingArea()
         area.connect("draw", self.paint)
         self.area = area

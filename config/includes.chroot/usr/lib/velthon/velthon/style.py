@@ -8,7 +8,7 @@ from velthon import common as C  # noqa: E402
 
 t = C.theme()
 d = C.CONF_DIR
-bar_bg = "rgba(12,12,12,0.55)" if t["dark"] else "rgba(250,246,238,0.70)"
+bar_bg = C.with_alpha(t["bg"], 0.62 if t["dark"] else 0.84)  # the theme's own colour, not one cream for every light theme
 
 waybar = f"""
 * {{ font-family: Inter, "Font Awesome", sans-serif; font-size: 13px; min-height: 0; border: none; border-radius: 0; }}
@@ -28,7 +28,7 @@ tooltip label {{ color: {t['text']}; }}
 swaync = f"""
 * {{ font-family: Inter, sans-serif; }}
 /* one clean panel; sections divided by thin lines, no boxes */
-.control-center {{ background: {t['glass'].replace('0.62', '0.96')}; border: 1px solid {t['edge']}; border-radius: 16px; color: {t['text']}; margin: 6px; padding: 6px 4px; }}
+.control-center {{ background: {C.with_alpha(t['glass'], 0.97)}; border: 1px solid {t['edge']}; border-radius: 16px; color: {t['text']}; margin: 6px; padding: 6px 4px; }}
 .control-center .widget-title {{ margin: 6px 14px 2px 14px; }}
 .control-center .widget-title > label {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
 .control-center .widget-title > button {{ background: transparent; color: {t['accent']}; border: none; box-shadow: none; font-size: 12px; padding: 2px 6px; }}
@@ -60,7 +60,7 @@ scale slider {{ background: #FFFFFF; min-width: 14px; min-height: 14px; border-r
 .notification .time {{ color: {t['muted']}; font-size: 11px; margin-right: 6px; }}
 .notification-row .close-button {{ background: transparent; color: {t['muted']}; border: none; box-shadow: none; }}
 /* pop-up notifications: a single clean card */
-.floating-notifications .notification-row .notification-background .notification {{ background: {t['glass'].replace('0.62', '0.96')};
+.floating-notifications .notification-row .notification-background .notification {{ background: {C.with_alpha(t['glass'], 0.97)};
    border: 1px solid {t['edge']}; border-radius: 14px; color: {t['text']}; padding: 10px; }}
 progressbar progress {{ background: {t['accent']}; }}
 """
@@ -170,6 +170,7 @@ try:
     wb = open("/etc/velthon/waybar/config.jsonc").read()
     if C.settings().get("clock24"):
         wb = wb.replace("{:%a %b %-d  %-I:%M %p}", "{:%a %b %-d  %H:%M}")
+    wb = wb.replace("foreground='#F8C400'", f"foreground='{t['accent']}'")  # notification dot in the theme colour
     open(os.path.join(d, "waybar.jsonc"), "w").write(wb)
 except Exception:
     pass
