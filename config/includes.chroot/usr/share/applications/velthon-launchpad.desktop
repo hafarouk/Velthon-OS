@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Launchpad
+Name=All Apps
 Comment=All your apps
 Exec=velthon-launchpad
 Icon=view-app-grid

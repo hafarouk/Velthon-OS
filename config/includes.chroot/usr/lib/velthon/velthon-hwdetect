@@ -1,0 +1,328 @@
+#!/usr/bin/python3
+"""VELTHON hardware detection — works out what this PC is and sets VELTHON up for it.
+
+  velthon-hwdetect --apply    (root, at every start) detect, apply model fixes, save /var/lib/velthon/hardware.json
+  velthon-hwdetect --json     print what was detected, as JSON
+  velthon-hwdetect --report   print a readable hardware report (Settings › This PC › Save report)
+
+It never downloads or installs anything by itself: drivers that need a download are offered in Settings › This PC.
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+STATE = "/var/lib/velthon/hardware.json"
+PROFILES = "/usr/share/velthon/hw"
+MARK = "# VELTHON hardware profile"
+KEYD = "/etc/keyd/default.conf"
+ZRAM = "/etc/default/zramswap"
+
+GPU_VENDORS = {"8086": "Intel", "1002": "AMD", "10de": "NVIDIA", "1af4": "Virtual", "1234": "Virtual", "15ad": "VMware", "80ee": "VirtualBox"}
+LAPTOP_CHASSIS = {"8", "9", "10", "11", "14", "30", "31", "32"}   # SMBIOS: portable, laptop, notebook, hand held, sub notebook, tablet, convertible, detachable
+
+
+def rd(path, default=""):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def run(*cmd, timeout=10):
+    try:
+        return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+# ------------------------------------------------------------------ detection
+def dmi():
+    d = {k: rd(f"/sys/class/dmi/id/{k}") for k in ("sys_vendor", "product_name", "product_family", "product_version", "board_vendor", "board_name", "bios_vendor", "bios_version", "chassis_type")}
+    for k, v in d.items():
+        if v.lower() in ("to be filled by o.e.m.", "default string", "system product name", "not applicable", "none"):
+            d[k] = ""
+    return d
+
+
+def firmware():
+    uefi = os.path.isdir("/sys/firmware/efi")
+    sb = None
+    if uefi:
+        for p in glob.glob("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"):
+            try:
+                with open(p, "rb") as f:
+                    sb = f.read()[-1] == 1
+            except OSError:
+                pass
+    return {"type": "UEFI" if uefi else "BIOS", "secure_boot": sb}
+
+
+def cpu():
+    info = rd("/proc/cpuinfo")
+    model = next((l.split(":", 1)[1].strip() for l in info.splitlines() if l.startswith("model name")), "")
+    flags = set(next((l.split(":", 1)[1].split() for l in info.splitlines() if l.startswith("flags")), []))
+    v2 = {"cx16", "lahf_lm", "popcnt", "sse4_1", "sse4_2", "ssse3"} <= flags
+    v3 = v2 and {"avx", "avx2", "bmi1", "bmi2", "fma", "movbe", "xsave"} <= flags
+    return {
+        "model": re.sub(r"\s+", " ", model),
+        "threads": os.cpu_count() or 1,
+        "level": "x86-64-v3" if v3 else "x86-64-v2" if v2 else "x86-64",
+        "virtualization": "vmx" in flags or "svm" in flags,
+    }
+
+
+def memory_gb():
+    for l in rd("/proc/meminfo").splitlines():
+        if l.startswith("MemTotal:"):
+            return round(int(l.split()[1]) / 1048576, 1)
+    return 0.0
+
+
+def disks():
+    out = []
+    try:
+        data = json.loads(run("lsblk", "-J", "-b", "-d", "-o", "NAME,SIZE,ROTA,TRAN,MODEL,TYPE,RM") or "{}")
+    except ValueError:
+        return out
+    for b in data.get("blockdevices", []):
+        if b.get("type") != "disk" or str(b.get("name", "")).startswith(("loop", "zram", "sr")):
+            continue
+        name = b.get("name", "")
+        kind = "NVMe SSD" if name.startswith("nvme") else "eMMC" if name.startswith("mmcblk") else ("HDD" if b.get("rota") in (True, "1", 1) else "SSD")
+        if b.get("rm") in (True, "1", 1) or b.get("tran") == "usb":
+            kind = "USB drive"
+        if int(b.get("size") or 0) < 1e9:
+            continue
+        out.append({"name": name, "gb": round(int(b.get("size") or 0) / 1e9), "kind": kind, "model": (b.get("model") or "").strip()})
+    return out
+
+
+def pci_devices():
+    """lspci -nnk blocks → list of {class, vendor, device, name, driver}."""
+    devs, cur = [], None
+    for line in run("lspci", "-nnk").splitlines():
+        m = re.match(r"^\S+ (.+?) \[([0-9a-f]{4})\]: (.+) \[([0-9a-f]{4}):([0-9a-f]{4})\]", line)
+        if m:
+            cur = {"class": m.group(2), "kind": m.group(1), "name": re.sub(r"\s*\(rev [0-9a-f]+\)$", "", m.group(3)),
+                   "vendor": m.group(4), "device": m.group(5), "driver": ""}
+            devs.append(cur)
+        elif cur and "Kernel driver in use:" in line:
+            cur["driver"] = line.split(":", 1)[1].strip()
+    return devs
+
+
+def graphics(pci):
+    out = []
+    for d in pci:
+        if not d["class"].startswith("03"):
+            continue
+        vendor = GPU_VENDORS.get(d["vendor"], d["vendor"])
+        if vendor in ("Intel", "AMD"):
+            status, offer = "Open driver, built in", ""
+        elif vendor == "NVIDIA":
+            if d["driver"] == "nvidia":
+                status, offer = "NVIDIA driver installed", ""
+            else:
+                status, offer = "Open driver (nouveau)", "nvidia"
+        else:
+            status, offer = (f"Driver: {d['driver']}" if d["driver"] else "No driver in use"), ""
+        out.append({"vendor": vendor, "name": d["name"], "driver": d["driver"], "status": status, "offer": offer})
+    return out
+
+
+def network(pci):
+    wifi = [d["name"] for d in pci if d["class"] == "0280"]
+    eth = [d["name"] for d in pci if d["class"] == "0200"]
+    wifi += [os.path.basename(p) for p in glob.glob("/sys/class/net/*/wireless") if not wifi]
+    return {"wifi": wifi, "ethernet": eth, "bluetooth": bool(glob.glob("/sys/class/bluetooth/hci*"))}
+
+
+def audio(pci):
+    cards = []
+    for l in rd("/proc/asound/cards").splitlines():
+        m = re.match(r"\s*\d+ \[[^\]]+\]: (.+)", l)
+        if m:
+            cards.append(m.group(1).strip())
+    return {"cards": cards, "controllers": [d["name"] for d in pci if d["class"] in ("0403", "0401")]}
+
+
+def battery():
+    for p in glob.glob("/sys/class/power_supply/*"):
+        if rd(f"{p}/type") == "Battery":
+            full = rd(f"{p}/energy_full") or rd(f"{p}/charge_full")
+            design = rd(f"{p}/energy_full_design") or rd(f"{p}/charge_full_design")
+            health = round(100 * int(full) / int(design)) if full.isdigit() and design.isdigit() and int(design) else None
+            return {"present": True, "percent": int(rd(f"{p}/capacity", "0") or 0), "status": rd(f"{p}/status"), "health": health}
+    return {"present": False}
+
+
+def input_devices():
+    text = rd("/proc/bus/input/devices")
+    names = re.findall(r'N: Name="([^"]*)"', text)
+    touch = any(re.search(r"touch ?screen|touchscreen|wacom|elan.*touch|goodix", n, re.I) and not re.search(r"pad", n, re.I) for n in names)
+    pad = any(re.search(r"touchpad|trackpad|synaptics|elan.*pad|alps", n, re.I) for n in names)
+    return {"touchscreen": touch, "touchpad": pad}
+
+
+def missing_firmware():
+    log = run("journalctl", "-k", "-b", "--no-pager", "-o", "cat", timeout=8) or run("dmesg", timeout=5)
+    found = set(re.findall(r"Direct firmware load for (\S+) failed", log)) | set(re.findall(r"firmware: failed to load (\S+)", log))
+    return sorted(f for f in found if not f.endswith(".bin.xz"))
+
+
+def virtual_machine():
+    v = run("systemd-detect-virt").strip()
+    return "" if v in ("", "none") else v
+
+
+def is_live():
+    return "boot=live" in rd("/proc/cmdline")
+
+
+def detect():
+    d = dmi()
+    pci = pci_devices()
+    mem = memory_gb()
+    c = cpu()
+    gpus = graphics(pci)
+    chromebook = d["sys_vendor"].upper() == "GOOGLE"
+    form = "laptop" if d["chassis_type"] in LAPTOP_CHASSIS or chromebook else "desktop" if d["chassis_type"] else "unknown"
+    if battery().get("present") and form == "unknown":
+        form = "laptop"
+    tier = "light" if mem < 3.5 else "standard" if mem < 7 else "full"
+    only_nvidia = bool(gpus) and all(g["vendor"] == "NVIDIA" for g in gpus)
+    live = is_live()
+    if live:
+        android = "after-install"
+    elif mem < 3.5:
+        android = "too-little-memory"
+    elif only_nvidia:
+        android = "limited"        # NVIDIA: Android draws without the graphics card (slower) unless extra setup is done
+    else:
+        android = "yes"
+    vm = "yes" if c["virtualization"] and mem >= 7.5 and not virtual_machine() else "no"
+    profiles = []
+    if chromebook:
+        profiles.append("chromebook")
+    if any(re.search(r"max98090", x, re.I) for x in audio(pci)["cards"]) or (chromebook and re.search(r"glimmer|gnawty|banjo|candy|clapper|enguarde|expresso|heli|kip|ninja|orco|quawks|squawks|sumo|swanky|winky|cyan", (d["product_name"] + d["board_name"]).lower())):
+        profiles.append("max98090-audio")
+    model = " ".join(x for x in (d["sys_vendor"], d["product_family"] if d["product_family"] and d["product_family"] not in d["product_name"] else "", d["product_name"]) if x).strip()
+    if chromebook and d["product_name"]:
+        model = f"Chromebook ({d['product_name']})"
+    return {
+        "version": 1,
+        "model": model or "Unknown PC",
+        "form": form,
+        "chromebook": chromebook,
+        "vm": virtual_machine(),
+        "firmware": firmware(),
+        "cpu": c,
+        "memory_gb": mem,
+        "disks": disks(),
+        "graphics": gpus,
+        "network": network(pci),
+        "audio": audio(pci),
+        "battery": battery(),
+        "input": input_devices(),
+        "missing_firmware": missing_firmware(),
+        "live": live,
+        "tier": tier,
+        "layers": {"linux": "yes", "windows": "yes", "android": android, "windows_vm": vm},
+        "profiles": profiles,
+        "dmi": d,
+    }
+
+
+# ------------------------------------------------------------------ applying it
+def write_if_changed(path, text):
+    try:
+        if open(path).read() == text:
+            return False
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+    return True
+
+
+def apply(hw):
+    # Chromebook keyboard map: only on Chromebooks. On other PCs F1–F12 must stay F1–F12.
+    keyd = KEYD
+    if "chromebook" in hw["profiles"]:
+        write_if_changed(keyd, rd(f"{PROFILES}/chromebook-keyd.conf") + "\n")
+    elif os.path.exists(keyd) and rd(keyd).startswith(MARK):
+        os.remove(keyd)
+    # compressed memory sized to the PC: more on small machines, less on big ones
+    z = ZRAM
+    if os.path.exists(z) and "VELTHON" in rd(z):
+        pct = {"light": 100, "standard": 60, "full": 25}[hw["tier"]]
+        write_if_changed(z, f"# VELTHON: compressed memory, sized by velthon-hwdetect for {hw['memory_gb']} GB ({hw['tier']} tier)\nALGO=zstd\nPERCENT={pct}\nPRIORITY=100\n")
+    # Flathub, in case the build had no network
+    if shutil.which("flatpak") and "flathub" not in run("flatpak", "remotes", "--system"):
+        subprocess.Popen(["flatpak", "remote-add", "--system", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    tmp = STATE + ".new"
+    with open(tmp, "w") as f:
+        json.dump(hw, f, indent=1)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, STATE)
+
+
+# ------------------------------------------------------------------ report
+def report(hw):
+    yn = lambda b: "yes" if b else "no"
+    fw = hw["firmware"]
+    sb = {True: "on", False: "off", None: "not available"}[fw["secure_boot"]]
+    osname = next((l.split("=", 1)[1].strip('"') for l in rd("/etc/os-release").splitlines() if l.startswith("PRETTY_NAME=")), "VELTHON OS")
+    L = [f"VELTHON hardware report  ·  {osname}",
+         "",
+         f"Computer:      {hw['model']} ({hw['form']}){'  ·  virtual machine: ' + hw['vm'] if hw['vm'] else ''}",
+         f"Start-up:      {fw['type']}, Secure Boot {sb}",
+         f"Processor:     {hw['cpu']['model']}  ·  {hw['cpu']['threads']} threads  ·  {hw['cpu']['level']}  ·  virtualisation {yn(hw['cpu']['virtualization'])}",
+         f"Memory:        {hw['memory_gb']} GB  ·  performance tier: {hw['tier']}"]
+    for d in hw["disks"]:
+        L.append(f"Drive:         {d['name']}  {d['gb']} GB {d['kind']}  {d['model']}".rstrip())
+    for g in hw["graphics"]:
+        L.append(f"Graphics:      {g['vendor']} {g['name']}  ·  {g['status']}")
+    n = hw["network"]
+    L.append(f"Wi-Fi:         {', '.join(n['wifi']) or 'none found'}")
+    if n["ethernet"]:
+        L.append(f"Ethernet:      {', '.join(n['ethernet'])}")
+    L.append(f"Bluetooth:     {yn(n['bluetooth'])}")
+    L.append(f"Sound:         {', '.join(hw['audio']['cards']) or 'no sound card found'}")
+    b = hw["battery"]
+    L.append("Battery:       " + (f"{b['percent']}% {b['status'].lower()}" + (f", health {b['health']}%" if b.get("health") else "") if b["present"] else "none"))
+    L.append(f"Touchscreen:   {yn(hw['input']['touchscreen'])}  ·  touchpad {yn(hw['input']['touchpad'])}")
+    L.append(f"Model fixes:   {', '.join(hw['profiles']) or 'none needed'}")
+    L.append(f"Missing firmware: {', '.join(hw['missing_firmware']) or 'none'}")
+    la = hw["layers"]
+    L.append(f"App layers:    Linux {la['linux']}  ·  Windows {la['windows']}  ·  Android {la['android']}  ·  Windows virtual machine {la['windows_vm']}")
+    L.append("")
+    L.append("Firmware IDs:  " + "  ".join(f"{k}={v}" for k, v in hw["dmi"].items() if v))
+    return "\n".join(L)
+
+
+def main():
+    arg = sys.argv[1] if len(sys.argv) > 1 else "--report"
+    if arg == "--apply":
+        hw = detect()
+        apply(hw)
+        print(f"VELTHON: {hw['model']}, {hw['memory_gb']} GB, tier {hw['tier']}, profiles {hw['profiles'] or 'none'}")
+    elif arg == "--json":
+        print(json.dumps(detect(), indent=1))
+    elif arg == "--report":
+        print(report(detect()))
+    else:
+        print(__doc__)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

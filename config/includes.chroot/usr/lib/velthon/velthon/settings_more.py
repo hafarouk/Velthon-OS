@@ -344,11 +344,25 @@ class More:
         self.clear("Windows apps")
         have = shutil.which("wine")
         if have:
-            self.row("Windows apps are on", "Double-click any .exe or .msi file to install or run it. Installed programs appear in Launchpad.", None, "Spaces")
-            self.row("Your Windows C: drive", "Where Windows programs keep their files",
-                     self.button("Open", lambda: C.run("xdg-open", os.path.expanduser("~/.wine/drive_c")), False), "Files")
-            self.row("Windows settings", "Screen size, Windows version and libraries", self.button("Open", lambda: C.run("winecfg"), False), "Settings")
-            self.row("Uninstall a Windows program", None, self.button("Open", lambda: C.run("wine", "uninstaller"), False), "Delete")
+            self.row("Windows apps are on", "Double-click any .exe or .msi file to install or run it. Each program gets its own "
+                     "Windows space, so one program can't break another. Installed programs appear in All Apps.", None, "Spaces")
+            spaces = os.path.expanduser("~/.local/share/velthon/windows")
+            names = sorted(d for d in os.listdir(spaces) if os.path.isdir(os.path.join(spaces, d))) if os.path.isdir(spaces) else []
+            old = os.path.expanduser("~/.wine")
+            if os.path.isdir(old):
+                names.append("(older programs)")
+            if names:
+                self.h2("Windows spaces")
+            for n in names:
+                pre = old if n == "(older programs)" else os.path.join(spaces, n)
+                env = dict(os.environ, WINEPREFIX=pre)
+                box = Gtk.Box(spacing=6)
+                for lbl, cmd in (("C: drive", ["xdg-open", os.path.join(pre, "drive_c")]), ("Settings", ["winecfg"]), ("Uninstall", ["wine", "uninstaller"])):
+                    b = Gtk.Button(label=lbl)
+                    b.get_style_context().add_class("st-btn2")
+                    b.connect("clicked", lambda _b, c=cmd, e=env: subprocess.Popen(c, env=e))
+                    box.pack_start(b, False, False, 0)
+                self.row(n, None, box, "Spaces")
         else:
             self.row("Run Windows programs on VELTHON", "Adds Wine, which runs many Windows programs and installers. About 700 MB.",
                      self.button("Add Windows apps", lambda: C.run("velthon-store", "windows")), "Spaces")
@@ -357,6 +371,100 @@ class More:
         self.row("May not work", "Programs that need special drivers or anti-cheat, and the newest Microsoft 365 desktop apps. "
                  "For Office files use Office from the App Center, or Microsoft 365 in the browser.")
         self.row("On this laptop", "Windows programs share the laptop's 4 GB of memory — close other apps for heavier ones.")
+
+    # ------------------------------------------------------------------ This PC (hardware detection and drivers)
+    def hw(self):
+        try:
+            import json
+            return json.load(open("/var/lib/velthon/hardware.json"))
+        except Exception:
+            try:
+                import json
+                return json.loads(sh("/usr/lib/velthon/velthon-hwdetect", "--json", timeout=20))
+            except Exception:
+                return None
+
+    def p_thispc(self):
+        self.clear("This PC")
+        hw = self.hw()
+        if not hw:
+            self.row("Couldn't read this PC's hardware", "Restart and try again.", None, "cpu")
+            return
+        fw = hw["firmware"]
+        sb = {True: "Secure Boot on", False: "Secure Boot off", None: "no Secure Boot"}[fw["secure_boot"]]
+        kind = {"laptop": "Laptop", "desktop": "Desktop"}.get(hw["form"], "Computer")
+        self.row(hw["model"], f"{kind}  ·  {fw['type']} start-up, {sb}" + (f"  ·  virtual machine ({hw['vm']})" if hw["vm"] else ""), None, "computer")
+        c = hw["cpu"]
+        self.row("Processor", f"{c['model']}  ·  {c['threads']} threads", None, "cpu")
+        self.row("Memory", f"{hw['memory_gb']} GB  ·  VELTHON runs in its {hw['tier']} mode on this PC", None, "media-flash")
+        for d in hw["disks"]:
+            self.row("Drive", f"{d['gb']} GB {d['kind']}  {d['model']}".strip(), None, "drive-harddisk")
+        b = hw["battery"]
+        if b.get("present"):
+            self.row("Battery", f"{b['percent']}%, {b['status'].lower()}" + (f"  ·  health {b['health']}%" if b.get("health") else ""), None, "battery")
+
+        self.h2("Drivers")
+        live = hw.get("live")
+        for g in hw["graphics"]:
+            w = None
+            if g.get("offer") == "nvidia":
+                w = self.button("Install NVIDIA driver", self.install_nvidia) if not live else None
+            sub = g["status"] + ("  ·  install VELTHON first to add NVIDIA's driver" if g.get("offer") == "nvidia" and live else "")
+            self.row(f"Graphics: {g['vendor']} {g['name']}", sub, w, "video-display")
+        n = hw["network"]
+        self.row("Wi-Fi", ", ".join(n["wifi"]) or "No Wi-Fi found. A USB Wi-Fi adapter or missing firmware may help.", None, "network-wireless")
+        self.row("Bluetooth", "Ready" if n["bluetooth"] else "Not found", None, "bluetooth")
+        self.row("Sound", ", ".join(hw["audio"]["cards"]) or "No sound card found. Try Fix sound in Sound.", None, "audio-card")
+        miss = hw.get("missing_firmware") or []
+        if miss:
+            self.row(f"{len(miss)} firmware file{'s' if len(miss) > 1 else ''} missing",
+                     "Some parts of this PC asked for firmware VELTHON doesn't have yet: " + ", ".join(miss[:4]) + ("…" if len(miss) > 4 else ""),
+                     self.button("Install firmware", self.install_firmware) if not live else None, "dialog-warning")
+        else:
+            self.row("Firmware", "Everything this PC asked for is installed", None, "emblem-default")
+        if hw["profiles"]:
+            self.row("Model fixes in use", ", ".join(hw["profiles"]), None, "Settings")
+
+        self.h2("Apps this PC can run")
+        la = hw["layers"]
+        andro = {"yes": "Yes", "after-install": "After VELTHON is installed", "too-little-memory": "Needs at least 4 GB of memory",
+                 "limited": "Yes, but slower: NVIDIA graphics need extra setup for Android"}.get(la["android"], la["android"])
+        self.row("Linux apps", "Yes, from the App Center (Debian, Flathub and AppImage)", None, "Store")
+        self.row("Windows programs", "Yes, through Wine. Games with anti-cheat and programs that install drivers won't run.", None, "Spaces")
+        self.row("Android apps", andro, None, "android")
+        self.row("Windows in a virtual machine", "Possible on this PC" if la["windows_vm"] == "yes" else
+                 "Needs virtualisation in the processor and 8 GB of memory", None, "Display")
+
+        self.h2("Help us support more PCs")
+        self.row("Save hardware report", "Saves a text file with this PC's details in your Home folder, to send to VELTHON support",
+                 self.button("Save report", self.save_hw_report, False), "Document")
+
+    def save_hw_report(self):
+        path = os.path.expanduser("~/VELTHON-hardware-report.txt")
+        txt = sh("/usr/lib/velthon/velthon-hwdetect", "--report", timeout=20)
+        if not txt:
+            return self.toast("Couldn't make the hardware report.")
+        open(path, "w").write(txt)
+        self.toast("Saved VELTHON-hardware-report.txt in your Home folder.")
+
+    def install_firmware(self):
+        self.toast("Looking for the missing firmware. This needs the internet and can take a few minutes.")
+        self.admin("firmware", done=lambda c, o: (self.toast("Firmware installed. Restart the PC to use it." if c == 0 else
+                                                             "Couldn't install the firmware. Check the internet connection."), None))
+
+    def install_nvidia(self):
+        self.toast("Installing NVIDIA's graphics driver. This needs the internet and can take 10 minutes or more.")
+
+        def done(code, out):
+            if code != 0:
+                self.toast("Couldn't install the NVIDIA driver. Check the internet connection and try again.")
+            elif "SECUREBOOT" in out:
+                self.toast("Driver installed. Secure Boot is on, so allow the driver once: in Terminal run "
+                           "\u201csudo mokutil --import /var/lib/dkms/mok.pub\u201d, choose a one-time password, restart, "
+                           "pick \u201cEnroll MOK\u201d on the blue screen and type that password.")
+            else:
+                self.toast("NVIDIA driver installed. Restart the PC to use it.")
+        self.admin("nvidia", done=done)
 
     # ------------------------------------------------------------------ Notifications
     def p_notifications(self):
@@ -373,7 +481,7 @@ class More:
         self.upd_label = Gtk.Label(label=C.settings().get("updates_status", "Check for VELTHON and app updates."), xalign=0)
         self.upd_label.set_line_wrap(True)
         self.upd_label.get_style_context().add_class("st-sub")
-        self.row("VELTHON OS 1.0", None, self.button("Check now", self.check_updates), "Recents")
+        self.row("VELTHON OS 0.1 Preview", None, self.button("Check now", self.check_updates), "Recents")
         self.body.pack_start(self.upd_label, False, False, 0)
         self.upd_btn = self.button("Install updates", self.install_updates)
         self.upd_btn.set_halign(Gtk.Align.START)

@@ -180,7 +180,7 @@ class Wizard(Gtk.Window):
         self.clear()
         self.box.pack_start(Gtk.Image.new_from_pixbuf(C.icon("android", 64)), False, False, 0)
         self.label("Android apps are on", "a-h1")
-        self.label("Double-click any .apk file to install it. Android apps appear in Launchpad, in the Android folder, and open like any other window.", "a-txt")
+        self.label("Double-click any .apk file to install it. Android apps appear in All Apps, in the Android folder, and open like any other window.", "a-txt")
         if gapps:
             self.label("Google Play: if it says this device isn't certified, open google.com/android/uncertified, sign in, "
                        "and register this device. Then restart Android in Settings.", "a-txt")
@@ -203,7 +203,7 @@ def install_apk(path):
     r = subprocess.run(["waydroid", "app", "install", path], capture_output=True, text=True)
     ok = r.returncode == 0
     C.run("notify-send", "-i", "android", "Android app installed" if ok else "Couldn’t install the app",
-          "Find it in Launchpad → Android" if ok else (r.stderr or r.stdout)[-160:])
+          "Find it in All Apps → Android" if ok else (r.stderr or r.stdout)[-160:])
 
 
 def main():

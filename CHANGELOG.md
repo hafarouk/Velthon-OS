@@ -1,0 +1,17 @@
+# VELTHON OS changelog
+
+## 0.1 Preview (unreleased)
+
+- Runs on any 64-bit PC: `velthon-hwdetect` detects the hardware at every start, applies per-model fixes and sizes
+  compressed memory. The Chromebook keyboard map is now used on Chromebooks only (it used to remap F1–F10 on every PC).
+- Settings › This PC: hardware, drivers, missing firmware (one-click install), NVIDIA driver install with Secure Boot steps,
+  what kinds of apps this PC can run, and a hardware report to send to support.
+- More firmware for common Wi-Fi, Bluetooth, AMD graphics and sound chips; AMD microcode; screen reader (Orca) and
+  accessibility service.
+- App layers: Flathub and AppImage; each Windows program gets its own Windows space; Steam (Proton), Heroic, Signal,
+  Passwords, Disks and System restore points in the App Center.
+- A warning before opening programs that didn't come from the App Center.
+- Fixed: double-clicking an .apk did nothing (its file type was never registered).
+- Renamed Mission Control to Overview and Launchpad to All Apps (Apple trademarks). Version is 0.1 Preview.
+- The laptop test now fails the build on any FAIL, missing screenshot or Python error. Removed two false failures
+  (nm-applet is intentionally not started; labwc's window switcher has no "icon" field).

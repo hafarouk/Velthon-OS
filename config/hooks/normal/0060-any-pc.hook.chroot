@@ -1,0 +1,18 @@
+#!/bin/sh
+# VELTHON on any PC: extra firmware and drivers for common Wi-Fi, Bluetooth, graphics and sound chips,
+# hardware detection tools, accessibility, and the Flatpak and AppImage app layers.
+# Each package is optional, so one missing from the archive never breaks the build.
+export DEBIAN_FRONTEND=noninteractive
+for p in firmware-amd-graphics firmware-brcm80211 firmware-mediatek firmware-cirrus firmware-libertas \
+         firmware-ti-connectivity bluez-firmware amd64-microcode \
+         isenkram-cli mokutil at-spi2-core orca \
+         flatpak libfuse2t64; do
+  apt-get install -y --no-install-recommends "$p" || echo "VELTHON: skipped $p"
+done
+# Linux apps from Flathub (the App Center installs them for everyone on this computer)
+if command -v flatpak >/dev/null; then
+  flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+    || echo "VELTHON: Flathub not added (no network during build); velthon-hwdetect adds it on first start"
+fi
+# hardware detection runs at every start, before the keyboard and memory services
+systemctl enable velthon-hwdetect.service || true

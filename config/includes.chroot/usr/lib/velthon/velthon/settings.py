@@ -28,7 +28,8 @@ PANELS = [
     ("apps", "App Center", "Store", "Apps"), ("windows", "Windows apps", "Spaces", "Apps"), ("android", "Android apps", "android", "Apps"),
     ("defaults", "Default apps", "applications-system", "Apps"),
     ("datetime", "Date & time", "preferences-system-time", "System"), ("storage", "Storage", "drive-harddisk", "System"),
-    ("updates", "Software updates", "software-update-available", "System"), ("about", "About", "computer", "System"),
+    ("updates", "Software updates", "software-update-available", "System"), ("thispc", "This PC", "cpu", "System"),
+    ("about", "About", "computer", "System"),
 ]
 
 
@@ -426,7 +427,7 @@ class Settings(More, Gtk.Window):
         s = C.settings()
         for key, title, sub, opts, icon in (
                 ("text_scale", "Text size", "Text in menus, windows, the menu bar and VELTHON apps", C.TEXT_SIZES, "preferences-desktop-locale"),
-                ("icon_scale", "Icon size", "Icons in Launchpad, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
+                ("icon_scale", "Icon size", "Icons in All Apps, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
             cur = float(s.get(key, 1.0))
             box = Gtk.Box(spacing=4)
             for val, name in opts:
@@ -586,7 +587,7 @@ class Settings(More, Gtk.Window):
         self.h2("Behaviour")
         self.row("Grow icons under the pointer", None, self.switch(s["dock_magnify"], lambda v: C.save(dock_magnify=v)), "zoom-fit-best")
         self.row("Hide the Dock automatically", "More room for apps on this small screen", self.switch(s["dock_autohide"], lambda v: C.save(dock_autohide=v)), "view-fullscreen")
-        self.row("Add or remove apps", "Right-click an app in Launchpad or the Dock", None, "list-add")
+        self.row("Add or remove apps", "Right-click an app in All Apps or the Dock", None, "list-add")
 
     def p_android(self):
         self.clear("Android apps")
@@ -595,7 +596,7 @@ class Settings(More, Gtk.Window):
             self.row("Android apps are off", "Turn them on once (needs internet, about 1 GB). Then double-click any APK to install it.",
                      self.button("Turn on", lambda: C.run("velthon-android")), "android")
             return
-        self.row("Android apps are on", "Android apps appear in Launchpad in the Android folder.", None, "android")
+        self.row("Android apps are on", "Android apps appear in All Apps in the Android folder.", None, "android")
         self.row("Install an APK", "Or just double-click an .apk file", self.button("Choose APK…", self.pick_apk), "package-x-generic")
         self.row("Android settings", "Accounts, storage, app permissions", self.button("Open", lambda: C.run("waydroid", "app", "launch", "com.android.settings"), False), "preferences-system")
         self.row("Restart Android", None, self.button("Restart", lambda: C.run("velthon-android", "restart"), False), "view-refresh")
@@ -621,7 +622,7 @@ class Settings(More, Gtk.Window):
         ar = "ara" in txt
         self.row("English + العربية", "Switch languages with Alt+Shift", self.switch(ar, self.arabic), "preferences-desktop-locale")
         self.h2("Chromebook keys")
-        for k, v in [("← → ⟳", "Back, Forward, Reload"), ("Full-screen key", "Full screen"), ("Overview key", "All open windows (Mission Control)"),
+        for k, v in [("← → ⟳", "Back, Forward, Reload"), ("Full-screen key", "Full screen"), ("Overview key", "All open windows (Overview)"),
                      ("☀ keys", "Screen brightness"), ("🔇 🔉 🔊", "Sound"), ("Search key", "VELTHON key (Search: Search+Space)"),
                      ("Search + top row", "F1–F10"), ("Search + Backspace", "Delete"), ("Alt + Up / Down", "Page Up / Page Down")]:
             self.row(k, v)
@@ -684,7 +685,7 @@ class Settings(More, Gtk.Window):
         cr.set_source_rgb(0.42, 0.40, 0.36)
         cr.set_font_size(13 * C.text_scale())
         cr.move_to(176, H / 2 + 18)
-        cr.show_text("Version 1.0  ·  © 2026 VELTHON")
+        cr.show_text("Version 0.1 Preview  ·  © 2026 VELTHON")
         return False
 
     def p_about(self):
@@ -703,7 +704,7 @@ class Settings(More, Gtk.Window):
             if l.startswith("VERSION="):
                 ver = l.split("=", 1)[1].strip().strip('"')
         self.row("VELTHON OS", f"Version {ver}", None, "start-here")
-        self.row("This laptop", model or "Unknown", None, "computer")
+        self.row("This computer", model or "Unknown", self.button("Details", lambda: self.show_panel("thispc"), False), "computer")
         self.row("Processor", cpu, None, "cpu")
         self.row("Memory", f"{mem / 1024:.1f} GB", None, "media-flash")
         self.row("Storage", f"{st.f_bavail * st.f_frsize / 1e9:.1f} GB free of {st.f_blocks * st.f_frsize / 1e9:.1f} GB", None, "drive-harddisk")

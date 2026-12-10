@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Open AppImage
+Comment=Run a Linux app packaged as an AppImage
+Exec=velthon-appimage %f
+Icon=application-x-executable
+NoDisplay=true
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;

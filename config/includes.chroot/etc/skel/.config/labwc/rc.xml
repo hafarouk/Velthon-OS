@@ -13,7 +13,7 @@
     <font place="OnScreenDisplay"><name>Inter</name><size>11</size></font>
   </theme>
   <windowSwitcher show="yes" preview="yes" outlines="yes">
-    <fields><field content="icon" width="10%"/><field content="title" width="90%"/></fields>
+    <fields><field content="title" width="100%"/></fields>
   </windowSwitcher>
   <snapping><range>10</range><topMaximize>yes</topMaximize></snapping>
   <regions>

@@ -32,9 +32,20 @@ case "$1" in
               gimp)        pk="gimp" ;;
               inkscape)    pk="inkscape" ;;
               shotcut)     pk="shotcut" ;;
+              passwords)   pk="keepassxc" ;;
+              disks)       pk="gnome-disk-utility" ;;
+              backup)      pk="timeshift" ;;
+              steam)       fp="com.valvesoftware.Steam" ;;
+              heroic)      fp="com.heroicgameslauncher.hgl" ;;
+              signal)      fp="org.signal.Signal" ;;
               *) echo "unknown app"; exit 2 ;;
             esac
             if [ -n "$pk" ]; then apt-get update -qq || true; apt-get install -y --no-install-recommends $pk; fi
+            if [ -n "$fp" ]; then
+              command -v flatpak >/dev/null || apt-get install -y --no-install-recommends flatpak
+              flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+              flatpak install --system -y --noninteractive flathub "$fp"
+            fi
             apt-get clean ;;
   audiodriver)  # sof | sst | auto  — which Intel audio driver the kernel uses (takes effect after a restart)
             case "$2" in
@@ -44,5 +55,21 @@ case "$1" in
             esac
             update-initramfs -u >/dev/null 2>&1 || true ;;
   deluser)  [ "$2" != "$PKEXEC_UID" ] && deluser --remove-home "$2" ;;
-  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver"; exit 1 ;;
+  firmware) # install firmware packages for hardware that reported missing firmware (needs the internet)
+            apt-get update -qq || true
+            apt-get install -y --no-install-recommends isenkram-cli >/dev/null 2>&1 || true
+            isenkram-autoinstall-firmware
+            /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true ;;
+  nvidia)   # NVIDIA's own driver, the version nvidia-detect recommends for this card (installed systems only)
+            grep -q "boot=live" /proc/cmdline && { echo "install VELTHON first"; exit 2; }
+            apt-get update -qq || true
+            apt-get install -y --no-install-recommends nvidia-detect
+            pkg=$(nvidia-detect 2>/dev/null | grep -oE "nvidia-(tesla-[0-9]+-|legacy-[0-9]+xx-)?driver" | head -1)
+            [ -n "$pkg" ] || { echo "no NVIDIA driver recommended for this card"; exit 3; }
+            apt-get install -y linux-headers-amd64 "$pkg" firmware-misc-nonfree
+            if mokutil --sb-state 2>/dev/null | grep -qi "enabled"; then
+              echo "SECUREBOOT: the driver is signed with this PC's own key (/var/lib/dkms/mok.pub), which must be enrolled once"
+            fi
+            /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia"; exit 1 ;;
 esac

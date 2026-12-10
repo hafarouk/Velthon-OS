@@ -1,0 +1,7 @@
+#!/bin/sh
+# Double-click an AppImage → warn once, make it runnable and start it.
+f="$1"
+[ -f "$f" ] || exit 0
+python3 /usr/lib/velthon/velthon/trust.py linux "$f" || exit 0
+chmod +x "$f" 2>/dev/null || { notify-send -a "Apps" "Can't open this app" "Copy it to your Home folder first, then double-click it there."; exit 1; }
+exec "$f"

@@ -1,0 +1,13 @@
+[Unit]
+Description=VELTHON hardware detection (drivers, model fixes, performance tier)
+After=local-fs.target systemd-udevd.service
+Before=keyd.service zramswap.service display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/velthon/velthon-hwdetect --apply
+RemainAfterExit=yes
+TimeoutSec=30
+
+[Install]
+WantedBy=multi-user.target
