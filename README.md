@@ -20,4 +20,15 @@ kernel), ARM laptops and Apple Silicon Macs.
 - Drivers: Intel Wi-Fi/Bluetooth, Bay Trail graphics and video, audio, Chromebook top-row keys, touchpad
 - Installer: VELTHON-branded Calamares
 
+## Building and publishing
+
+Every push builds the image (`VELTHON-OS-<version>-amd64.iso`, version from `VERSION`), boots it in a virtual
+laptop and runs the self-test; any failure turns the build red. The same build checks that the source code of
+every Debian package in the image can be downloaded at the exact version shipped.
+
+Before publishing an image, run the workflow by hand (Actions › Build VELTHON OS › Run workflow) with
+**source_image** ticked, and publish `VELTHON-OS-<version>-source.iso` next to the ISO. The image contains GPL
+software, so its complete source has to be offered with it; see
+[Debian's guidance for image distributors](https://www.debian.org/CD/vendors/legal.en.html).
+
 Designed by Hany Salama · velthon.tech

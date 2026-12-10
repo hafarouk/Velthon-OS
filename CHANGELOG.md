@@ -13,5 +13,9 @@
 - A warning before opening programs that didn't come from the App Center.
 - Fixed: double-clicking an .apk did nothing (its file type was never registered).
 - Renamed Mission Control to Overview and Launchpad to All Apps (Apple trademarks). Version is 0.1 Preview.
+- The image file is now named from `VERSION` (VELTHON-OS-0.1-preview-amd64.iso, was VELTHON-OS-1.0-amd64.iso).
+- GPL source: every build checks that the source of every Debian package in the image can be downloaded; a hand-run
+  build makes VELTHON-OS-<version>-source.iso to publish next to the image. The licence notice says so.
+- No Apple feature names left in the code, and the build fails if one comes back.
 - The laptop test now fails the build on any FAIL, missing screenshot or Python error. Removed two false failures
   (nm-applet is intentionally not started; labwc's window switcher has no "icon" field).

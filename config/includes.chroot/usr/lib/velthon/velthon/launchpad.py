@@ -20,7 +20,7 @@ GLib.set_prgname("velthon-launchpad")
 ICON = 48  # scaled by Settings › Icon size inside C.icon
 
 
-class Launchpad(Gtk.Window):
+class AllApps(Gtk.Window):
     def __init__(self, sock):
         super().__init__()
         self.set_app_paintable(True)
@@ -256,7 +256,7 @@ def main():
     sock = C.single_instance("launchpad")
     if sock is None:       # already open → the running copy closes itself
         return
-    Launchpad(sock)
+    AllApps(sock)
     Gtk.main()
 
 

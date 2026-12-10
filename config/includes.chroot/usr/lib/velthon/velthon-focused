@@ -1,5 +1,5 @@
 #!/bin/sh
-# Name of the focused app for the menu bar (like the app name on a Mac); "VELTHON" on the desktop.
+# Name of the focused app for the menu bar; "VELTHON" on the desktop.
 name=$(wlrctl toplevel list state:active 2>/dev/null | head -1 | cut -d: -f1)
 [ -z "$name" ] && { echo "VELTHON"; exit 0; }
 f=$(grep -lis "^StartupWMClass=$name\$" /usr/share/applications/*.desktop 2>/dev/null | head -1)

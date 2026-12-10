@@ -1,0 +1,63 @@
+#!/bin/bash
+# GPL source for a VELTHON OS image (runs inside a Debian 13 container, repo mounted at /w).
+# Reads manifest/source-packages.txt ("<source package> <version>" per line, written by build.sh).
+# FULL=0: check that every source package can be downloaded at the exact version; fail if one can't.
+# FULL=1: also download them all and write VELTHON-OS-<version>-source.iso.
+set -euo pipefail
+cd /w
+V=$(cat manifest/VERSION 2>/dev/null || cat VERSION)
+export DEBIAN_FRONTEND=noninteractive
+cat > /etc/apt/sources.list.d/velthon-src.sources <<'EOF'
+Types: deb-src
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates trixie-backports
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb-src
+URIs: http://deb.debian.org/debian-security
+Suites: trixie-security
+Components: main contrib non-free non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+EOF
+apt-get update -qq
+
+mapfile -t WANT < <(awk 'NF==2 {print $1 "=" $2}' manifest/source-packages.txt)
+echo "${#WANT[@]} source packages"
+
+# One call for all of them; if it fails, find the ones that are missing.
+if ! apt-get source --print-uris "${WANT[@]}" > uris.txt 2> uris.err; then
+  missing=()
+  for p in "${WANT[@]}"; do
+    apt-get source --print-uris "$p" >/dev/null 2>&1 || missing+=("$p")
+  done
+  printf '::error::No source found for %s\n' "${missing[@]}"
+  echo "${#missing[@]} of ${#WANT[@]} source packages could not be found"
+  exit 1
+fi
+files=$(grep -c "^'" uris.txt || true)
+bytes=$(awk "/^'/ {s+=\$3} END {print s+0}" uris.txt)
+echo "All ${#WANT[@]} source packages found: $files files, $((bytes / 1024 / 1024)) MB"
+
+[ "${FULL:-0}" = 1 ] || exit 0
+
+apt-get install -y -qq xorriso dpkg-dev >/dev/null
+out=/w/source-tree
+mkdir -p "$out/debian"
+cd "$out/debian"
+apt-get source --download-only -qq "${WANT[@]}"
+cd "$out"
+cp /w/manifest/source-packages.txt .
+cp /w/velthon-os-src.tar.gz .
+cat > README.txt <<EOF
+VELTHON OS $V: complete source code
+
+debian/                 the source of every Debian package in VELTHON-OS-$V-amd64.iso,
+                        at the exact version in that image (.dsc, .orig and .debian files).
+                        Unpack one with: dpkg-source -x <name>.dsc
+source-packages.txt     the list of those packages and versions
+velthon-os-src.tar.gz   VELTHON's own files and build scripts for this release
+EOF
+cd /w
+xorriso -as mkisofs -quiet -r -J -joliet-long -V "VELTHON_SRC" -o "VELTHON-OS-$V-source.iso" "$out"
+ls -la "VELTHON-OS-$V-source.iso"

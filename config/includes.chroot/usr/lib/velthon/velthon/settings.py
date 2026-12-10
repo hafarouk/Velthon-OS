@@ -341,7 +341,7 @@ class Settings(More, Gtk.Window):
             if code == cur:
                 v.get_style_context().add_class("on")
             col = C.theme()["accent"] if code == "theme" else code
-            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Launchpad", 34, col)), False, False, 0)
+            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("AllApps", 34, col)), False, False, 0)
             lab = Gtk.Label(label=name)
             lab.get_style_context().add_class("st-sub")
             v.pack_start(lab, False, False, 0)
@@ -576,7 +576,7 @@ class Settings(More, Gtk.Window):
             v.get_style_context().add_class("st-swatch")
             if code == cur:
                 v.get_style_context().add_class("on")
-            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Launchpad", 26, t["accent"] if code == "theme" else code)), False, False, 0)
+            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("AllApps", 26, t["accent"] if code == "theme" else code)), False, False, 0)
             lab = Gtk.Label(label=name)
             lab.get_style_context().add_class("st-sub")
             v.pack_start(lab, False, False, 0)

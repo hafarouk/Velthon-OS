@@ -1,6 +1,6 @@
 """VELTHON Dock — the launcher's bottom bar for the laptop.
 
-Gold VELTHON icons on dark glass tiles, the gold V in the middle opens Launchpad (all apps),
+Gold VELTHON icons on dark glass tiles, the gold V in the middle opens All Apps,
 icons grow under the pointer, a gold dot marks open apps, right-click to keep or remove.
 """
 import os

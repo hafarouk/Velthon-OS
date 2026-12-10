@@ -14,7 +14,9 @@ the Linux kernel, labwc, Firefox ESR, Thunar, Waydroid and LibreOffice component
 them is licensed by its own authors under its own licence (GPL, LGPL, MIT, MPL, Apache and
 others). Nothing in this notice limits the rights those licences give you. The full licence
 of every package is in /usr/share/doc/<package>/copyright and in Settings › About › Licences.
-Source code for these packages is available from Debian (https://www.debian.org).
+Each VELTHON OS image is published together with a source image of the same version
+(VELTHON-OS-<version>-source.iso). It holds the complete source code of every open-source
+package in the image, at the exact version shipped, and the list of those packages.
 
 3. Android apps
 Android apps run through Waydroid. Each app is covered by its own developer's terms.

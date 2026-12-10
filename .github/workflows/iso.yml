@@ -3,13 +3,23 @@ on:
   push:
     branches: [velthon-desktop, "velthon-*"]
     paths-ignore: [".github/probe.txt", ".github/workflows/probe.yml"]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      source_image:
+        description: "Also build the GPL source image (do this for every ISO that is published)"
+        type: boolean
+        default: false
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: No Apple feature names in visible text
+        run: |
+          # Apple lists Mission Control, Launchpad and Spotlight as its trademarks (issue #6).
+          bad=$(grep -rnIE "Mission Control|Launchpad|Spotlight|Mac-style|Mac style" README.md config || true)
+          [ -z "$bad" ] || { echo "$bad" | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
       - name: Build the ISO
@@ -21,9 +31,15 @@ jobs:
         run: tail -60 build.log || true
       - uses: actions/upload-artifact@v4
         with:
-          name: VELTHON-OS-1.0-USB
-          path: VELTHON-OS-1.0-amd64.iso
+          name: VELTHON-OS-USB
+          path: VELTHON-OS-*-amd64.iso
           compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-packages
+          path: |
+            source-packages.txt
+            VERSION
   test:
     needs: build
     runs-on: ubuntu-latest
@@ -32,7 +48,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: VELTHON-OS-1.0-USB }
+        with: { name: VELTHON-OS-USB }
       - name: Tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
@@ -40,12 +56,13 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Boot VELTHON in a virtual laptop and run the self-test
         run: |
-          7z e -y VELTHON-OS-1.0-amd64.iso live/vmlinuz live/initrd.img >/dev/null
-          7z e -y -oisoboot VELTHON-OS-1.0-amd64.iso boot/grub/grub.cfg boot/grub/theme.cfg boot/grub/live-theme/theme.txt isolinux/live.cfg >/dev/null || true; echo "== boot menu"; grep -h "menuentry\|submenu\|label\|loadfont" isoboot/* || true; ls -la isoboot
+          ISO=$(ls VELTHON-OS-*-amd64.iso | head -1); echo "testing $ISO"
+          7z e -y "$ISO" live/vmlinuz live/initrd.img >/dev/null
+          7z e -y -oisoboot "$ISO" boot/grub/grub.cfg boot/grub/theme.cfg boot/grub/live-theme/theme.txt isolinux/live.cfg >/dev/null || true; echo "== boot menu"; grep -h "menuentry\|submenu\|label\|loadfont" isoboot/* || true; ls -la isoboot
           # the USB start menu as the laptop shows it (UEFI, wide screen)
           mkdir -p shots
           timeout 60 qemu-system-x86_64 -enable-kvm -m 1024 -machine q35 -bios /usr/share/ovmf/OVMF.fd \
-            -drive file=VELTHON-OS-1.0-amd64.iso,media=cdrom,readonly=on -device VGA,edid=on,xres=1366,yres=768 -display none \
+            -drive file="$ISO",media=cdrom,readonly=on -device VGA,edid=on,xres=1366,yres=768 -display none \
             -monitor unix:grub.sock,server,nowait &
           GP=$!; sleep 9
           echo "screendump grub_1.ppm" | socat - UNIX-CONNECT:grub.sock >/dev/null 2>&1 || true
@@ -58,7 +75,7 @@ jobs:
           timeout 2400 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 3584 -machine q35 \
             -bios /usr/share/ovmf/OVMF.fd -kernel vmlinuz -initrd initrd.img \
             -append "boot=live components quiet splash username=velthon user-fullname=VELTHON hostname=velthon velthon.test" \
-            -drive file=VELTHON-OS-1.0-amd64.iso,media=cdrom,readonly=on \
+            -drive file="$ISO",media=cdrom,readonly=on \
             -drive file=results.img,format=raw,if=virtio \
             -drive file=emmc.img,format=raw,if=virtio \
             -device virtio-vga -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci \
@@ -92,3 +109,31 @@ jobs:
             exit 1
           fi
           echo "Self-test passed with no FAIL, NOSHOT or Python errors"
+  source:
+    # GPL source: every Debian source package in the image, at the exact version shipped.
+    # On every build this checks that all of them can still be downloaded (the build fails if one can't).
+    # Run the workflow by hand with "source_image" ticked to get VELTHON-OS-<version>-source.iso,
+    # and publish it next to the ISO it belongs to (issue #6).
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: source-packages, path: manifest }
+      - name: Free disk space
+        if: inputs.source_image
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: Find (and, when asked, download) every source package
+        env:
+          FULL: ${{ inputs.source_image && '1' || '0' }}
+        run: |
+          echo "$(wc -l < manifest/source-packages.txt) source packages in the image"
+          git archive --format=tar.gz --prefix=velthon-os/ -o velthon-os-src.tar.gz HEAD
+          docker run --rm -e FULL -v $PWD:/w debian:trixie bash /w/tools/source-image.sh
+      - uses: actions/upload-artifact@v4
+        if: inputs.source_image
+        with:
+          name: VELTHON-OS-source
+          path: VELTHON-OS-*-source.iso
+          compression-level: 0
