@@ -1,11 +1,11 @@
 #!/bin/sh
 # The VELTHON menu (top-left mark in the menu bar), like the system menu on a Mac.
-choice=$(printf '%s\n' "About this laptop" "Settings…" "Launchpad" "Install VELTHON…" "──────────" "Sleep" "Restart…" "Shut down…" "──────────" "Lock screen" "Log out" \
+choice=$(printf '%s\n' "About this laptop" "Settings…" "All Apps" "Install VELTHON…" "──────────" "Sleep" "Restart…" "Shut down…" "──────────" "Lock screen" "Log out" \
   | fuzzel --dmenu --config "$HOME/.config/velthon/fuzzel.ini" --lines 11 --width 22 --prompt "" --anchor top-left --x-margin 8 --y-margin 4)
 case "$choice" in
   "About this laptop") velthon-settings about ;;
   "Settings…") velthon-settings ;;
-  "Launchpad") velthon-launchpad ;;
+  "All Apps") velthon-launchpad ;;
   "Install VELTHON…") velthon-install ;;
   "Sleep") velthon-session lock & sleep 1; systemctl suspend ;;
   "Restart…") velthon-session confirm reboot ;;

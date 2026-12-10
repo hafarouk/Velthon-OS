@@ -32,10 +32,22 @@ CATALOG = [
     ("gimp", "Photo editor", "Edit and retouch photos (GIMP).", "Media", "≈ 200 MB", "Gallery", "gimp", "gimp"),
     ("inkscape", "Drawing", "Vector drawing and logos (Inkscape).", "Media", "≈ 150 MB", "Edit", "inkscape", "inkscape"),
     ("shotcut", "Video editor", "Simple video editing (Shotcut).", "Media", "≈ 250 MB", "Play", "shotcut", "shotcut"),
+    ("steam", "Steam", "Games from Steam. Proton runs many Windows games; games with anti-cheat may not run.", "Games", "≈ 1 GB", "Play",
+     "flatpak:com.valvesoftware.Steam", "flatpak run com.valvesoftware.Steam"),
+    ("heroic", "Heroic Games", "Games from Epic and GOG.", "Games", "≈ 500 MB", "Play", "flatpak:com.heroicgameslauncher.hgl", "flatpak run com.heroicgameslauncher.hgl"),
+    ("signal", "Signal", "Private messaging, linked to Signal on your phone.", "Internet", "≈ 400 MB", "Messages", "flatpak:org.signal.Signal", "flatpak run org.signal.Signal"),
+    ("passwords", "Passwords", "Keep your passwords in an encrypted vault (KeePassXC).", "Work", "≈ 30 MB", "Vault", "keepassxc", "keepassxc"),
+    ("disks", "Disks", "Format USB sticks and drives, check drive health (GNOME Disks).", "Essentials", "≈ 10 MB", "Files", "gnome-disks", "gnome-disks"),
+    ("backup", "System restore points", "Snapshots of the system you can go back to after a bad change (Timeshift).", "Essentials", "≈ 10 MB",
+     "Recents", "timeshift-launcher", "timeshift-launcher"),
 ]
 
 
 def installed(cmd):
+    """An app is installed when its command exists, or for Flathub apps (flatpak:<id>) when Flatpak knows it."""
+    if cmd and cmd.startswith("flatpak:"):
+        return bool(shutil.which("flatpak")) and subprocess.run(["flatpak", "info", "--system", cmd[8:]],
+                                                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     return bool(cmd and shutil.which(cmd))
 
 
@@ -73,7 +85,7 @@ class Store(Gtk.Window):
         h.pack_start(title, False, False, 0)
         side.pack_start(h, False, False, 10)
         self.cats = {}
-        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Installed"):
+        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Games", "Installed"):
             b = Gtk.Button(label=cat)
             b.get_style_context().add_class("ap-cat")
             b.get_child().set_xalign(0)
@@ -166,7 +178,7 @@ class Store(Gtk.Window):
     def done(self, aid, name, ok, out):
         self.busy.discard(aid)
         subprocess.Popen(["notify-send", "-a", "App Center", name + (" is ready" if ok else " didn't install"),
-                          "Find it in Launchpad." if ok else (out.strip().splitlines() or ["Check the internet connection."])[-1]])
+                          "Find it in All Apps." if ok else (out.strip().splitlines() or ["Check the internet connection."])[-1]])
         self.show_cat(self.cat)
         return False
 

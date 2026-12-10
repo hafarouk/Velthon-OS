@@ -54,5 +54,5 @@ CFG
   fi
 done
 # the volume/README text on the stick
-[ -f "$B/.disk/info" ] && echo "VELTHON OS 1.0 — © 2026 VELTHON" > "$B/.disk/info" || true
+[ -f "$B/.disk/info" ] && echo "VELTHON OS 0.1 Preview — © 2026 VELTHON" > "$B/.disk/info" || true
 echo "VELTHON boot branding done"

@@ -1,16 +1,31 @@
 #!/bin/sh
 # Open a Windows program or installer (.exe / .msi). If Windows apps aren't added yet, offer them first.
+# Each program gets its own Windows space (Wine prefix), so one program can't break another:
+#   ~/.local/share/velthon/windows/<program>/drive_c
+SPACES="$HOME/.local/share/velthon/windows"
 if [ "$1" = "--setup" ]; then
   command -v wine >/dev/null || exec velthon-store windows
-  WINEPREFIX="$HOME/.wine" wineboot -u >/dev/null 2>&1
-  notify-send -a "Windows apps" "Windows apps are ready" "Double-click any .exe or .msi file to install or run it."
-  exec xdg-open "$HOME/.wine/drive_c" 2>/dev/null
+  mkdir -p "$SPACES"
+  notify-send -a "Windows apps" "Windows apps are ready" "Double-click any .exe or .msi file to install or run it. Each program gets its own space."
+  exec xdg-open "$SPACES" 2>/dev/null
 fi
 f="$1"
 [ -n "$f" ] || exit 0
 if ! command -v wine >/dev/null; then
   notify-send -a "Windows apps" "Add Windows apps first" "Opening the App Center…"
   exec velthon-store windows
+fi
+python3 /usr/lib/velthon/velthon/trust.py windows "$f" || exit 0
+# space name from the file name: "VLC-3.0.21-win64-setup.exe" → "vlc"
+name=$(basename "$f" | sed -E 's/\.(exe|msi)$//I' | tr 'A-Z' 'a-z' \
+  | sed -E 's/[-_ .]*(v?[0-9][0-9.]*|win(32|64)?|x(86|64)|amd64|setup|installer|install|portable|full|final)([-_ .].*)?$//' \
+  | tr -c 'a-z0-9\n' '-' | sed -E 's/-+/-/g; s/^-|-$//g')
+[ -n "$name" ] || name=programs
+export WINEPREFIX="$SPACES/$name"
+if [ ! -d "$WINEPREFIX" ]; then
+  mkdir -p "$WINEPREFIX"
+  notify-send -a "Windows apps" "Preparing a Windows space for $name" "This takes a minute the first time."
+  wineboot -u >/dev/null 2>&1
 fi
 case "$f" in
   *.msi|*.MSI) exec wine msiexec /i "$f" ;;

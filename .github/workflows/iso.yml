@@ -1,7 +1,7 @@
 name: Build VELTHON OS (laptop)
 on:
   push:
-    branches: [velthon-desktop]
+    branches: [velthon-desktop, "velthon-*"]
     paths-ignore: [".github/probe.txt", ".github/workflows/probe.yml"]
   workflow_dispatch: {}
 jobs:
@@ -76,6 +76,19 @@ jobs:
       - name: Save screenshots to the desktop-shots branch
         if: always()
         run: |
-          cd shots && git init -q && git checkout -q -b desktop-shots
+          # velthon-desktop keeps its screenshots on desktop-shots; other branches get their own shots branch
+          B=desktop-shots; [ "$GITHUB_REF_NAME" = velthon-desktop ] || B="shots-$GITHUB_REF_NAME"
+          cd shots && git init -q && git checkout -q -b "$B"
           git config user.name "VELTHON test" && git config user.email "test@velthon.tech"
-          git add -A && git commit -qm "Laptop test ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" desktop-shots
+          git add -A && git commit -qm "Laptop test ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$B"
+      - name: Fail the build on self-test errors
+        run: |
+          # The self-test is the gate: any FAIL, missing screenshot or Python crash makes the build red.
+          [ -f shots/report.txt ] || { echo "::error::The self-test wrote no report"; exit 1; }
+          grep -q "== done" shots/report.txt || { echo "::error::The self-test did not finish"; exit 1; }
+          bad=$(grep -E "^[0-9:]+ (FAIL|NOSHOT) |Traceback \(most recent call last\)" shots/report.txt || true)
+          if [ -n "$bad" ]; then
+            echo "$bad" | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+          echo "Self-test passed with no FAIL, NOSHOT or Python errors"

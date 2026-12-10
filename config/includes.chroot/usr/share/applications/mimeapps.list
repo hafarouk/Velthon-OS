@@ -15,3 +15,5 @@ application/x-msdownload=velthon-exe.desktop
 application/x-msi=velthon-exe.desktop
 application/vnd.microsoft.portable-executable=velthon-exe.desktop
 application/x-msdos-program=velthon-exe.desktop
+application/vnd.appimage=velthon-appimage.desktop
+application/x-iso9660-appimage=velthon-appimage.desktop

@@ -1,4 +1,4 @@
-"""VELTHON Launchpad — every app, sorted into automatic folders (same classification as the phone), or A–Z.
+"""VELTHON All Apps — every app, sorted into automatic folders (same classification as the phone), or A–Z.
 
 Opens from the gold V in the Dock, the F4/overview key or Super+A. Type to search. Esc or click empty space to close.
 """

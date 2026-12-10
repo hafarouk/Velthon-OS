@@ -1,8 +1,8 @@
-VELTHON OS 1.0
+VELTHON OS 0.1 Preview
 © 2026 VELTHON. All rights reserved.  velthon.tech
 
 1. VELTHON's own work
-The VELTHON name and V mark, the VELTHON interface (menu bar, Dock, Launchpad, Search,
+The VELTHON name and V mark, the VELTHON interface (menu bar, Dock, All Apps, Search,
 Settings, Control Center look), the VELTHON icons, boot intro, wallpapers and skies,
 themes, and the VELTHON apps (Notes, Calendar, Clock, Android apps, Settings) are owned by
 VELTHON. They may not be copied, rebranded or sold without written

@@ -59,7 +59,7 @@ terminal-font: "Velthon Regular 14"
         left = 0
         width = 100%
         height = 16
-        text = "VELTHON OS 1.0  ·  © 2026 VELTHON"
+        text = "VELTHON OS 0.1 Preview  ·  © 2026 VELTHON"
         align = "center"
         color = "#B8B8B8"
         font = "Velthon Regular 14"
