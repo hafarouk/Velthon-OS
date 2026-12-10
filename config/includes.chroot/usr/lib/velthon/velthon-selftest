@@ -49,13 +49,31 @@ for w in gold-silk ivory "#14213D" dusk; do
   python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(wallpaper='$w')"
   shot "20_wallpaper_$(echo $w | tr -d '#')" 6
 done
+# icon-set load test, before switching themes: how long does each set take in a fresh GTK app?
+for set in Papirus-Dark elementary-xfce elementary-xfce-dark Numix-Circle; do
+  t0=$(date +%s.%N)
+  timeout 40 python3 - "$set" >>$O/iconsets.txt 2>&1 <<'PY'
+import sys, time, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+t = Gtk.IconTheme(); t.set_custom_theme(sys.argv[1])
+n = 0
+for name in ("firefox-esr", "system-file-manager", "utilities-terminal", "preferences-system", "folder", "text-x-generic", "audio-volume-high", "network-wireless"):
+    try:
+        t.load_icon(name, 32, 0); n += 1
+    except Exception as e:
+        print("  miss", name, e)
+print(sys.argv[1], "loaded", n)
+PY
+  echo "$set rc=$? $(echo "$(date +%s.%N) - $t0" | bc 2>/dev/null)s" >> $O/iconsets.txt
+done
 # every theme as a complete look (colours, icon set, wallpaper)
 for k in daylight midnight ocean graphite ivory-light; do
   python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.apply_theme_pack('$k')"
   velthon-session apply-theme >/dev/null 2>&1; rm -rf "$HOME/.cache/velthon/icons"; sleep 3
   velthon-launchpad >/dev/null 2>&1 & shot "24_pack_${k}_launchpad" 7; pkill -f velthon/launchpad.py
   shot "24_pack_${k}_desktop" 3
-  { echo "== pack $k"; pgrep -af "waybar|dock.py|home.py|labwc|swaync" ; tail -5 "$HOME/.cache/velthon/dock.log" "$HOME/.cache/velthon/waybar.log" 2>/dev/null; sudo dmesg | grep -iE "segfault|traps" | tail -3; } >> $O/packs.txt 2>&1
+  { echo "== pack $k"; ps -eo pid,stat,pcpu,rss,wchan:20,args | grep -E "waybar|dock.py|home.py|labwc|swaync -c|launchpad" | grep -v grep; wlrctl toplevel list | head -5; tail -5 "$HOME/.cache/velthon/dock.log" "$HOME/.cache/velthon/waybar.log" 2>/dev/null; sudo dmesg | grep -iE "segfault|traps" | tail -3; } >> $O/packs.txt 2>&1
 done
 cp "$HOME/.cache/velthon/labwc.log" $O/labwc.log 2>/dev/null
 velthon-store >$O/store.log 2>&1 & shot 25_app_center 7; pkill -f velthon/store.py
