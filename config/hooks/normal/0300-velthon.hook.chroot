@@ -70,6 +70,13 @@ if [ -d $M ]; then
   else
     printf 'efiBootloaderId: "velthon"\ninstallEFIFallback: true\n' > $M/bootloader.conf
   fi
+  # Location: start on Toronto (the owner's zone) instead of guessing from the internet address, which picked
+  # America/Tortola on the owner's laptop. The map still lets anyone pick their own zone.
+  if [ -f $M/locale.conf ]; then
+    sed -i '/^geoip:/,/^[^ #]/{/^geoip:/d;/^[ ]/d}' $M/locale.conf
+    sed -i '/^region:/d;/^zone:/d' $M/locale.conf
+  fi
+  printf 'region: "America"\nzone: "Toronto"\n' >> $M/locale.conf
   # People: simple password rules (the dictionary check failed on the stick), first person is administrator
   cat > $M/users.conf <<'US'
 defaultGroups:

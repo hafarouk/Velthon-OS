@@ -29,8 +29,9 @@ class BigClock(Gtk.DrawingArea):
     """The VELTHON clock, after the owner's phone lock screen: very large, heavy, narrow digits set tight, standing on a
     thick gold line that starts under the first digit and runs on to the right. The line only touches the base of the
     digits, so every digit stays easy to read. Font: Roboto Condensed Bold (SIL Open Font License; a static Bold instance of the variable font), narrowed a little."""
-    NARROW = 0.86        # horizontal scale of the digits, for the tall narrow look
-    TRACK = -0.05        # letter spacing, in ems
+    NARROW = 0.90        # horizontal scale of the digits: as wide as the phone's, with the gaps closed up
+    TRACK = -0.10        # digits almost touching, like H's lock screen
+    COLON = -0.065       # the colon sits close to the digits on both sides
 
     def __init__(self, px, ink, accent, shadow):
         super().__init__()
@@ -48,6 +49,11 @@ class BigClock(Gtk.DrawingArea):
         lay.set_font_description(fd)
         attrs = Pango.AttrList()
         attrs.insert(Pango.attr_letter_spacing_new(int(self.TRACK * self.px / 0.73 * Pango.SCALE)))
+        i = self.text.encode().find(b":")
+        if i >= 0:
+            a = Pango.attr_letter_spacing_new(int(self.COLON * self.px / 0.73 * Pango.SCALE))
+            a.start_index, a.end_index = max(0, i - 1), i + 1
+            attrs.insert(a)
         lay.set_attributes(attrs)
         lay.set_text(self.text, -1)
         return lay

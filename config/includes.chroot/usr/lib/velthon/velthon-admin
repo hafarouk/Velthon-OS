@@ -95,6 +95,22 @@ case "$1" in
             grep -qx "$2" /var/lib/velthon/user-debs 2>/dev/null || { echo "refused: not added through the VELTHON Installer"; exit 3; }
             apt-get remove -y "$2"; apt-get -y autoremove
             sed -i "/^$2\$/d" /var/lib/velthon/user-debs ;;
+  release-disks) # before the installer starts: free every disk except the USB stick VELTHON started from.
+            # A partition that is mounted or used as swap keeps the old partition table busy in the kernel,
+            # and then the installer can't create its new partitions on that disk.
+            src=$(findmnt -no SOURCE /run/live/medium 2>/dev/null)
+            live=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1); [ -n "$live" ] || live=$(basename "$src" 2>/dev/null)
+            live=${live:+/dev/${live#/dev/}}
+            for dev in $(lsblk -lnpo NAME,TYPE | awk '$2=="part"{print $1}'); do
+              disk=/dev/$(lsblk -no PKNAME "$dev" | head -1); [ "$disk" = "$live" ] && continue
+              while findmnt -rno TARGET -S "$dev" >/dev/null 2>&1; do
+                t=$(findmnt -rno TARGET -S "$dev" | head -1); { umount "$t" 2>/dev/null || umount -l "$t"; } || break; echo "unmounted $dev from $t"
+              done
+              if grep -q "^$dev " /proc/swaps; then swapoff "$dev" && echo "swap off on $dev" || true; fi
+            done
+            command -v vgchange >/dev/null && vgchange -an >/dev/null 2>&1 || true
+            udevadm settle 2>/dev/null || true
+            echo "RELEASED (live disk: ${live:-none})" ;;
   charge-limit) # charge-limit 60..100 | off — stop charging the battery at this level (laptops whose firmware allows it)
             PS=/sys/class/power_supply; TLPD=/etc/tlp.d
             # the laptop test has no real battery: it points this at a pretend one
@@ -120,5 +136,5 @@ STOP_CHARGE_THRESH_$name=$lim"
             # TLP sets the same limit again at every start, so it stays after a restart
             if [ "$lim" = 100 ]; then rm -f "$TLPD/50-velthon-charge.conf"; else printf '%s\n' "$conf" > "$TLPD/50-velthon-charge.conf"; fi
             echo "LIMIT $lim on $n battery" ;;
-  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove|apt-install|charge-limit"; exit 1 ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove|apt-install|charge-limit|release-disks"; exit 1 ;;
 esac

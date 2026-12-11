@@ -1,4 +1,13 @@
 #!/bin/sh
 # Opens the VELTHON installer (Calamares) from the live USB.
 if [ ! -d /run/live/medium ]; then notify-send "VELTHON" "VELTHON is already installed on this laptop."; exit 0; fi
-exec sudo -E env QT_QPA_PLATFORM="wayland;xcb" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" calamares
+pgrep -x calamares >/dev/null && exit 0
+# Nothing of the desktop sits over the installer: the Dock leaves while it runs (it comes with the installed system).
+pkill -f velthon/dock.py; pkill -f velthon/launchpad.py; pkill -f velthon/search.py
+# Free the disks first: a partition the live system has mounted, or uses as swap, stops the installer from
+# making new partitions on that disk ("failed to create partition").
+sudo /usr/lib/velthon/velthon-admin release-disks >"$HOME/.cache/velthon/release-disks.log" 2>&1
+sudo -E env QT_QPA_PLATFORM="wayland;xcb" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+  DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" calamares
+# closed without restarting: the live desktop gets its Dock back
+velthon-dock >/dev/null 2>&1 &

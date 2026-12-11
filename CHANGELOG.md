@@ -2,6 +2,11 @@
 
 ## 0.1 Preview (unreleased)
 
+- Installer: the Dock leaves while it runs and comes back if you close it; the window opens maximised so Back, Next
+  and Install stay on screen; every disk except the USB stick is unmounted and its swap turned off before the installer
+  partitions (a busy old partition stops it making new ones); the time zone starts on Toronto instead of a guess.
+  The laptop test now has an eMMC-style disk with a ChromeOS table and runs the installer's disk steps on it.
+- Desktop clock: digits set closer together, like the owner's lock screen.
 - New VELTHON apps: Calculator (replaces Galculator), Voice Recorder and Help and tips. The Store adds Backups (Déjà Dup)
   and Phone Link (KDE Connect). docs/apps.md lists every built-in app; the laptop test opens each app in All Apps.
 - Settings › Accessibility: high contrast look, magnifier (Super + = and Super + −), screen reader on or off

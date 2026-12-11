@@ -180,6 +180,75 @@ systemctl is-active keyd zramswap earlyoom tlp NetworkManager bluetooth lightdm 
 swapon --show >> $O/report.txt; free -m >> $O/report.txt; df -h / >> $O/report.txt
 cat /etc/os-release >> $O/report.txt; plymouth-set-default-theme >> $O/report.txt 2>&1
 ls /usr/share/themes /usr/share/icons >> $O/report.txt
+log "== installing onto an eMMC disk that held ChromeOS (H's Acer)"
+# The test laptop has an SD/eMMC-style disk (/dev/mmcblk*). It gets a ChromeOS-like table (12 partitions,
+# some only one sector long), then the installer's own disk steps run on it: new GPT table, EFI and system
+# partitions through sfdisk (what the installer's partition library runs), then FAT32 and ext4 file systems.
+SD=$(lsblk -dnpo NAME | grep -m1 mmcblk)
+chromeos() {
+  sudo umount -l /tmp/vt-state 2>/dev/null; sudo swapoff -a 2>/dev/null; sudo systemctl restart zramswap 2>/dev/null
+  printf '%s\n' 'label: gpt' \
+    'size=64MiB, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-A"' \
+    'size=1GiB, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-A"' \
+    'size=64MiB, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-B"' \
+    'size=1GiB, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-B"' \
+    'size=1, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-C"' \
+    'size=1, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-C"' \
+    'size=16MiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="OEM"' \
+    'size=1, type=2E0A753D-9E48-43B0-8337-B15192CB1B5E, name="reserved"' \
+    'size=1, type=2E0A753D-9E48-43B0-8337-B15192CB1B5E, name="reserved"' \
+    'size=1, type=CAB6E88E-ABF3-4102-A07A-D4BB9BE3C1D3, name="RWFW"' \
+    'size=64MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI-SYSTEM"' \
+    'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="STATE"' | sudo sfdisk --wipe always "$SD" > $O/sd-chromeos.txt 2>&1
+  sudo udevadm settle
+  sudo mkfs.ext4 -qF "${SD}p12" && sudo mkfs.ext4 -qF "${SD}p2" && sudo mkfs.ext4 -qF "${SD}p7" && sudo mkfs.vfat -F16 "${SD}p11" >/dev/null
+  sudo mkswap "${SD}p4" >/dev/null 2>&1
+  sudo udevadm settle; sleep 4
+}
+install_steps() {   # $1: label for the log
+  L=$O/sd-$1.txt; : > $L
+  printf 'label: gpt\nwrite\n' | sudo sfdisk --wipe=always "$SD" >>$L 2>&1 || return 1
+  sudo udevadm settle
+  printf '2048 614400\nwrite\n' | sudo sfdisk --force --append "$SD" >>$L 2>&1 || return 2
+  printf '616448 16777216\nwrite\n' | sudo sfdisk --force --append "$SD" >>$L 2>&1 || return 3
+  sudo sfdisk --part-type "$SD" 1 C12A7328-F81F-11D2-BA4B-00A0C93EC93B >>$L 2>&1
+  sudo udevadm settle
+  sudo sfdisk --list --output Device,UUID "$SD" >>$L 2>&1 || return 4
+  sudo mkfs.fat -F32 "${SD}p1" >>$L 2>&1 || return 5
+  sudo mkfs.ext4 -qF "${SD}p2" >>$L 2>&1 || return 6
+  return 0
+}
+if [ -n "$SD" ]; then
+  chromeos
+  auto=$(lsblk -lnpo NAME,MOUNTPOINTS "$SD" | awk 'NF>1' | tr '\n' ' '); log "INFO mounted by the live system on its own: ${auto:-nothing}; swap: $(awk 'NR>1{print $1}' /proc/swaps | tr '\n' ' ')"
+  # like a live system that mounted ChromeOS's own partition and used its swap
+  sudo mkdir -p /tmp/vt-state && sudo mount "${SD}p12" /tmp/vt-state && sudo swapon "${SD}p4"
+  install_steps busy; rc=$?
+  log "INFO installer disk steps with a partition still mounted and swap on: $( [ $rc = 0 ] && echo worked || echo "failed at step $rc" )"
+  grep -iE "busy|fail|error" $O/sd-busy.txt | head -3 >> $O/report.txt
+  chromeos
+  sudo mount "${SD}p12" /tmp/vt-state && sudo swapon "${SD}p4"
+  sudo /usr/lib/velthon/velthon-admin release-disks >> $O/report.txt 2>&1
+  install_steps fixed; rc=$?
+  if [ $rc = 0 ] && lsblk -no FSTYPE "${SD}p1" | grep -q vfat && lsblk -no FSTYPE "${SD}p2" | grep -q ext4; then
+    log "OK installer disk steps on the eMMC disk after VELTHON frees it: new table, EFI FAT32, system ext4"
+  else
+    log "FAIL installer disk steps on the eMMC disk failed at step $rc"; tail -8 $O/sd-fixed.txt >> $O/report.txt
+  fi
+  lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME "$SD" >> $O/report.txt 2>&1
+else
+  log "FAIL no eMMC-style disk in the test laptop"
+fi
+log "== the installer at laptop size: maximised, no Dock"
+velthon-install >$O/installer.log 2>&1 &
+for i in $(seq 1 60); do sleep 1; wlrctl toplevel list 2>/dev/null | grep -qi "calamares\|installer" && break; done
+sleep 8
+if wlrctl toplevel list 2>/dev/null | grep -qi "calamares\|installer"; then log "OK installer open in ${i} s"; else log "FAIL installer did not open"; tail -20 $O/installer.log >> $O/report.txt; fi
+pgrep -f velthon/dock.py >/dev/null && log "FAIL Dock still on screen while the installer runs" || log "OK no Dock while the installer runs"
+shot 29_installer_laptop 2
+wlrctl toplevel list >> $O/report.txt 2>&1
+sudo pkill -x calamares; sleep 6
+pgrep -f velthon/dock.py >/dev/null && log "OK Dock back after the installer closed" || log "FAIL Dock did not come back after the installer"
 log "== battery charge limit (issue #25) on a pretend battery"
 PB=/tmp/vt-battery; mkdir -p $PB/BAT0; echo 100 > $PB/BAT0/charge_control_end_threshold; echo 0 > $PB/BAT0/charge_control_start_threshold
 sudo VELTHON_TEST_PS=$PB /usr/lib/velthon/velthon-admin charge-limit 80 >> $O/report.txt 2>&1

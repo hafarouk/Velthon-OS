@@ -89,5 +89,8 @@
   </libinput>
   <windowRules>
     <windowRule identifier="velthon-settings" serverDecoration="yes"/>
+    <!-- the installer fills the screen on laptops, so its Back, Next and Install buttons are always on screen -->
+    <windowRule identifier="*calamares*"><action name="Maximize"/></windowRule>
+    <windowRule title="*Installer*"><action name="Maximize"/></windowRule>
   </windowRules>
 </labwc_config>
