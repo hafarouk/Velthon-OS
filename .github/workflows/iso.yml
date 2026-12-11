@@ -240,3 +240,28 @@ jobs:
           name: VELTHON-OS-source
           path: VELTHON-OS-*-source.iso
           compression-level: 0
+  publish-updates:
+    # VELTHON Update: a build that passed every test is published as the signed apt repository that installed
+    # PCs check (Settings › Software updates and the update reminder). Nothing is published if any test failed,
+    # if the repository isn't signed, or before the owner has added the two secrets (docs/updates.md).
+    needs: [build, test, boot, install]
+    if: github.ref_name == 'claude/project-thread-g9qm2r' || github.ref_name == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: velthon-apt-repo, path: repo }
+      - name: Publish to hafarouk/velthon-updates
+        env:
+          DEPLOY_KEY: ${{ secrets.VELTHON_UPDATES_DEPLOY_KEY }}
+        run: |
+          [ -n "$DEPLOY_KEY" ] || { echo "::notice::VELTHON_UPDATES_DEPLOY_KEY is not set yet: updates not published"; exit 0; }
+          [ -f repo/dists/trixie/InRelease ] || { echo "::error::The update repository isn't signed: not published"; exit 1; }
+          ls repo/pool/*/*/* 2>/dev/null | head; find repo -name '*.deb' | wc -l
+          mkdir -p ~/.ssh && printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+          cd repo && printf 'VELTHON OS updates. Installed VELTHON PCs get their updates from here.\n' > README.md
+          git init -q -b main && git config user.name "VELTHON updates" && git config user.email "updates@velthon.tech"
+          git add -A && git commit -qm "VELTHON update from build ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
+          git push -qf git@github.com:hafarouk/velthon-updates.git main
+          echo "::notice::Published VELTHON update from build ${GITHUB_RUN_NUMBER}"

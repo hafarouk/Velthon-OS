@@ -1,0 +1,6 @@
+#!/bin/sh
+# VELTHON Update: looks for new VELTHON versions every few hours (only VELTHON's own list, so it is quick).
+# Installing stays with the person: the desktop shows a reminder that opens Settings › Software updates.
+[ -f /etc/apt/sources.list.d/velthon.sources ] || exit 0
+[ -d /run/live/medium ] && exit 0
+exec apt-get update -qq -o Dir::Etc::sourcelist=sources.list.d/velthon.sources -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0

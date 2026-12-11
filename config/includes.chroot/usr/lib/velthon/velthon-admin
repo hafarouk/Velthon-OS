@@ -73,6 +73,20 @@ case "$1" in
               echo "SECUREBOOT: the driver is signed with this PC's own key (/var/lib/dkms/mok.pub), which must be enrolled once"
             fi
             /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true ;;
+  portable)  # make the USB stick VELTHON started from keep files and settings: an ext4 partition named
+            # "persistence" in the stick's free space (live-boot uses it with "keep my changes" in the boot menu)
+            src=$(findmnt -no SOURCE /run/live/medium 2>/dev/null) || { echo "not running from a USB stick"; exit 2; }
+            disk=/dev/$(lsblk -no PKNAME "$src" | head -1); [ -b "$disk" ] || { echo "no USB disk found"; exit 2; }
+            blkid -L persistence >/dev/null 2>&1 && { echo "ALREADY"; exit 0; }
+            free=$(sfdisk -F "$disk" 2>/dev/null | grep '^Unpartitioned space' | grep -o '[0-9]* bytes' | head -1 | cut -d' ' -f1)
+            [ "${free:-0}" -gt 1073741824 ] 2>/dev/null || { echo "less than 1 GB free on the stick"; exit 3; }
+            echo ',,L' | sfdisk --append --no-reread --force "$disk" >/dev/null
+            partprobe "$disk" 2>/dev/null || partx -u "$disk" 2>/dev/null || true; udevadm settle; sleep 1
+            part=$(lsblk -lnpo NAME,TYPE "$disk" | awk '$2 == "part" {p = $1} END {print p}')
+            [ -b "$part" ] || { echo "the new part of the stick wasn't found"; exit 4; }
+            mkfs.ext4 -q -F -L persistence -E nodiscard,lazy_itable_init=1 "$part"
+            m=$(mktemp -d); mount "$part" "$m"; echo "/ union" > "$m/persistence.conf"; umount "$m"; rmdir "$m"
+            echo "PORTABLE $part" ;;
   update-file)  # a VELTHON update downloaded as a file (the build's velthon-apt-repo .zip, a folder, or .debs):
             # only VELTHON's own packages are taken from it, and they are installed over the running system
             [ -e "$2" ] || { echo "no such file"; exit 2; }

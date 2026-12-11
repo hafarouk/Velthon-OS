@@ -1,0 +1,17 @@
+#!/bin/sh
+# VELTHON Update reminder (runs in the desktop session): when a new VELTHON version is ready, say so once per
+# version, with a button that opens Settings › Software updates. Nothing is installed without the person.
+[ -d /run/live/medium ] && exit 0
+S="$HOME/.config/velthon/update-notified"
+sleep 300
+while true; do
+  new=$(apt list --upgradable 2>/dev/null | grep -E '^velthon-os/' | sed 's/.* \([^ ]*\) all.*/\1/' | awk '{print $1}')
+  [ -z "$new" ] && new=$(apt list --upgradable 2>/dev/null | grep -o '^velthon-[a-z-]*/[^ ]* [^ ]*' | head -1 | awk '{print $2}')
+  if [ -n "$new" ] && [ "$new" != "$(cat "$S" 2>/dev/null)" ]; then
+    mkdir -p "$(dirname "$S")"; echo "$new" > "$S"
+    a=$(notify-send -a "VELTHON Update" -i software-update-available -t 0 -A open="Open Software updates" \
+        "A VELTHON update is ready" "Fixes and improvements. It installs on top of this laptop: your files, apps and settings stay.")
+    [ "$a" = open ] && velthon-settings updates &
+  fi
+  sleep 14400
+done

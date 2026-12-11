@@ -1,0 +1,10 @@
+[Unit]
+Description=VELTHON Update: look for new VELTHON versions
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/velthon/velthon-update-refresh
+Nice=10
+IOSchedulingClass=idle

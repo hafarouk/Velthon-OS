@@ -710,6 +710,21 @@ class More:
             self.set_upd("Updates installed. Restart when it suits you." if code == 0 else "Some updates didn't install. Try again later.")
         self.admin("upgrade", done=done)
 
+    def make_portable(self, *_):
+        self.port_btn.set_sensitive(False)
+        self.port_btn.set_label("Preparing…")
+
+        def done(code, out):
+            last = (out.strip().splitlines() or [""])[-1]
+            if code == 0:
+                self.port_btn.set_label("Done")
+                self.toast("Ready. Restart and choose “VELTHON OS — keep my changes” in the boot menu.")
+            else:
+                self.port_btn.set_sensitive(True)
+                self.port_btn.set_label("Make portable…")
+                self.toast("It couldn't be set up: " + last)
+        self.admin("portable", done=done)
+
     def update_file(self, *_):
         d = Gtk.FileChooserDialog(title="Choose the VELTHON update", transient_for=self, action=Gtk.FileChooserAction.OPEN)
         d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Install", Gtk.ResponseType.OK)
@@ -745,6 +760,15 @@ class More:
         bar.set_size_request(-1, 10)
         self.row(f"{human(free)} free of {human(total)}", f"{human(used)} used", None, "drive-harddisk")
         self.body.pack_start(bar, False, False, 4)
+        if os.path.exists("/run/live/medium"):
+            # the USB version: offer to keep files and settings on the stick (portable VELTHON)
+            keeping = os.path.isdir("/run/live/persistence") and bool(os.listdir("/run/live/persistence"))
+            if keeping:
+                self.row("This USB stick keeps your changes", "Your files and settings stay on the stick between starts.", None, "Vault")
+            else:
+                self.port_btn = self.button("Make portable…", self.make_portable, False)
+                self.row("Keep your changes on this USB stick", "Uses the stick's free space for your files and settings. "
+                         "Then start with “VELTHON OS — keep my changes” in the boot menu.", self.port_btn, "Vault")
         self.h2("What's using space")
         self.store_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.body.pack_start(self.store_box, False, False, 0)

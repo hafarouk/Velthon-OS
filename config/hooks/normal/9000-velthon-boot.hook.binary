@@ -31,12 +31,29 @@ if [ -d "$B/boot/grub" ]; then
   sed -i 's/set gfxmode=800x600/set gfxmode=auto/' "$B/boot/grub/config.cfg" 2>/dev/null || true
   # no start-up beep
   sed -i '/^insmod play/d; /^play /d' "$B/boot/grub/config.cfg" 2>/dev/null || true
+  # a second entry that keeps your files and settings on the USB stick (live-boot persistence, made in Settings)
+  if ! grep -q "keep my changes" "$B/boot/grub/grub.cfg"; then
+    awk '{ print }
+      /menuentry "Start VELTHON OS"/ && !done { inb = 1; buf = $0 "\n"; next }
+      inb { buf = buf $0 "\n"; if ($0 ~ /^[ \t]*}/) { inb = 0; done = 1; b = buf
+            sub(/Start VELTHON OS/, "VELTHON OS — keep my changes (portable USB)", b); sub(/--hotkey=[a-z]/, "--hotkey=k", b)
+            gsub(/boot=live /, "boot=live persistence ", b); printf "%s", b } }' "$B/boot/grub/grub.cfg" > /tmp/grub.cfg && mv /tmp/grub.cfg "$B/boot/grub/grub.cfg"
+  fi
   grep -rn "menuentry\|submenu" "$B/boot/grub/grub.cfg" | head -12
 fi
 # --- isolinux / syslinux (older BIOS)
 for d in "$B/isolinux" "$B/syslinux"; do
   [ -d "$d" ] || continue
   find "$d" -name '*.cfg' | while read f; do rename "$f"; done
+  # the same "keep my changes" entry for older BIOS PCs
+  if [ -f "$d/live.cfg" ] && ! grep -q "keep my changes" "$d/live.cfg"; then
+    awk '{ print }
+      /^label / && !done && !inb { inb = 1; buf = ""; }
+      inb { if ($0 ~ /^label /) l = $0; buf = buf $0 "\n"; if ($0 ~ /append /) { inb = 0; done = 1; b = buf
+            sub(/^label [^\n]*/, "label velthon-portable", b); sub(/menu label [^\n]*/, "menu label VELTHON OS - keep my changes (portable USB)", b)
+            sub(/[ \t]*menu default\n/, "", b); gsub(/boot=live /, "boot=live persistence ", b); printf "\n%s", b } }' "$d/live.cfg" > /tmp/live.cfg && mv /tmp/live.cfg "$d/live.cfg"
+    grep -n "label\|append" "$d/live.cfg" | head -12
+  fi
   [ -f "$d/splash.png" ] && cp "$A/splash-640.png" "$d/splash.png"
   if [ -f "$d/stdmenu.cfg" ]; then cat >> "$d/stdmenu.cfg" <<'CFG'
 menu vshift 14
