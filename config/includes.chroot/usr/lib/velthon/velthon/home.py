@@ -28,7 +28,7 @@ GLib.set_prgname("velthon-home")
 class BigClock(Gtk.DrawingArea):
     """The VELTHON clock, after the owner's phone lock screen: very large, heavy, narrow digits set tight, standing on a
     thick gold line that starts under the first digit and runs on to the right. The line only touches the base of the
-    digits, so every digit stays easy to read. Font: Roboto Condensed Bold (SIL Open Font License), narrowed a little."""
+    digits, so every digit stays easy to read. Font: Roboto Condensed Bold (SIL Open Font License; a static Bold instance of the variable font), narrowed a little."""
     NARROW = 0.86        # horizontal scale of the digits, for the tall narrow look
     TRACK = -0.05        # letter spacing, in ems
 
@@ -65,7 +65,7 @@ class BigClock(Gtk.DrawingArea):
         ink, _log = lay.get_pixel_extents()
         cr.save()
         cr.scale(self.NARROW, 1)
-        x, y = -ink.x / self.NARROW + 0, -ink.y
+        x, y = -ink.x + 1, -ink.y      # in the narrowed space: the first digit starts at the left edge
         if self.shadow:
             cr.set_source_rgba(0, 0, 0, 0.25)
             cr.move_to(x + 1, y + 3)
