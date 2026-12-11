@@ -127,7 +127,8 @@ class Home(Gtk.Window):
         if C.settings().get("desktop_today", True) and self.style_name == "velthon":
             self.today = today.Today(sh)
             overlay.add_overlay(self.today)
-            self.items.set_margin_end(today.WIDTH + 36 + 16)      # desktop folders sit just left of the cards
+            self.items.set_margin_end(today.WIDTH + 36 + 24)      # desktop folders sit just left of the cards
+            self.today.connect("size-allocate", lambda w, r: GLib.idle_add(self.items.set_margin_end, r.width + 36 + 24))
             self.vc_event.set_no_show_all(True)
             self.vc_event.hide()
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
