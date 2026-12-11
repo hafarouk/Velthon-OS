@@ -271,6 +271,13 @@ while IFS="$(printf '\t')" read -r id file name; do
   python3 -c "import gi, sys; gi.require_version('Gio', '2.0'); from gi.repository import Gio; Gio.DesktopAppInfo.new_from_filename(sys.argv[1]).launch([], None)" "$file" >$O/app-$id.log 2>&1
   new=""
   for i in $(seq 1 25); do sleep 1; new=$(wlrctl toplevel list 2>/dev/null | sort | comm -13 $O/tl0.txt - | head -1); [ -n "$new" ] && break; done
+  if [ -z "$new" ]; then
+    # not through All Apps' own way of starting it: try its command line once, to show what it says
+    ex=$(grep -m1 '^Exec=' "$file" | cut -d= -f2- | sed 's/ %[fFuUick]//g; s/%%/%/g')
+    log "INFO $name: no window through All Apps after 25 s; trying its command: $ex"
+    sh -c "$ex" >>$O/app-$id.log 2>&1 &
+    for i in $(seq 1 25); do sleep 1; new=$(wlrctl toplevel list 2>/dev/null | sort | comm -13 $O/tl0.txt - | head -1); [ -n "$new" ] && break; done
+  fi
   if [ -n "$new" ]; then
     opened=$((opened + 1)); log "OK opens: $name in ${i} s"; shot "28_app_${id%.desktop}" 2
     wlrctl toplevel close "app_id:${new%%: *}" 2>/dev/null; sleep 1

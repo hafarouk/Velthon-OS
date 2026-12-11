@@ -23,7 +23,8 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 EOF
 apt-get update -qq
 
-mapfile -t WANT < <(awk 'NF==2 {print $1 "=" $2}' manifest/source-packages.txt)
+# VELTHON's own packages (velthon-*) are built from this repository, whose source goes in velthon-os-src.tar.gz.
+mapfile -t WANT < <(awk 'NF==2 && $1 !~ /^velthon-/ {print $1 "=" $2}' manifest/source-packages.txt)
 echo "${#WANT[@]} source packages"
 
 # Never in the image: Microsoft fonts or software, Google apps, ARM translation add-ons (issue #27)
