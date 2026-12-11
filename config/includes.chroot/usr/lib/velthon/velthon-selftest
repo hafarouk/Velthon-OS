@@ -122,8 +122,15 @@ US
     [ -f "$HOME/.cache/calamares/session.log" ] && L=$HOME/.cache/calamares/session.log
     sudo tail -400 $L 2>/dev/null | grep -qE "Installation failed|installation failed|JobResult.*error" && { state=failed; break; }
     grep -q "ERROR: Installation failed" $O/installer.log 2>/dev/null && { state=failed; grep -A2 "Installation failed" $O/installer.log >> $O/report.txt; break; }
-    sudo grep -qE "ViewModule.*finished|finished@finished|Installation finished|All done" $L 2>/dev/null && \
-      ! pgrep -f "unsquashfs|rsync|grub-install|update-initramfs|apt-get" >/dev/null && { state=done; break; }
+    # done = the installer started its last job ("( N / N )"), nothing heavy is still running, and the log has been
+    # quiet for a minute (its start-up log also says "finished@finished", which is not the end of the install)
+    last=$(sudo grep -oE "Starting job .*\( *[0-9]+ */ *[0-9]+ *\)" $L 2>/dev/null | tail -1)
+    n=$(echo "$last" | sed -nE 's/.*\( *([0-9]+) *\/ *([0-9]+) *\).*/\1/p'); tot=$(echo "$last" | sed -nE 's/.*\( *([0-9]+) *\/ *([0-9]+) *\).*/\2/p')
+    echo "-- installer job ${n:-?} of ${tot:-?}: $(echo "$last" | cut -c1-120)" >> $O/report.txt
+    if [ -n "$n" ] && [ "$n" = "$tot" ] && ! pgrep -f "unsquashfs|rsync|grub-install|update-initramfs|apt-get|dpkg" >/dev/null; then
+      sz=$(sudo stat -c %s $L 2>/dev/null); sleep 60
+      [ "$sz" = "$(sudo stat -c %s $L 2>/dev/null)" ] && { state=done; break; }
+    fi
     [ $((m % 4)) = 0 ] && shot "30_install_9_${m}" 0
     [ $((m % 2)) = 0 ] && { echo "-- install minute $((m / 2)): $(sudo tail -1 $L 2>/dev/null | cut -c1-160)"; } >> $O/report.txt
   done
