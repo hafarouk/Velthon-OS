@@ -162,8 +162,9 @@ class Dock(Gtk.Window):
         tile, ring = C.tile_style(t)
         edge = "transparent" if s.get("dock_glass") == "clear" else t['edge']
         if s.get("dock_glass", "theme") == "theme" and not t["dark"]:
-            glass = C.with_alpha(t['glass'], 0.90)  # light themes: a more solid Dock, so it stands out on light wallpapers
             edge = C.with_alpha(t['text'], 0.16)
+        if s.get("dock_glass") != "clear":
+            glass = C.with_alpha(glass, C.dock_opacity())   # see-through level from Settings (50% by default)
         shadow = "none" if s.get("dock_glass") == "clear" or C.reduced_effects() else (
             "0 6px 16px rgba(0,0,0,0.30)" if t["dark"] else "0 6px 16px rgba(0,0,0,0.20)")
         extra = f"""

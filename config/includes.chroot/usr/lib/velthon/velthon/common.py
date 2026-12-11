@@ -189,6 +189,14 @@ def reduced_effects():
     return hardware().get("tier") == "light"
 
 
+def dock_opacity():
+    """How see-through the Dock and taskbar are (Settings › Dock & taskbar), 0.2 to 1.0; 50% by default."""
+    try:
+        return max(0.2, min(1.0, int(settings().get("dock_opacity", 50)) / 100))
+    except Exception:
+        return 0.5
+
+
 def with_alpha(color, a):
     """The same colour with another opacity: "#RRGGBB" or "rgba(r,g,b,x)" -> "rgba(r,g,b,a)"."""
     c = color.strip()

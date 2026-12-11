@@ -96,9 +96,10 @@ class Bar(Gtk.Window):
     # ------------------------------------------------------------------ look
     def css(self):
         t = C.theme()
-        solid = C.with_alpha(t["surface"], 0.97) if not t["dark"] else C.with_alpha(t["bg"], 0.94)
-        glass = C.with_alpha(t["glass"], 0.85)
-        bar_bg = {"taskbar": solid, "shelf": C.with_alpha(t["glass"], 0.55), "side": glass}[self.style_name]
+        op = C.dock_opacity()        # see-through level from Settings › Dock & taskbar (50% by default)
+        solid = C.with_alpha(t["surface"] if not t["dark"] else t["bg"], op)
+        glass = C.with_alpha(t["glass"], op)
+        bar_bg = {"taskbar": solid, "shelf": glass, "side": glass}[self.style_name]
         border = "border-top: 1px solid %s;" % t["edge"] if self.style_name == "taskbar" else "border: 1px solid %s;" % t["edge"]
         radius = "0" if self.style_name == "taskbar" else ("0" if self.style_name == "shelf" else "18px")
         hover = C.with_alpha(t["text"], 0.08)

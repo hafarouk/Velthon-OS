@@ -768,6 +768,8 @@ class Settings(More, Gtk.Window):
         if s.get("dock_style", "dock") == "taskbar":
             self.row("Centre the taskbar apps", "Off: apps sit next to Search on the left",
                      self.switch(s.get("taskbar_center", True), lambda v: C.save(taskbar_center=v)), "Spaces")
+        self.row("Opacity", "How solid the Dock or taskbar looks. 50% lets the wallpaper show through.",
+                 self.slider(20, 100, int(s.get("dock_opacity", 50)), lambda v: C.save(dock_opacity=int(v))), "Display")
         if s.get("dock_style", "dock") != "dock":
             return
         self.h2("Dock")
