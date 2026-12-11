@@ -41,7 +41,8 @@ class BigClock(Gtk.DrawingArea):
 
     def layout(self, cr=None):
         lay = PangoCairo.create_layout(cr) if cr else self.create_pango_layout("")
-        fd = Pango.FontDescription.from_string("Roboto Condensed")
+        fd = Pango.FontDescription()
+        fd.set_family("Roboto Condensed")    # set directly: as a string Pango reads "Condensed" as a width, not the name
         fd.set_weight(Pango.Weight.BOLD)
         fd.set_absolute_size(self.px / 0.73 * Pango.SCALE)     # digit height = px
         lay.set_font_description(fd)
