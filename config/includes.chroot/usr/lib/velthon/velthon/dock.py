@@ -109,6 +109,7 @@ class Dock(Gtk.Window):
     def __init__(self):
         super().__init__()
         self.s = C.settings()
+        self.reduced = C.reduced_effects()
         self.size = int(self.s["dock_size"])
         self.items = []
         self.mouse_x = None
@@ -157,7 +158,7 @@ class Dock(Gtk.Window):
         if s.get("dock_glass", "theme") == "theme" and not t["dark"]:
             glass = C.with_alpha(t['glass'], 0.90)  # light themes: a more solid Dock, so it stands out on light wallpapers
             edge = C.with_alpha(t['text'], 0.16)
-        shadow = "none" if s.get("dock_glass") == "clear" else (
+        shadow = "none" if s.get("dock_glass") == "clear" or C.reduced_effects() else (
             "0 6px 16px rgba(0,0,0,0.30)" if t["dark"] else "0 6px 16px rgba(0,0,0,0.20)")
         extra = f"""
         window, window.background, .background {{ background-color: transparent; background-image: none; box-shadow: none; }}
@@ -229,6 +230,7 @@ class Dock(Gtk.Window):
 
     def reload(self):
         self.s = C.settings()
+        self.reduced = C.reduced_effects()
         self.size = int(self.s["dock_size"])
         self.build()
         return False
@@ -261,7 +263,7 @@ class Dock(Gtk.Window):
 
     # ---------------------------------------------------------- magnification
     def on_motion(self, _w, ev):
-        if not self.s["dock_magnify"]:
+        if not self.s["dock_magnify"] or self.reduced:
             return False
         self.mouse_x = ev.x
         self.relayout()

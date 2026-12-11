@@ -41,6 +41,7 @@ DEFAULTS = {
     "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
     "city": "",
     "desktop_clock": "velthon",
+    "effects": "auto",
     "desktop_details": True,
 }
 
@@ -100,6 +101,23 @@ def apply_theme_pack(key):
 
 def theme():
     return THEMES.get(settings()["theme"], THEMES["gold-night"])
+
+
+def hardware():
+    try:
+        with open("/var/lib/velthon/hardware.json") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def reduced_effects():
+    """Light mode for older PCs: no moving sky, no Dock magnifying or shadow, no start-up animation.
+    Settings › Appearance › Effects: Automatic (light mode when the hardware check rates this PC "light"), Full, Reduced."""
+    e = settings().get("effects", "auto")
+    if e in ("full", "reduced"):
+        return e == "reduced"
+    return hardware().get("tier") == "light"
 
 
 def with_alpha(color, a):

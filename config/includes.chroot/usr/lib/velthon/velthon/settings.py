@@ -383,6 +383,15 @@ class Settings(More, Gtk.Window):
         self.row("Status and next event", "Date, Wi-Fi and battery above the clock; greeting, weather and your next "
                  "calendar event under it. No place names.",
                  self.switch(s.get("desktop_details", True), lambda v: C.save(desktop_details=v)), "x-office-calendar")
+        fx = Gtk.ComboBoxText()
+        light = C.hardware().get("tier") == "light"
+        for code, name in (("auto", "Automatic (" + ("light mode on this PC" if light else "full on this PC") + ")"),
+                           ("full", "Full"), ("reduced", "Reduced (faster on older PCs)")):
+            fx.append(code, name)
+        fx.set_active_id(s.get("effects", "auto"))
+        fx.connect("changed", lambda c: C.save(effects=c.get_active_id()))
+        self.row("Effects", "Reduced keeps the sky still, turns off Dock magnifying and shadows and skips the start-up "
+                 "animation", fx, "preferences-desktop-effects")
         self.row("VELTHON intro", "Play the VELTHON logo animation when the laptop starts",
                  self.switch(s.get("intro", True), lambda v: C.save(intro=v)), "start-here")
         self.row("Watch the intro now", None, self.button("Play", lambda: C.run("velthon-intro", "--force"), False), "media-playback-start")

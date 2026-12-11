@@ -167,7 +167,8 @@ class Home(Gtk.Window):
         self.tick()
         GLib.timeout_add_seconds(15, self.tick)
         self.cache = None
-        GLib.timeout_add(250, self.animate)
+        if not C.reduced_effects():          # light mode: the sky stays still (no redraws while idle)
+            GLib.timeout_add(250, self.animate)
         C.refresh_weather(self.got_weather)
         GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)

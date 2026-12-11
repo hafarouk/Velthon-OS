@@ -2,8 +2,17 @@
 # Automatic test, only when the laptop is started with "velthon.test" (used by the VELTHON build robot).
 grep -q velthon.test /proc/cmdline || exit 0
 O=/tmp/vt; mkdir -p $O; cd $O
+T0=$(cut -d' ' -f1 /proc/uptime)   # the desktop has just started: seconds since the kernel started
 log() { echo "$(date +%T) $*" >> $O/report.txt; }
 shot() { sleep ${2:-4}; grim "$O/$1.png" && log "SHOT $1" || log "NOSHOT $1"; }
+# share of processor time in use over $1 seconds, all cores (from /proc/stat)
+cpu_busy() {
+  read -r _ a b c d e f g _ < /proc/stat; t1=$((a + b + c + d + e + f + g)); i1=$((d + e))
+  sleep "$1"
+  read -r _ a b c d e f g _ < /proc/stat; t2=$((a + b + c + d + e + f + g)); i2=$((d + e))
+  echo $(( 100 * ((t2 - t1) - (i2 - i1)) / (t2 - t1) ))
+}
+vset() { python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; C.save($1)"; }
 alive() { pgrep -f "$1" >/dev/null && log "OK running: $1" || log "FAIL not running: $1"; }
 # copy the results to the test's results disk and switch off
 finish() {
@@ -26,6 +35,8 @@ if grep -qi google /sys/class/dmi/id/sys_vendor 2>/dev/null; then :; elif [ -e /
 command -v flatpak >/dev/null && log "OK flatpak present" || log "FAIL flatpak missing"
 for d in velthon-appimage velthon-apk velthon-exe; do [ -f /usr/share/applications/$d.desktop ] && log "OK handler $d" || log "FAIL handler $d missing"; done
 shot 01_first_login 2
+log "PERF desktop ready $(awk -v t="$T0" 'BEGIN { printf "%.0f", t }') s after the kernel started (virtual laptop, 2 cores)"
+systemd-analyze 2>/dev/null | head -1 >> $O/report.txt
 # "velthon.test=boot": the start-up check of the boot test (BIOS, UEFI, Secure Boot): desktop up, then stop
 if grep -q "velthon.test=boot" /proc/cmdline; then
   if [ -d /sys/firmware/efi ]; then
@@ -42,6 +53,19 @@ fi
 mkdir -p "$HOME/.local/share/velthon"
 [ -f "$HOME/.local/share/velthon/events.json" ] || echo "{\"$(date -d tomorrow +%F)\": [[\"09:30\", \"Design review\"]]}" > "$HOME/.local/share/velthon/events.json"
 shot 01b_desktop_clock 17
+# performance at idle: memory, processor, the heaviest programs, the slowest start-up services
+sleep 10
+log "PERF memory in use at idle: $(free -m | awk '/Mem:/ {print $3}') MB of $(free -m | awk '/Mem:/ {print $2}') MB"
+log "PERF processor busy at idle: $(cpu_busy 10)% (effects: $(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; print('reduced' if C.reduced_effects() else 'full')"))"
+{ echo "-- biggest programs (memory KB, processor %)"; ps -eo rss,pcpu,args --sort=-rss | head -12 | cut -c1-120
+  echo "-- slowest start-up services"; systemd-analyze blame 2>/dev/null | head -12; } >> $O/report.txt
+# the living sky with full effects and in light mode
+WP=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; print(C.settings().get('wallpaper'))")
+vset 'wallpaper="sky", effects="full"'; sleep 8
+log "PERF processor busy, living sky, full effects: $(cpu_busy 10)%"
+vset 'effects="reduced"'; sleep 8
+log "PERF processor busy, living sky, light mode: $(cpu_busy 10)%"
+vset "wallpaper='$WP', effects='auto'"; sleep 4
 # your own folders: a colour, a renamed folder and an app moved into a new folder
 python3 - <<'PY' >> $O/report.txt 2>&1
 import sys; sys.path.insert(0, "/usr/lib/velthon")
