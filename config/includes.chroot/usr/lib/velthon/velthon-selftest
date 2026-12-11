@@ -323,7 +323,8 @@ if [ -n "$SD" ]; then
   sudo mount "${SD}p12" /tmp/vt-state && sudo swapon "${SD}p4"
   sudo /usr/lib/velthon/velthon-admin release-disks >> $O/report.txt 2>&1
   install_steps fixed; rc=$?
-  if [ $rc = 0 ] && lsblk -no FSTYPE "${SD}p1" | grep -q vfat && lsblk -no FSTYPE "${SD}p2" | grep -q ext4; then
+  sudo udevadm settle; sleep 1     # let the system register the new file systems before reading them back
+  if [ $rc = 0 ] && sudo blkid -o value -s TYPE "${SD}p1" | grep -q vfat && sudo blkid -o value -s TYPE "${SD}p2" | grep -q ext4; then
     log "OK installer disk steps on the eMMC disk after VELTHON frees it: new table, EFI FAT32, system ext4"
   else
     log "FAIL installer disk steps on the eMMC disk failed at step $rc"; tail -8 $O/sd-fixed.txt >> $O/report.txt
