@@ -40,11 +40,16 @@ case "$cmd" in
       swayidle -w timeout 600 'velthon-session lock' timeout 630 'wlopm --off "*"' resume 'wlopm --on "*"' before-sleep 'velthon-session lock' &
     fi
     [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
+    [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
     grep -q velthon.test /proc/cmdline && /usr/lib/velthon/velthon-selftest &
     # first run: open the setup checklist once
     [ -f "$CONF/welcomed" ] || { mkdir -p "$CONF"; touch "$CONF/welcomed"; sleep 3; velthon-settings setup & }
     ;;
+  screen-reader)
+    # Super + Alt + S: turn the screen reader on or off, and remember it for the next start
+    if pgrep -x orca >/dev/null; then pkill -x orca; rm -f "$CONF/screen-reader"; notify-send -a VELTHON "Screen reader off"
+    else mkdir -p "$CONF"; touch "$CONF/screen-reader"; orca --replace >/dev/null 2>&1 & notify-send -a VELTHON "Screen reader on"; fi ;;
   apply-theme)
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme

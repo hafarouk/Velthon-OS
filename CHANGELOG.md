@@ -2,6 +2,10 @@
 
 ## 0.1 Preview (unreleased)
 
+- New VELTHON apps: Calculator (replaces Galculator), Voice Recorder and Help and tips. The Store adds Backups (Déjà Dup)
+  and Phone Link (KDE Connect). docs/apps.md lists every built-in app; the laptop test opens each app in All Apps.
+- Settings › Accessibility: high contrast look, magnifier (Super + = and Super + −), screen reader on or off
+  (also Super + Alt + S). Settings › Appearance › Weather turns the desktop's weather and its lookups off.
 - VELTHON ships as Debian packages (velthon-desktop, -branding, -defaults, -hwdetect, -app-layers and the velthon-os
   metapackage), and the image is built from them. Settings › Software updates and About show the real version and build.
   Every build tests updating a PC from one build to the next through Settings. Signing and publishing the update

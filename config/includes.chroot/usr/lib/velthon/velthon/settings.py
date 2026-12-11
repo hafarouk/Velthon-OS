@@ -21,7 +21,7 @@ PANELS = [
     ("wifi", "Wi‑Fi", "network-wireless", "Network"), ("bluetooth", "Bluetooth", "bluetooth", "Network"),
     ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock", "user-desktop", "Personal"),
     ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),
-    ("display", "Display", "video-display", "Personal"),
+    ("display", "Display", "video-display", "Personal"), ("access", "Accessibility", "preferences-desktop-accessibility", "Personal"),
     ("mouse", "Mouse & touchpad", "input-mouse", "Devices"), ("keyboard", "Keyboard", "input-keyboard", "Devices"),
     ("printers", "Printers", "printer", "Devices"), ("battery", "Battery", "battery", "Devices"),
     ("users", "Users & password", "system-users", "People"), ("accounts", "Accounts", "Mail", "People"),
@@ -193,6 +193,42 @@ class Settings(More, Gtk.Window):
         self.row(f"{left} steps left" if left else "All set", "Tap each step. It ticks itself when done.")
         for title, done, cmd in steps:
             self.row(("✓  " if done else "○  ") + title, None, None if done else self.button("Open", lambda c=cmd: C.run(*c)))
+
+    def p_access(self):
+        self.clear("Accessibility")
+        s = C.settings()
+        self.h2("Seeing")
+        self.row("High contrast", "White on black with yellow for what you can press, in VELTHON and its apps",
+                 self.switch(s.get("theme") == "high-contrast", self.high_contrast), "preferences-desktop-theme")
+        self.row("Bigger text and icons", "Appearance › Size", self.button("Open", lambda: self.show_panel("appearance"), False), "zoom-in")
+        self.row("Magnifier", "Super + =  zooms in, Super + −  zooms out, Super + 0  turns the magnifier on or off",
+                 self.button("Turn on", lambda: C.run("wtype", "-M", "logo", "0", "-m", "logo"), False), "zoom-in")
+        self.h2("Hearing and speech")
+        self.row("Screen reader", "Orca reads out what is on the screen and what you type. Super + Alt + S also turns it on or off.",
+                 self.switch(os.path.exists(os.path.join(C.CONF_DIR, "screen-reader")), self.screen_reader), "audio-speakers")
+        self.h2("Typing and pointing")
+        self.row("Keyboard and its shortcuts", "Keyboard", self.button("Open", lambda: self.show_panel("keyboard"), False), "input-keyboard")
+        self.row("Pointer speed and tap to click", "Mouse & touchpad", self.button("Open", lambda: self.show_panel("mouse"), False), "input-mouse")
+        self.row("All keyboard shortcuts", "Help and tips", self.button("Open", lambda: C.run("velthon-help", "keyboard"), False), "help-browser")
+
+    def high_contrast(self, on):
+        s = C.settings()
+        if on:
+            C.save(theme_before_contrast=s.get("theme", "gold-night"))
+            C.apply_theme_pack("high-contrast")
+        else:
+            C.apply_theme_pack(s.get("theme_before_contrast") or "gold-night")
+        C.run("velthon-session", "apply-theme")
+
+    def screen_reader(self, on):
+        f = os.path.join(C.CONF_DIR, "screen-reader")
+        if on:
+            open(f, "w").close()
+            C.run("orca", "--replace")
+        else:
+            if os.path.exists(f):
+                os.remove(f)
+            sh("pkill", "-x", "orca")
 
     def p_wifi(self):
         self.clear("Wi‑Fi")

@@ -31,7 +31,7 @@ otherwise it ships a proven open-source app, shown under its real name, maker an
 | Weather | | image | planned; waiting on the choice of weather service (see below) |
 | Photos | | image | planned; Ristretto opens photos today |
 | Music | | image | planned; Celluloid plays music today |
-| Magnifier and high contrast | | image | planned |
+| Accessibility in Settings: high contrast, magnifier (Super + = / −), screen reader switch (Super + Alt + S) | `velthon-settings access` | image | done |
 | Firewall page in Settings | | image | planned |
 
 ## Shipped open-source apps

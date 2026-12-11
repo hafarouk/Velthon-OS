@@ -53,6 +53,11 @@
     <keybind key="A-S-Tab"><action name="PreviousWindow"/></keybind>
     <keybind key="W-Tab"><action name="NextWindow"/></keybind>
     <keybind key="F11"><action name="ToggleFullscreen"/></keybind>
+    <!-- accessibility: magnifier and screen reader (Settings › Accessibility) -->
+    <keybind key="W-equal"><action name="ZoomIn"/></keybind>
+    <keybind key="W-minus"><action name="ZoomOut"/></keybind>
+    <keybind key="W-0"><action name="ToggleMagnify"/></keybind>
+    <keybind key="W-A-s"><action name="Execute" command="velthon-session screen-reader"/></keybind>
     <keybind key="Print"><action name="Execute" command="velthon-session screenshot"/></keybind>
     <keybind key="W-S-3"><action name="Execute" command="velthon-session screenshot"/></keybind>
     <keybind key="W-S-4"><action name="Execute" command="velthon-session screenshot area"/></keybind>
