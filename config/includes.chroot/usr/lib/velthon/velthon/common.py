@@ -41,6 +41,7 @@ DEFAULTS = {
     "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
     "city": "",
     "desktop_clock": "velthon",
+    "icon_style": "line",
     "effects": "auto",
     "desktop_details": True,
 }
@@ -202,6 +203,8 @@ def tile_style(t=None):
     """Background and outline of app tiles (Dock and All Apps), from Settings › Dock."""
     t = t or theme()
     s = settings()
+    if s.get("gold_icons", True) and s.get("icon_style", "line") == "tiles":
+        return "rgba(0,0,0,0)", "1px solid transparent"     # VELTHON Tiles icons carry their own tile
     tile = dict((k, v) for k, _n, v in DOCK_TILES).get(s.get("dock_tile", "theme")) or ('#0B0B0B' if t['dark'] else '#FFFFFF')
     if tile == "accent":
         tile = t['accent']
@@ -399,8 +402,47 @@ def vicon_for(a_or_name):
     return None
 
 
-def vicon_pixbuf(name, size, color):
+# VELTHON Tiles: VELTHON's second icon design (Settings › Appearance › Icon design). Each icon is a rounded tile with
+# a soft top-to-bottom gradient in a colour chosen for what the app does, and the VELTHON line drawing in white on it.
+TILE_COLORS = {
+    "Browser": "#2F6BFF", "Files": "#E9A23B", "Terminal": "#2B2E35", "Edit": "#F08C2E", "Notes": "#F2B705", "Calc": "#5B6470",
+    "Mail": "#2F86F6", "Calendar": "#E5484D", "Clock": "#1F2430", "Music": "#E3466B", "Play": "#D93D5C", "Camera": "#3E4A59",
+    "Gallery": "#8E5CF7", "Document": "#1F8F5F", "Messages": "#14A37F", "Phone": "#1FAE54", "Settings": "#6B7280",
+    "Store": "#0E9DE0", "Android": "#3DA35D", "Install": "#C8A100", "Search": "#3A63D8", "Spaces": "#7A5AF8",
+    "Vault": "#2D3748", "Weather": "#3BA0F0", "Copy": "#4C5A6B", "Battery": "#22A15B", "Keypad": "#4B5563",
+    "AllApps": "#C8A100", "Recents": "#64748B", "Display": "#0EA5A5", "Trash": "#6B7280", "Download": "#0EA5A5",
+    "Contacts": "#F08C2E", "Wifi": "#2F6BFF", "Bluetooth": "#2F6BFF", "Record": "#E5484D",
+}
+
+
+def icon_style():
+    return settings().get("icon_style", "line")
+
+
+def _tile_color(name):
+    if name in TILE_COLORS:
+        return TILE_COLORS[name]
+    palette = ("#2F6BFF", "#14A37F", "#E5484D", "#8E5CF7", "#F08C2E", "#0EA5A5", "#E3466B", "#C8A100")
+    return palette[int(hashlib.md5(name.encode()).hexdigest(), 16) % len(palette)]
+
+
+def vicon_pixbuf(name, size, color, style=None):
     line, accent = VICONS[name]
+    if (style or icon_style()) == "tiles":
+        base = _tile_color(name)
+        r, g, b = (int(base[i:i + 2], 16) for i in (1, 3, 5))
+        top = "#%02X%02X%02X" % tuple(min(255, int(c + (255 - c) * 0.18)) for c in (r, g, b))
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
+               f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
+               f'<stop offset="1" stop-color="{base}"/></linearGradient></defs>'
+               f'<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#g)"/>'
+               f'<rect x="2.5" y="2.5" width="43" height="43" rx="12.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16"/>'
+               f'<g transform="translate(10 10) scale(1.1667)" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">'
+               f'<path d="{line}" stroke-width="1.7"/><path d="{accent}" stroke-width="2"/></g></svg>')
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.write(svg.encode())
+        loader.close()
+        return loader.get_pixbuf()
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
            f'stroke-linecap="round" stroke-linejoin="round"><path d="{line}" stroke="{color}" stroke-width="1.6"/>'
            f'<path d="{accent}" stroke="{color}" stroke-width="1.9"/></svg>')
@@ -443,7 +485,7 @@ def icon(a_or_name, size, gold=None):
         gicon = a_or_name.get_icon() or Gio.ThemedIcon.new("application-x-executable")
         key = gicon.to_string() or app_id(a_or_name)
     color = icon_color()
-    tag = hashlib.md5(f"{key}|{size}|{gold}|{color}".encode()).hexdigest()
+    tag = hashlib.md5(f"{key}|{size}|{gold}|{color}|{icon_style()}".encode()).hexdigest()
     cached = os.path.join(CACHE, "icons", tag + ".png")
     if os.path.exists(cached):
         try:
@@ -471,8 +513,7 @@ def icon(a_or_name, size, gold=None):
             return None
     if pb.get_width() != size:
         pb = pb.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
-    if gold:
-        pb = _tint_gold(pb, color, size)
+    # Other projects' icons (app logos) are shown as their makers drew them, never recoloured (issue #27).
     try:
         pb.savev(cached, "png", [], [])
     except Exception:

@@ -18,6 +18,8 @@
   build makes VELTHON-OS-<version>-source.iso to publish next to the image. The licence notice says so.
 - Starts with Secure Boot on: the image uses Debian's signed boot files. Every build starts it through its own boot
   menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot, and fails if the desktop doesn't come up.
+- Icon design: VELTHON Tiles, a second VELTHON icon design (white line drawings on colourful rounded tiles), next to
+  VELTHON Line in Settings › Appearance. App logos from other projects are shown as their makers drew them.
 - Polish: All Apps is a centred grid of laptop-sized cells with even spacing and softer folder corners; App Center
   buttons are compact pills centred in their rows; theme cards in Settings are filled edge to edge; text fields get a
   soft focus ring instead of a hard yellow border.

@@ -82,6 +82,10 @@ print(time.strftime("%H:%M:%S ") + ("OK folders: " if "Work" in names and (not t
 PY
 velthon-launchpad >/dev/null 2>&1 & shot 03b_folders_custom 6; pkill -f velthon/launchpad.py
 velthon-launchpad --folder Media >/dev/null 2>&1 & shot 03c_folder_open 6; pkill -f velthon/launchpad.py
+# the second icon design, VELTHON Tiles, on the Dock and in All Apps
+vset 'icon_style="tiles"'; sleep 4; shot 03d_tiles_desktop 2
+velthon-launchpad >/dev/null 2>&1 & shot 03e_tiles_all_apps 6; pkill -f velthon/launchpad.py
+vset 'icon_style="line"'; sleep 3
 python3 -c 'import sys; sys.path.insert(0, "/usr/lib/velthon"); from velthon import common as C; C.reset_folders()'
 # VELTHON Installer: an AppImage, a website as an app and a .deb, each added to All Apps and removed again
 T=$(mktemp -d)

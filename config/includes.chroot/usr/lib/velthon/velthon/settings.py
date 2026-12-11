@@ -330,6 +330,13 @@ class Settings(More, Gtk.Window):
         s = C.settings()
         self.row("VELTHON line icons", "Use VELTHON's own line icons instead of the theme's colour icons",
                  self.switch(s["gold_icons"], lambda v: (C.save(gold_icons=v), self.refresh_icons())), "applications-graphics")
+        design = Gtk.ComboBoxText()
+        for code, name in (("line", "VELTHON Line"), ("tiles", "VELTHON Tiles")):
+            design.append(code, name)
+        design.set_active_id(s.get("icon_style", "line"))
+        design.connect("changed", lambda c: (C.save(icon_style=c.get_active_id(), gold_icons=True), self.refresh_icons()))
+        self.row("Icon design", "Line: VELTHON's line drawings in the theme colour. Tiles: the same drawings in white on "
+                 "colourful rounded tiles.", design, "preferences-desktop-icons")
         self.h2("Icon colour")
         row = Gtk.Box(spacing=10)
         cur = s.get("icon_color", "theme")
