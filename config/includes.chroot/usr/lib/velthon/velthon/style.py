@@ -185,3 +185,26 @@ try:
     open(os.path.join(d, "waybar.jsonc"), "w").write(wb)
 except Exception:
     pass
+
+# LibreOffice: its own light/dark setting follows the VELTHON theme, so its dialogs never mix light pages with
+# light text (they did on "System", with the dark theme: labels and buttons were unreadable)
+try:
+    lo = os.path.join(C.HOME, ".config", "libreoffice", "4", "user", "registrymodifications.xcu")
+    want = "2" if dark else "1"          # Misc/ApplicationAppearance: 1 light, 2 dark
+    item = ('<item oor:path="/org.openoffice.Office.Common/Misc"><prop oor:name="ApplicationAppearance" oor:op="fuse">'
+            f'<value>{want}</value></prop></item>')
+    if os.path.exists(lo):
+        x = open(lo, encoding="utf-8").read()
+        if 'oor:name="ApplicationAppearance"' in x:
+            x = re.sub(r'(<item oor:path="/org\.openoffice\.Office\.Common/Misc"><prop oor:name="ApplicationAppearance"[^>]*><value>)\d(</value>)',
+                       rf"\g<1>{want}\g<2>", x)
+        else:
+            x = x.replace("</oor:items>", item + "\n</oor:items>")
+    else:
+        os.makedirs(os.path.dirname(lo), exist_ok=True)
+        x = ('<?xml version="1.0" encoding="UTF-8"?>\n<oor:items xmlns:oor="http://openoffice.org/2001/registry" '
+             'xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
+             + item + "\n</oor:items>\n")
+    open(lo, "w", encoding="utf-8").write(x)
+except Exception:
+    pass

@@ -453,6 +453,8 @@ firefox-esr about:blank >/dev/null 2>&1 & sleep 10
 n=$(python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;ids=C.running_ids();print(sum(1 for a in C.all_apps() if C.is_running(a, ids) and 'web' in C.app_id(a)))")
 [ "$n" = 0 ] && log "OK dock: one Firefox window shows as one open app" || log "FAIL dock: one Firefox window shows $n web apps as open"
 shot 46_dock_one_browser 2; pkill -f firefox-esr; sleep 2
+# LibreOffice in the theme (its own light/dark setting follows VELTHON's), with its first-start window
+if command -v libreoffice >/dev/null; then libreoffice --writer >/dev/null 2>&1 & shot 47_libreoffice 20; pkill -f soffice; sleep 2; fi
 log "== lock screen"
 # the VELTHON lock screen (the launcher's look) as a picture, then the real lock: wrong password, then the right one
 VELTHON_LOCK_PREVIEW_S=8 velthon-lock --preview >$O/lock-preview.log 2>&1 & shot 40_lock_screen 5; sleep 4; pkill -f "lock.py --preview"
