@@ -9,7 +9,7 @@
 set -uo pipefail
 MODE=$1; ISO=$2
 OUT=boot-$MODE; mkdir -p "$OUT"; SOCK=$OUT/mon.sock
-truncate -s 64M "$OUT/results.img" && mkfs.vfat "$OUT/results.img" >/dev/null
+truncate -s 64M "$OUT/results.img" && mkfs.vfat -n VTRESULTS "$OUT/results.img" >/dev/null
 O=/usr/share/OVMF
 case $MODE in
   bios)       want="OK boot mode: BIOS"; machine=q35; fw=() ;;

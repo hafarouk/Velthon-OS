@@ -16,7 +16,7 @@ vset() { python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from ve
 alive() { pgrep -f "$1" >/dev/null && log "OK running: $1" || log "FAIL not running: $1"; }
 # copy the results to the test's results disk and switch off
 finish() {
-  D=$(sudo blkid -t TYPE=vfat -o device | grep -E '/dev/(vd|sd)' | head -1); log "results disk $D"
+  D=$(sudo blkid -L VTRESULTS 2>/dev/null); [ -n "$D" ] || D=$(sudo blkid -t TYPE=vfat -o device | grep -E '/dev/(vd|sd)' | head -1); log "results disk $D"
   sudo mkdir -p /mnt/r && sudo mount "$D" /mnt/r && sudo cp -r $O/. /mnt/r/ && sync && sudo umount /mnt/r
   sudo poweroff
 }
@@ -37,8 +37,120 @@ for d in velthon-appimage velthon-apk velthon-exe; do [ -f /usr/share/applicatio
 shot 01_first_login 2
 log "PERF desktop ready $(awk -v t="$T0" 'BEGIN { printf "%.0f", t }') s after the kernel started (virtual laptop, 2 cores)"
 systemd-analyze 2>/dev/null | head -1 >> $O/report.txt
+# A ChromeOS-like partition table on the eMMC-style disk $SD (12 partitions, some one sector long), as on the owner's Acer
+chromeos() {
+  sudo umount -l /tmp/vt-state 2>/dev/null; sudo swapoff -a 2>/dev/null; sudo systemctl restart zramswap 2>/dev/null
+  printf '%s\n' 'label: gpt' \
+    'size=64MiB, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-A"' \
+    'size=1GiB, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-A"' \
+    'size=64MiB, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-B"' \
+    'size=1GiB, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-B"' \
+    'size=1, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-C"' \
+    'size=1, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-C"' \
+    'size=16MiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="OEM"' \
+    'size=1, type=2E0A753D-9E48-43B0-8337-B15192CB1B5E, name="reserved"' \
+    'size=1, type=2E0A753D-9E48-43B0-8337-B15192CB1B5E, name="reserved"' \
+    'size=1, type=CAB6E88E-ABF3-4102-A07A-D4BB9BE3C1D3, name="RWFW"' \
+    'size=64MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI-SYSTEM"' \
+    'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="STATE"' | sudo sfdisk --wipe always "$SD" > $O/sd-chromeos.txt 2>&1
+  sudo udevadm settle
+  sudo mkfs.ext4 -qF "${SD}p12" && sudo mkfs.ext4 -qF "${SD}p2" && sudo mkfs.ext4 -qF "${SD}p7" && sudo mkfs.vfat -F16 "${SD}p11" >/dev/null
+  sudo mkswap "${SD}p4" >/dev/null 2>&1
+  sudo udevadm settle; sleep 4
+}
+key() { wtype -M alt "$1" -m alt; }   # a button's underlined letter: Alt + N for Next, Alt + I for Install
+# "velthon.test=install": the full install test. VELTHON's installer, driven by the keyboard like a person would,
+# installs onto an eMMC-style disk that held ChromeOS; tools/install-check.sh then starts the installed system.
+if grep -q "velthon.test=install" /proc/cmdline; then
+  log "== full install onto an eMMC disk that held ChromeOS"
+  SD=$(lsblk -dnpo NAME | grep -m1 mmcblk)
+  if [ -z "$SD" ]; then log "FAIL no eMMC-style disk"; log "== done"; finish; exit 0; fi
+  chromeos
+  # like a live system that has ChromeOS's own partition open and uses its swap
+  sudo mkdir -p /tmp/vt-state && sudo mount "${SD}p12" /tmp/vt-state && sudo swapon "${SD}p4"
+  lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS "$SD" >> $O/report.txt
+  M=/etc/calamares/modules
+  grep -n "Swap\\|swap" $M/partition.conf >> $O/report.txt 2>&1
+  # test only: answers a person would give (erase the disk, a name and an empty password, sign in automatically)
+  sudo sed -i 's/^initialPartitioningChoice:.*/initialPartitioningChoice: erase/' $M/partition.conf
+  sudo tee $M/users.conf >/dev/null <<'US'
+defaultGroups:
+    - users
+    - audio
+    - video
+    - name: sudo
+      must_exist: true
+autologinGroup: autologin
+doAutologin: true
+sudoersGroup: sudo
+setRootPassword: false
+doReusePassword: true
+passwordRequirements:
+    minLength: 0
+allowWeakPasswords: true
+allowWeakPasswordsDefault: true
+presets:
+    fullName:
+        value: "VELTHON Test"
+        editable: true
+    loginName:
+        value: "vtest"
+        editable: true
+user:
+  shell: /bin/bash
+  forbidden_names: [ root ]
+hostname:
+  location: EtcFile
+  writeHostsFile: true
+  template: "velthon-${cpu}"
+US
+  printf 'restartNowMode: never\n' | sudo tee $M/finished.conf >/dev/null
+  t1=$(date +%s)
+  velthon-install >$O/installer.log 2>&1 &
+  for i in $(seq 1 90); do sleep 1; wlrctl toplevel list 2>/dev/null | grep -qi "calamares\|installer" && break; done
+  sleep 10; shot 30_install_1_welcome 1
+  pgrep -f velthon/dock.py >/dev/null && log "FAIL Dock on screen during the install" || log "OK no Dock during the install"
+  for step in 2_location 3_keyboard 4_partitions 5_users 6_summary; do key n; sleep 6; shot "30_install_$step" 1; done
+  key i; sleep 4; shot 30_install_7_confirm 1
+  key i; sleep 10; shot 30_install_8_progress 1
+  L=/root/.cache/calamares/session.log; state=running
+  for m in $(seq 1 40); do
+    sleep 30
+    sudo tail -400 $L 2>/dev/null | grep -qE "Installation failed|installation failed|JobResult.*error" && { state=failed; break; }
+    sudo grep -qE "ViewModule.*finished|finished@finished|Installation finished|All done" $L 2>/dev/null && \
+      ! pgrep -f "unsquashfs|rsync|grub-install|update-initramfs|apt-get" >/dev/null && { state=done; break; }
+    [ $((m % 4)) = 0 ] && shot "30_install_9_${m}" 0
+  done
+  sleep 5; shot 30_install_10_end 1
+  sudo cp $L $O/calamares-session.log 2>/dev/null; sudo chmod a+r $O/calamares-session.log 2>/dev/null
+  log "PERF install took $(( $(date +%s) - t1 )) s"
+  grep -iE "error|failed|warning" $O/calamares-session.log 2>/dev/null | grep -viE "qml|qt\\.|font" | tail -25 >> $O/report.txt
+  sudo pkill -x calamares; sleep 4
+  sudo umount -l /tmp/vt-state 2>/dev/null
+  lsblk -o NAME,SIZE,FSTYPE,PARTLABEL,MOUNTPOINTS "$SD" >> $O/report.txt
+  root=$(lsblk -lnpo NAME,FSTYPE "$SD" | awk '$2=="ext4"{print $1}' | tail -1)
+  efi=$(lsblk -lnpo NAME,FSTYPE "$SD" | awk '$2=="vfat"{print $1}' | head -1)
+  sudo mkdir -p /mnt/t && [ -n "$root" ] && sudo mount "$root" /mnt/t
+  if [ -f /mnt/t/etc/os-release ] && grep -q VELTHON /mnt/t/etc/os-release && [ -f /mnt/t/boot/grub/grub.cfg ]; then
+    log "OK install: VELTHON is on $root, EFI on ${efi:-none}, installer said '$state'"
+    swaps=$(lsblk -lnpo FSTYPE "$SD" | grep -c swap); [ "$swaps" = 0 ] && log "OK no swap partition (VELTHON uses compressed memory)" || log "FAIL the installer made a swap partition"
+    grep -q '^autologin-user=vtest' /mnt/t/etc/lightdm/lightdm.conf /mnt/t/etc/lightdm/lightdm.conf.d/* 2>/dev/null || log "INFO automatic sign-in not found in lightdm settings"
+    # the start-up check runs when the installed system starts (tools/install-check.sh)
+    sudo sed -i -E '/^\s*linux\s/ s/$/ velthon.test=boot/' /mnt/t/boot/grub/grub.cfg
+    grep -m2 -E '^\s*linux\s' /mnt/t/boot/grub/grub.cfg >> $O/report.txt
+    sudo umount /mnt/t
+  else
+    log "FAIL install: no VELTHON system on the eMMC disk (installer said '$state')"
+    [ -n "$root" ] && sudo umount /mnt/t 2>/dev/null
+  fi
+  log "== done"
+  finish
+  exit 0
+fi
 # "velthon.test=boot": the start-up check of the boot test (BIOS, UEFI, Secure Boot): desktop up, then stop
 if grep -q "velthon.test=boot" /proc/cmdline; then
+  if [ -d /run/live/medium ]; then log "INFO started from the USB image"
+  else log "OK started from the installed disk: $(findmnt -no SOURCE /)"; alive velthon/dock.py; alive velthon/home.py; shot 31_installed_desktop 3; fi
   if [ -d /sys/firmware/efi ]; then
     sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}')
     [ "$sb" = 1 ] && log "OK boot mode: UEFI secure boot on" || log "OK boot mode: UEFI secure boot off"
@@ -185,26 +297,6 @@ log "== installing onto an eMMC disk that held ChromeOS (H's Acer)"
 # some only one sector long), then the installer's own disk steps run on it: new GPT table, EFI and system
 # partitions through sfdisk (what the installer's partition library runs), then FAT32 and ext4 file systems.
 SD=$(lsblk -dnpo NAME | grep -m1 mmcblk)
-chromeos() {
-  sudo umount -l /tmp/vt-state 2>/dev/null; sudo swapoff -a 2>/dev/null; sudo systemctl restart zramswap 2>/dev/null
-  printf '%s\n' 'label: gpt' \
-    'size=64MiB, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-A"' \
-    'size=1GiB, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-A"' \
-    'size=64MiB, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-B"' \
-    'size=1GiB, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-B"' \
-    'size=1, type=FE3A2A5D-4F32-41A7-B725-ACCC3285A309, name="KERN-C"' \
-    'size=1, type=3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC, name="ROOT-C"' \
-    'size=16MiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="OEM"' \
-    'size=1, type=2E0A753D-9E48-43B0-8337-B15192CB1B5E, name="reserved"' \
-    'size=1, type=2E0A753D-9E48-43B0-8337-B15192CB1B5E, name="reserved"' \
-    'size=1, type=CAB6E88E-ABF3-4102-A07A-D4BB9BE3C1D3, name="RWFW"' \
-    'size=64MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI-SYSTEM"' \
-    'type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="STATE"' | sudo sfdisk --wipe always "$SD" > $O/sd-chromeos.txt 2>&1
-  sudo udevadm settle
-  sudo mkfs.ext4 -qF "${SD}p12" && sudo mkfs.ext4 -qF "${SD}p2" && sudo mkfs.ext4 -qF "${SD}p7" && sudo mkfs.vfat -F16 "${SD}p11" >/dev/null
-  sudo mkswap "${SD}p4" >/dev/null 2>&1
-  sudo udevadm settle; sleep 4
-}
 install_steps() {   # $1: label for the log
   L=$O/sd-$1.txt; : > $L
   printf 'label: gpt\nwrite\n' | sudo sfdisk --wipe=always "$SD" >>$L 2>&1 || return 1

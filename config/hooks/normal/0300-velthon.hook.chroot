@@ -57,13 +57,35 @@ M=/etc/calamares/modules
 if [ -d $M ]; then
   # VELTHON fits easily on a 16 GB Chromebook: need 8 GB of disk and 2 GB of memory, not Debian's 15 GB
   if [ -f $M/welcome.conf ]; then
-    sed -i 's/^\(\s*requiredStorage:\).*/\1 8.0/; s/^\(\s*requiredRam:\).*/\1 2.0/' $M/welcome.conf
+    sed -i 's/^\(\s*requiredStorage:\).*/\1 8.0/; s/^\(\s*requiredRam:\).*/\1 1.5/' $M/welcome.conf
   else
-    printf 'requirements:\n    requiredStorage: 8.0\n    requiredRam: 2.0\n    check: [storage, ram, power, root]\n    required: [storage, ram, root]\n' > $M/welcome.conf
+    printf 'requirements:\n    requiredStorage: 8.0\n    requiredRam: 1.5\n    check: [storage, ram, power, root]\n    required: [storage, ram, root]\n' > $M/welcome.conf
   fi
   grep -n "required" $M/welcome.conf
-  [ -f $M/partition.conf ] && { sed -i 's/^initialSwapChoice:.*/initialSwapChoice: none/' $M/partition.conf
-    grep -q '^userSwapChoices' $M/partition.conf && sed -i '/^userSwapChoices/,/^[a-z]/{/^ *-/d}' $M/partition.conf && sed -i 's/^userSwapChoices:.*/userSwapChoices:\n    - none/' $M/partition.conf || printf 'userSwapChoices:\n    - none\ninitialSwapChoice: none\n' >> $M/partition.conf; }
+  # Disks: VELTHON's own partition settings, whole. Debian's image has no partition.conf in /etc, so the old edits
+  # here never ran and the installer fell back to its built-in default, which made an 8 GB swap partition on the
+  # owner's 32 GB eMMC. VELTHON uses compressed memory (zram) instead; a swap file stays on offer for small-memory PCs.
+  cat > $M/partition.conf <<'PART'
+efiSystemPartition: "/boot/efi"
+efiSystemPartitionSize: 300MiB
+efiSystemPartitionName: EFI
+userSwapChoices:
+    - none
+    - file
+initialSwapChoice: none
+drawNestedPartitions: false
+alwaysShowPartitionLabels: true
+allowManualPartitioning: true
+showNotEncryptedBootMessage: false
+initialPartitioningChoice: none
+defaultFileSystemType: "ext4"
+availableFileSystemTypes: ["ext4", "btrfs", "xfs"]
+partitionLayout:
+    - name: "VELTHON"
+      filesystem: "ext4"
+      mountPoint: "/"
+      size: 100%
+PART
   if [ -f $M/bootloader.conf ]; then
     sed -i 's/^efiBootloaderId:.*/efiBootloaderId: "velthon"/' $M/bootloader.conf
     grep -q installEFIFallback $M/bootloader.conf && sed -i 's/^installEFIFallback:.*/installEFIFallback: true/' $M/bootloader.conf || echo 'installEFIFallback: true' >> $M/bootloader.conf

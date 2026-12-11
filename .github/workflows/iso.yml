@@ -98,7 +98,7 @@ jobs:
           echo "screendump grub_2.ppm" | socat - UNIX-CONNECT:grub.sock >/dev/null 2>&1 || true
           kill $GP 2>/dev/null || true; sleep 1
           for f in grub_*.ppm; do [ -f "$f" ] || continue; n=${f#grub_}; convert "$f" "shots/00_boot_menu_${n%.ppm}.png"; done
-          truncate -s 200M results.img && mkfs.vfat results.img >/dev/null
+          truncate -s 200M results.img && mkfs.vfat -n VTRESULTS results.img >/dev/null
           truncate -s 16G emmc.img
           # an SD/eMMC-style disk (/dev/mmcblk0), like the eMMC in the owner's Acer, for the installer's disk test
           truncate -s 16G sd.img
@@ -169,6 +169,40 @@ jobs:
           path: |
             boot-${{ matrix.mode }}/*.png
             boot-${{ matrix.mode }}/r/
+  install:
+    # The whole install, as on the owner's Acer Chromebook: the installer puts VELTHON on an eMMC-style disk that held
+    # ChromeOS, then the installed disk has to start alone and bring up the desktop (tools/install-check.sh).
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        laptop: ["4096 32G 1366x768", "2048 16G 1280x800"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: VELTHON-OS-USB }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Install onto an eMMC disk that held ChromeOS, then start the installed system (${{ matrix.laptop }})
+        run: |
+          set -- ${{ matrix.laptop }}
+          MEM=$1 DISK=$2 RES=$3 tools/install-check.sh "$(ls VELTHON-OS-*-amd64.iso | head -1)"
+      - name: Name of the results
+        if: always()
+        run: echo "N=install-$(echo '${{ matrix.laptop }}' | tr ' ' '-')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ env.N }}
+          path: |
+            install-*/*.png
+            install-*/r1/
+            install-*/r2/
   source:
     # GPL source: every Debian source package in the image, at the exact version shipped.
     # On every build this checks that all of them can still be downloaded (the build fails if one can't).
