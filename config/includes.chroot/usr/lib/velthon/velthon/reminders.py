@@ -54,6 +54,16 @@ def main():
         if fast and hhmm >= "19:00" and tag not in given:
             notify(fast + " tomorrow", "A reminder for the fast that begins tomorrow.", "x-office-calendar")
             given.add(tag)
+        # Agpeya prayer hours (Settings › Church calendar, Coptic Orthodox)
+        ag = s.get("agpeya", "off") if church.calendar() == "orthodox" else "off"
+        hours = {"three": [("06:00", "Prime"), ("12:00", "Sext"), ("17:00", "Vespers")],
+                 "seven": [("06:00", "Prime"), ("09:00", "Terce"), ("12:00", "Sext"), ("15:00", "None"), ("17:00", "Vespers"),
+                           ("18:00", "Compline"), ("00:00", "Midnight")]}.get(ag, [])
+        for at, name in hours:
+            tag = f"agpeya {time.strftime('%Y-%m-%d', now)} {at}"
+            if hhmm == at and tag not in given:
+                notify("Agpeya \u00b7 " + name, f"The {name} prayer hour.", "x-office-calendar")
+                given.add(tag)
         q = C.quiet_now()
         if q != quiet_set:          # quiet hours: notifications stay quiet (medicines still come: they are urgent)
             dnd(q)

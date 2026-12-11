@@ -799,6 +799,9 @@ class More:
             return
         self.row("Fasting reminders", "The evening before a fast begins.",
                  self.combo("fast_reminders", [("on", "On"), ("off", "Off")], "on"), "Quiet")
+        if church.calendar() == "orthodox":
+            self.row("Agpeya prayer hours", "A gentle reminder at the prayer hours, as on the VELTHON launcher.",
+                     self.combo("agpeya", [("off", "Off"), ("three", "Morning, noon and evening"), ("seven", "All seven hours")], "off"), "Clock")
         self.h2("Today")
         if church.calendar() == "orthodox":
             self.row(church.coptic_date(), church.saint() or "Saint of the day: appears once VELTHON is online", None, "Clock")
