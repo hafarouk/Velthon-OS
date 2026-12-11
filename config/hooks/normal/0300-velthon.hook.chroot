@@ -53,6 +53,12 @@ done
 if [ -f /etc/calamares/settings.conf ]; then
   sed -i 's/^branding:.*/branding: velthon/' /etc/calamares/settings.conf
 fi
+# Formatting: no whole-disk erase and no inode-table zeroing up front. On slow eMMC (and the test's virtual eMMC)
+# mkfs.ext4 spent 17 min on 16 GB and over 45 min on 32 GB erasing blocks; the kernel finishes this lazily later.
+if [ -f /etc/mke2fs.conf ] && ! grep -q "VELTHON fast format" /etc/mke2fs.conf; then
+  sed -i '/^\[defaults\]/a\	# VELTHON fast format\n\tdiscard = false\n\tlazy_itable_init = true\n\tlazy_journal_init = true' /etc/mke2fs.conf
+  sed -n '1,12p' /etc/mke2fs.conf
+fi
 M=/etc/calamares/modules
 if [ -d $M ]; then
   # VELTHON fits easily on a 16 GB Chromebook: need 8 GB of disk and 2 GB of memory, not Debian's 15 GB
