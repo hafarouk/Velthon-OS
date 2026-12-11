@@ -710,6 +710,18 @@ class More:
             self.set_upd("Updates installed. Restart when it suits you." if code == 0 else "Some updates didn't install. Try again later.")
         self.admin("upgrade", done=done)
 
+    def free_space(self, *_):
+        self.clean_btn.set_sensitive(False)
+        self.clean_btn.set_label("Cleaning…")
+
+        def done(code, out):
+            m = re.search(r"FREED (-?\d+)", out or "")
+            mb = int(m.group(1)) if m else 0
+            self.clean_btn.set_label("Done")
+            self.toast(f"Freed {mb / 1024:.1f} GB." if mb >= 1024 else f"Freed {max(0, mb)} MB." if code == 0 else "It couldn't finish.")
+            GLib.timeout_add_seconds(2, lambda: (self.show_panel("storage"), False)[1])
+        self.admin("cleanup", done=done)
+
     def make_portable(self, *_):
         self.port_btn.set_sensitive(False)
         self.port_btn.set_label("Preparing…")
@@ -760,6 +772,9 @@ class More:
         bar.set_size_request(-1, 10)
         self.row(f"{human(free)} free of {human(total)}", f"{human(used)} used", None, "drive-harddisk")
         self.body.pack_start(bar, False, False, 4)
+        self.clean_btn = self.button("Free up space", self.free_space, False)
+        self.row("Free up space", "Removes what VELTHON no longer needs (installer leftovers, old downloads of updates, "
+                 "caches and logs). Your files and apps stay.", self.clean_btn, "Trash")
         if os.path.exists("/run/live/medium"):
             # the USB version: offer to keep files and settings on the stick (portable VELTHON)
             keeping = os.path.isdir("/run/live/persistence") and bool(os.listdir("/run/live/persistence"))

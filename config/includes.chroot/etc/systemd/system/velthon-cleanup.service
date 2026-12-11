@@ -1,0 +1,15 @@
+[Unit]
+Description=VELTHON: free up space once after installing (installer leftovers, caches)
+ConditionPathExists=!/var/lib/velthon/cleaned
+ConditionPathExists=!/run/live/medium
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 90
+ExecStart=/usr/lib/velthon/velthon-admin cleanup
+Nice=15
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

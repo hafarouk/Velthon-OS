@@ -64,8 +64,8 @@ set -e
 command -v dconf >/dev/null && dconf update || true
 [ -f /usr/share/applications/mimeapps.list ] && mkdir -p /etc/xdg && cp /usr/share/applications/mimeapps.list /etc/xdg/mimeapps.list || true
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
-systemctl enable velthon-update.timer >/dev/null 2>&1 || true
-if [ -d /run/systemd/system ]; then systemctl start velthon-update.timer >/dev/null 2>&1 || true; fi
+systemctl enable velthon-update.timer velthon-cleanup.service >/dev/null 2>&1 || true
+if [ -d /run/systemd/system ]; then systemctl start velthon-update.timer >/dev/null 2>&1 || true; systemctl start --no-block velthon-cleanup.service >/dev/null 2>&1 || true; fi
 """,
     "velthon-hwdetect": """#!/bin/sh
 set -e

@@ -469,6 +469,9 @@ LPW=$(cat /etc/velthon/test-password 2>/dev/null || echo live); wtype "$LPW"; wt
 cp "$HOME/.cache/velthon/lock.log" $O/lock.log 2>/dev/null; pgrep -f velthon/lock.py >/dev/null && log "FAIL lock: the right password did not unlock" || log "OK lock: the right password unlocks"
 shot 43_lock_unlocked 1
 pkill -f velthon/lock.py; pkill -x swaylock
+log "== disk use (what VELTHON takes on a 16 GB eMMC)"
+dpkg-query -W -f='${Installed-Size}\t${Package}\n' | sort -rn | head -25 >> $O/report.txt
+log "INFO all packages: $(dpkg-query -W -f='${Installed-Size}\n' | awk '{s+=$1} END {printf "%.1f GB", s/1048576}')"
 log "== errors"
 for f in $O/*.log; do [ -s "$f" ] && { echo "--- $f"; tail -20 "$f"; } >> $O/report.txt; done
 journalctl -b -p err --no-pager | tail -60 >> $O/report.txt

@@ -89,6 +89,29 @@ case "$1" in
             mkfs.ext4 -q -F -L persistence -E nodiscard,lazy_itable_init=1 "$part"
             m=$(mktemp -d); mount "$part" "$m"; echo "/ union" > "$m/persistence.conf"; umount "$m"; rmdir "$m"
             echo "PORTABLE $part" ;;
+  cleanup)  # Free up space: what an installed VELTHON no longer needs, and caches it can make again.
+            # Never touches anyone's files or the apps they added.
+            before=$(df -B1 --output=avail / | tail -1)
+            if [ ! -d /run/live/medium ]; then
+              # the installer and the USB-only start-up parts are not needed once VELTHON is installed
+              for p in calamares calamares-settings-debian live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools; do
+                dpkg -s "$p" >/dev/null 2>&1 && P="$P $p"
+              done
+              [ -n "$P" ] && apt-get -o DPkg::Lock::Timeout=600 purge -y $P >/dev/null 2>&1 || true
+              apt-get -o DPkg::Lock::Timeout=600 autoremove --purge -y >/dev/null 2>&1 || true
+              # ext4 keeps 5% of the disk for the system by default (0.7 GB on a 16 GB eMMC): 1% is plenty here
+              dev=$(findmnt -no SOURCE /); [ "$(findmnt -no FSTYPE /)" = ext4 ] && tune2fs -m 1 "$dev" >/dev/null 2>&1 || true
+            fi
+            apt-get clean
+            # manuals and long documentation (VELTHON keeps none on small disks; licence files stay)
+            find /usr/share/doc -type f ! -name copyright ! -name 'changelog.Debian.gz' -delete 2>/dev/null || true
+            rm -rf /usr/share/man/* /usr/share/info/* 2>/dev/null || true
+            journalctl --vacuum-size=60M >/dev/null 2>&1 || true
+            rm -rf /var/cache/velthon/update /var/tmp/* 2>/dev/null || true
+            for h in /home/*; do rm -rf "$h/.cache/thumbnails" "$h/.cache/mozilla/firefox/"*/cache2 2>/dev/null; done
+            mkdir -p /var/lib/velthon && touch /var/lib/velthon/cleaned
+            after=$(df -B1 --output=avail / | tail -1)
+            echo "FREED $(( (after - before) / 1048576 ))" ;;
   update-file)  # a VELTHON update downloaded as a file (the build's velthon-apt-repo .zip, a folder, or .debs):
             # only VELTHON's own packages are taken from it, and they are installed over the running system
             [ -e "$2" ] || { echo "no such file"; exit 2; }
