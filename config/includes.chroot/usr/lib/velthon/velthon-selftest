@@ -460,6 +460,11 @@ n=$(python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon im
 shot 46_dock_one_browser 2; pkill -f firefox-esr; sleep 2
 # LibreOffice in the theme (its own light/dark setting follows VELTHON's), with its first-start window
 if command -v libreoffice >/dev/null; then libreoffice --writer >/dev/null 2>&1 & shot 47_libreoffice 20; pkill -f soffice; sleep 2; fi
+# hovering over a file in Files: its pop-up name must not be an empty white box
+mkdir -p "$HOME/Documents"; echo hi > "$HOME/Documents/hover-test.txt"
+thunar "$HOME/Documents" >/dev/null 2>&1 & sleep 6
+wlrctl pointer move -2000 -2000 2>/dev/null; wlrctl pointer move 520 300 2>/dev/null; sleep 1; wlrctl pointer move 4 4 2>/dev/null
+shot 49_files_hover 3; pkill -x thunar; rm -f "$HOME/Documents/hover-test.txt"
 log "== lock screen"
 # the VELTHON lock screen (the launcher's look) as a picture, then the real lock: wrong password, then the right one
 VELTHON_LOCK_PREVIEW_S=8 velthon-lock --preview >$O/lock-preview.log 2>&1 & shot 40_lock_screen 5; sleep 4; pkill -f "lock.py --preview"
