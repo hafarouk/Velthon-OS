@@ -81,6 +81,7 @@ import time
 print(time.strftime("%H:%M:%S ") + ("OK folders: " if "Work" in names and (not term or "Favourites" in names) else "FAIL folders: ") + ", ".join(names))
 PY
 velthon-launchpad >/dev/null 2>&1 & shot 03b_folders_custom 6; pkill -f velthon/launchpad.py
+velthon-launchpad --folder Media >/dev/null 2>&1 & shot 03c_folder_open 6; pkill -f velthon/launchpad.py
 python3 -c 'import sys; sys.path.insert(0, "/usr/lib/velthon"); from velthon import common as C; C.reset_folders()'
 # VELTHON Installer: an AppImage, a website as an app and a .deb, each added to All Apps and removed again
 T=$(mktemp -d)

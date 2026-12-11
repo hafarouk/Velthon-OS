@@ -88,12 +88,12 @@ class Store(Gtk.Window):
         .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
         .ap-cat {{ color: {t['muted']}; font-size: 13px; background: transparent; border: none; box-shadow: none; padding: 6px 12px; border-radius: 8px; }}
         .ap-cat.on {{ color: {t['text']}; background: alpha({t['accent']}, 0.16); }}
-        .ap-row {{ padding: 12px 4px; border-bottom: 1px solid {t['edge']}; }}
+        .ap-row {{ padding: 14px 6px; border-bottom: 1px solid {t['edge']}; }}
         .ap-name {{ color: {t['text']}; font-size: 14px; font-weight: 600; }}
         .ap-desc {{ color: {t['muted']}; font-size: 12px; }}
         .ap-size {{ color: {t['muted']}; font-size: 11px; }}
-        .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 14px; padding: 3px 16px; font-weight: 600; box-shadow: none; }}
-        .ap-open {{ background: alpha({t['text']}, 0.08); color: {t['text']}; border: none; border-radius: 14px; padding: 3px 16px; box-shadow: none; }}
+        .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; font-weight: 600; box-shadow: none; }}
+        .ap-open {{ background: alpha({t['text']}, 0.08); color: {t['text']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; box-shadow: none; }}
         .ap-note {{ color: {t['muted']}; font-size: 12px; }}
         """)
         self.connect("destroy", Gtk.main_quit)
@@ -197,6 +197,7 @@ class Store(Gtk.Window):
             else:
                 b = Gtk.Button(label="Remove")
                 b.get_style_context().add_class("ap-open")
+                b.set_valign(Gtk.Align.CENTER)
                 b.connect("clicked", lambda *_, k=e["key"]: self.remove_added(k))
                 r.pack_end(b, False, False, 0)
             self.list.pack_start(r, False, False, 0)
@@ -231,7 +232,9 @@ class Store(Gtk.Window):
         aid, name, desc, _cat, size, vicon, cmd, run = it
         r = Gtk.Box(spacing=14)
         r.get_style_context().add_class("ap-row")
-        r.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color())), False, False, 0)
+        ic = Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color()))
+        ic.set_valign(Gtk.Align.START)
+        r.pack_start(ic, False, False, 0)
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         n = Gtk.Label(label=name, xalign=0)
         n.get_style_context().add_class("ap-name")
@@ -257,11 +260,13 @@ class Store(Gtk.Window):
         elif aid == "android" or installed(cmd):
             b = Gtk.Button(label="Open")
             b.get_style_context().add_class("ap-open")
+            b.set_valign(Gtk.Align.CENTER)
             b.connect("clicked", lambda *_: subprocess.Popen(run, shell=True))
             r.pack_end(b, False, False, 0)
         else:
             b = Gtk.Button(label="Get")
             b.get_style_context().add_class("ap-get")
+            b.set_valign(Gtk.Align.CENTER)
             b.connect("clicked", lambda *_: self.get(it))
             r.pack_end(b, False, False, 0)
         return r

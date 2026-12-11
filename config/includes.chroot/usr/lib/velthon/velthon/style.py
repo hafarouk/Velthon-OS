@@ -118,7 +118,7 @@ button:not(.suggested-action):not(.destructive-action) {{ background-image: none
 button.flat:hover, toolbar button:hover {{ background: alpha({t['text']}, 0.07); }}
 button.suggested-action {{ background: {t['accent']}; color: {t['ink']}; border: none; }}
 entry {{ border-radius: 9px; }}
-entry:focus {{ box-shadow: inset 0 0 0 1px {t['accent']}; border-color: {t['accent']}; }}
+entry:focus {{ box-shadow: 0 0 0 3px alpha({t['accent']}, 0.22); border-color: alpha({t['accent']}, 0.70); }}
 selection, *:selected, row:selected, treeview.view:selected, iconview:selected {{ background-color: alpha({t['accent']}, 0.85); color: {t['ink']}; }}
 switch:checked {{ background: {t['accent']}; border-color: {t['accent']}; }}
 scale highlight, progressbar progress, levelbar block.filled {{ background: {t['accent']}; border-color: {t['accent']}; }}

@@ -37,19 +37,19 @@ class AllApps(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; }}
-        .lp-title {{ color: {t['text']}; font-size: 12px; }}
+        .lp-title {{ color: {t['text']}; font-size: 12px; font-weight: 500; }}
         .lp-tab {{ color: {t['muted']}; font-size: 13px; padding: 6px 4px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
-        .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 30%; padding: 8px; }}
+        .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 24px; padding: 9px; }}
         .lp-head {{ color: {t['text']}; font-size: 21px; }}
-        flowboxchild {{ border-radius: 18px; padding: 8px; }}
+        flowboxchild {{ border-radius: 18px; padding: 8px 6px; min-width: 96px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)
         self.dim = C.rgb01(t["bg"]) + (1.0,)   # solid: nothing behind All Apps shows through
         self.connect("draw", self.paint_bg)
         self.apps = C.all_apps()
         self.mode = "folders"
-        self.folder = None
+        self.folder = sys.argv[sys.argv.index("--folder") + 1] if "--folder" in sys.argv[:-1] else None   # open one folder
         self.connect("key-press-event", self.on_key)
         root = Gtk.EventBox()
         root.set_visible_window(False)
@@ -109,12 +109,15 @@ class AllApps(Gtk.Window):
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.grid = Gtk.FlowBox()
+        # a centred grid of laptop-sized cells (like the phone's folders), not cells stretched across the screen
         self.grid.set_valign(Gtk.Align.START)
+        self.grid.set_halign(Gtk.Align.CENTER)
         self.grid.set_homogeneous(True)
-        self.grid.set_max_children_per_line(8)
-        self.grid.set_min_children_per_line(4)
-        self.grid.set_row_spacing(10)
-        self.grid.set_column_spacing(10)
+        self.grid.set_max_children_per_line(7)
+        self.grid.set_min_children_per_line(3)
+        self.grid.set_row_spacing(22)
+        self.grid.set_column_spacing(26)
+        self.grid.set_margin_top(18)
         self.grid.set_selection_mode(Gtk.SelectionMode.NONE)
         scroll.add(self.grid)
         col.pack_start(scroll, True, True, 0)

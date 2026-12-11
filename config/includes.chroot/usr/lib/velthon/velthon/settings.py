@@ -533,8 +533,13 @@ class Settings(More, Gtk.Window):
         cr.clip()
         wall, icons = self.swatch_parts(t)
         rgba = Gdk.RGBA()
-        if wall:
-            Gdk.cairo_set_source_pixbuf(cr, wall, 0, 0)
+        if wall:   # cover the whole card at whatever width the grid gives it (it used to stop at 168 px)
+            k = max(W / wall.get_width(), H / wall.get_height())
+            if abs(k - 1) > 0.01:
+                from gi.repository import GdkPixbuf
+                wall = wall.scale_simple(max(1, round(wall.get_width() * k)), max(1, round(wall.get_height() * k)),
+                                         GdkPixbuf.InterpType.BILINEAR)
+            Gdk.cairo_set_source_pixbuf(cr, wall, (W - wall.get_width()) / 2, (H - wall.get_height()) / 2)
             cr.paint()
         else:
             rgba.parse(t["bg"])
