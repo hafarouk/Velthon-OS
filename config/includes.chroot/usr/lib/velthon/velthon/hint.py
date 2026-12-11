@@ -30,7 +30,7 @@ def _ensure():
     _label = Gtk.Label()
     css = Gtk.CssProvider()
     css.load_from_data(b"window { background: transparent; } .v-hint { background: rgba(20,20,24,0.94); color: #F4EFE2;"
-                       b" border: 1px solid rgba(242,182,64,0.55); border-radius: 10px; padding: 5px 12px; font-size: 13px; font-weight: 600; }")
+                       b" border: 1px solid rgba(242,182,64,0.55); border-radius: 10px; padding: 5px 12px; font-size: 13px; font-weight: 500; }")
     _label.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2)
     _win.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 2)
     _label.get_style_context().add_class("v-hint")

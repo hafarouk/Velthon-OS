@@ -47,8 +47,8 @@ class AllApps(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; }}
-        .lp-title {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
-        .lp-tab {{ color: {t['muted']}; font-size: 16px; font-weight: 600; padding: 8px 6px; border-bottom: 3px solid transparent; }}
+        .lp-title {{ color: {t['text']}; font-size: 15px; font-weight: 500; }}
+        .lp-tab {{ color: {t['muted']}; font-size: 16px; font-weight: 500; padding: 8px 6px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
         .lp-folder {{ background: linear-gradient(to bottom, {"rgba(255,255,255,0.80)" if not t['dark'] else "#1B1B1F"}, {"rgba(255,255,255,0.62)" if not t['dark'] else "#0B0B0D"});
                       border: 1.5px solid alpha({t['accent']}, 0.55); border-radius: 30px; padding: 14px;

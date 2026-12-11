@@ -68,7 +68,7 @@ class App(Gtk.Window):
         .ap-day {{ color: {t['text']}; border-radius: 12px; padding: 6px; background: transparent; border: none; box-shadow: none; }}
         .ap-day:hover {{ background: alpha({t['accent']}, 0.14); }}
         .ap-day.other {{ color: alpha({t['muted']}, 0.5); }}
-        .ap-day.today {{ background: {t['accent']}; color: {t['ink']}; font-weight: 700; }}
+        .ap-day.today {{ background: {t['accent']}; color: {t['ink']}; font-weight: 600; }}
         .ap-day.sel {{ border: 1px solid {t['accent']}; }}
         .ap-dot {{ color: {t['accent']}; font-size: 9px; }}
         .ap-tab {{ color: {t['muted']}; background: transparent; border: none; box-shadow: none; padding: 6px 14px; border-radius: 10px; }}

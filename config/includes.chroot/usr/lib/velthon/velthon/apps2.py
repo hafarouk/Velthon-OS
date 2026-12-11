@@ -72,7 +72,7 @@ class Calculator(App):
         .ca-key {{ background: {t['card']}; color: {t['text']}; border: 1px solid {t['edge']}; border-radius: 16px; font-size: 20px; box-shadow: none; }}
         .ca-key:hover {{ background: alpha({t['accent']}, 0.12); }}
         .ca-op {{ color: {t['accent']}; font-weight: 600; }}
-        .ca-eq {{ background: {t['accent']}; color: {t['ink']}; font-weight: 700; border: none; }}
+        .ca-eq {{ background: {t['accent']}; color: {t['ink']}; font-weight: 600; border: none; }}
         """)
         self.expr, self.just = "", False
         self.history = load("calculator.json", [])
@@ -189,8 +189,8 @@ class Recorder(App):
         os.makedirs(self.DIR, exist_ok=True)
         t = self.t
         C.apply_css(f"""
-        .rc-time {{ color: {t['text']}; font-family: 'Roboto Condensed', Inter; font-size: 56px; font-weight: 700; }}
-        .rc-rec {{ background: #E5484D; color: #FFFFFF; border-radius: 40px; border: none; box-shadow: none; min-width: 80px; min-height: 80px; font-weight: 700; }}
+        .rc-time {{ color: {t['text']}; font-family: 'Roboto Condensed', Inter; font-size: 56px; font-weight: 600; }}
+        .rc-rec {{ background: #E5484D; color: #FFFFFF; border-radius: 40px; border: none; box-shadow: none; min-width: 80px; min-height: 80px; font-weight: 600; }}
         .rc-rec.on {{ background: {t['card']}; color: #E5484D; border: 2px solid #E5484D; }}
         .rc-dot {{ color: #E5484D; font-size: 13px; }}
         """)

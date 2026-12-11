@@ -48,14 +48,14 @@ CSS = f"""
 .lk-info {{ color: #9CCBF5; }}
 .lk-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 15px; }}
 .lk-sep {{ color: {GOLD}; font-size: 18px; font-weight: 300; margin: 0 12px; }}
-.lk-when {{ color: {GOLD}; font-size: 17px; font-weight: 700; }}
+.lk-when {{ color: {GOLD}; font-size: 17px; font-weight: 600; }}
 .lk-what {{ color: rgba(255,255,255,0.94); font-size: 17px; }}
 .lk-name {{ color: #FFFFFF; font-size: 16px; font-weight: 600; }}
 .lk-sub {{ color: rgba(255,255,255,0.55); font-size: 12px; }}
 .lk-entry {{ background: rgba(255,255,255,0.08); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22);
              border-radius: 12px; padding: 8px 14px; font-size: 16px; caret-color: {GOLD}; box-shadow: none; }}
 .lk-entry:focus {{ border-color: {GOLD}; }}
-.lk-go {{ background: {GOLD}; color: #14110A; border-radius: 12px; border: none; padding: 6px 16px; font-weight: 700; box-shadow: none; }}
+.lk-go {{ background: {GOLD}; color: #14110A; border-radius: 12px; border: none; padding: 6px 16px; font-weight: 600; box-shadow: none; }}
 .lk-go:hover {{ background: #F8C75E; }}
 .lk-show {{ color: rgba(255,255,255,0.7); font-size: 13px; }}
 .lk-show check {{ border-color: rgba(255,255,255,0.4); }}
