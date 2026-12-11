@@ -45,7 +45,7 @@ class AllApps(Gtk.Window):
         flowboxchild {{ border-radius: 18px; padding: 8px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)
-        self.dim = C.rgb01(t["bg"]) + ((0.93,) if t["dark"] else (0.975,))
+        self.dim = C.rgb01(t["bg"]) + (1.0,)   # solid: nothing behind All Apps shows through
         self.connect("draw", self.paint_bg)
         self.apps = C.all_apps()
         self.mode = "folders"
@@ -176,7 +176,7 @@ class AllApps(Gtk.Window):
         if color != "theme":
             css = Gtk.CssProvider()
             css.load_from_data(f".lp-folder {{ background: {C.with_alpha(color, 0.26)}; border-color: {C.with_alpha(color, 0.60)}; }}".encode())
-            frame.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+            frame.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)  # above the theme's own folder style
         frame.set_size_request(side, side)
         frame.set_halign(Gtk.Align.CENTER)
         mini = max(14, (side - 22) // 2)

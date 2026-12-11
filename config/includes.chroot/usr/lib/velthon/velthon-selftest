@@ -52,7 +52,7 @@ fi
 # the VELTHON desktop clock with a calendar event (shows "Tomorrow 09:30 | Design review")
 mkdir -p "$HOME/.local/share/velthon"
 [ -f "$HOME/.local/share/velthon/events.json" ] || echo "{\"$(date -d tomorrow +%F)\": [[\"09:30\", \"Design review\"]]}" > "$HOME/.local/share/velthon/events.json"
-shot 01b_desktop_clock 17
+pkill -f velthon/settings.py; shot 01b_desktop_clock 17
 # performance at idle: memory, processor, the heaviest programs, the slowest start-up services
 sleep 10
 log "PERF memory in use at idle: $(free -m | awk '/Mem:/ {print $3}') MB of $(free -m | awk '/Mem:/ {print $2}') MB"

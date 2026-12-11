@@ -171,6 +171,8 @@ try:
     if C.settings().get("clock24"):
         wb = wb.replace("{:%a %b %-d  %-I:%M %p}", "{:%a %b %-d  %H:%M}")
     wb = wb.replace("foreground='#F8C400'", f"foreground='{t['accent']}'")  # notification dot in the theme colour
+    if not t["dark"]:   # the dark V mark on light menu bars (the gold one disappears on them)
+        wb = wb.replace("/usr/share/velthon/brand/velthon-mark.svg", "/usr/share/velthon/brand/velthon-mark-ink.svg")
     open(os.path.join(d, "waybar.jsonc"), "w").write(wb)
 except Exception:
     pass
