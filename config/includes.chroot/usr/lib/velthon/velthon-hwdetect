@@ -258,6 +258,18 @@ def apply(hw):
         write_if_changed(keyd, rd(f"{PROFILES}/chromebook-keyd.conf") + "\n")
     elif os.path.exists(keyd) and rd(keyd).startswith(MARK):
         os.remove(keyd)
+    # Sound on Bay Trail / Braswell Chromebooks with the MAX98090 chip (Glimmer = ThinkPad 11e Chromebook, Gnawty,
+    # Clapper, Swanky…): the newer SOF audio driver often brings up no card on them, so use Intel's Atom SST driver,
+    # which has the board quirks for these Chromebooks (cht-bsw-max98090, PMC clock 0 for Glimmer). A choice made in
+    # Settings › Sound (no VELTHON-auto mark) is never overwritten. Takes effect at the next start.
+    aud = "/etc/modprobe.d/velthon-audio.conf"
+    if "max98090-audio" in hw["profiles"]:
+        if not os.path.exists(aud) or "VELTHON-auto" in rd(aud):
+            if write_if_changed(aud, "# VELTHON-auto: Atom SST audio driver for MAX98090 Chromebooks (velthon-hwdetect)\n"
+                                     "options snd-intel-dspcfg dsp_driver=2\n"):
+                subprocess.run(["update-initramfs", "-u"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif os.path.exists(aud) and "VELTHON-auto" in rd(aud):
+        os.remove(aud)
     # compressed memory sized to the PC: more on small machines, less on big ones
     z = ZRAM
     if os.path.exists(z) and "VELTHON" in rd(z):
