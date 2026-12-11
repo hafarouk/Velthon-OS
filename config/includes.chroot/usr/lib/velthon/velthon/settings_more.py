@@ -863,7 +863,7 @@ class More:
 
         def active(unit):
             return subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip() == "active"
-        fw = active("nftables.service")
+        fw = active("velthon-firewall.service")
         sw = Gtk.Switch(active=fw)
         sw.set_valign(Gtk.Align.CENTER)
 

@@ -1,7 +1,7 @@
-#!/usr/sbin/nft -f
 # VELTHON firewall: nothing from the network can reach this laptop unless the laptop asked for it.
 # Outgoing traffic, Wi-Fi, printing discovery, Android apps (Waydroid) and Windows programs keep working.
-flush ruleset
+table inet velthon
+delete table inet velthon
 
 table inet velthon {
   chain input {

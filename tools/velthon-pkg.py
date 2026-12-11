@@ -52,7 +52,7 @@ META = ("velthon-os", "velthon-desktop, velthon-branding, velthon-defaults, velt
 
 # Settings files that another Debian package also ships: VELTHON's copy wins through dpkg-divert,
 # and Debian's copy is kept next to it as <file>.debian.
-DIVERT = ["etc/nftables.conf", "etc/lightdm/lightdm-gtk-greeter.conf", "etc/default/earlyoom", "etc/default/zramswap", "etc/dconf/profile/user"]
+DIVERT = ["etc/lightdm/lightdm-gtk-greeter.conf", "etc/default/earlyoom", "etc/default/zramswap", "etc/dconf/profile/user"]
 
 POSTINST = {
     "velthon-desktop": """#!/bin/sh
@@ -67,9 +67,9 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 systemctl enable velthon-update.timer velthon-cleanup.service >/dev/null 2>&1 || true
 if [ -d /run/systemd/system ]; then systemctl start velthon-update.timer >/dev/null 2>&1 || true; systemctl start --no-block velthon-cleanup.service >/dev/null 2>&1 || true; fi
 # security: firewall on, kernel and network hardening now, private home folders, Debian security fixes daily
-systemctl enable nftables.service apparmor.service >/dev/null 2>&1 || true
+systemctl enable velthon-firewall.service apparmor.service >/dev/null 2>&1 || true
 if [ -d /run/systemd/system ]; then
-  systemctl restart nftables.service >/dev/null 2>&1 || true
+  systemctl restart velthon-firewall.service >/dev/null 2>&1 || true
   sysctl -q --system >/dev/null 2>&1 || true
 fi
 sed -i 's/^#\\?\\s*HOME_MODE.*/HOME_MODE\\t0700/' /etc/login.defs 2>/dev/null || true
