@@ -27,7 +27,7 @@ PANELS = [
     ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),
     ("display", "Display", "video-display", "Personal"), ("access", "Accessibility", "preferences-desktop-accessibility", "Personal"),
     ("mouse", "Mouse & touchpad", "input-mouse", "Devices"), ("keyboard", "Keyboard", "input-keyboard", "Devices"),
-    ("printers", "Printers", "printer", "Devices"), ("battery", "Battery", "battery", "Devices"),
+    ("printers", "Printers", "printer", "Devices"), ("battery", "Battery & power", "battery", "Devices"),
     ("users", "Users & password", "system-users", "People"), ("accounts", "Accounts", "Mail", "People"),
     ("apps", "App Center", "Store", "Apps"), ("windows", "Windows apps", "Spaces", "Apps"), ("android", "Android apps", "android", "Apps"),
     ("defaults", "Default apps", "applications-system", "Apps"),
@@ -851,7 +851,15 @@ class Settings(More, Gtk.Window):
         sh("labwc", "--reconfigure")
 
     def p_battery(self):
-        self.clear("Battery")
+        self.clear("Battery & power")
+        self.row("When I press the power key", "Holding the key down for a few seconds always forces the laptop off.",
+                 self.combo("power_key", (("menu", "Show the power menu"), ("sleep", "Sleep"), ("off", "Shut down")), "menu"), "Power")
+        self.row("Sleep when not in use", "The screen turns off after 10 minutes; the laptop sleeps after this.",
+                 self.combo("sleep_idle", (("0", "Never"), ("15", "After 15 minutes"), ("30", "After 30 minutes"),
+                                           ("60", "After 1 hour")), "30",
+                            after=lambda: subprocess.Popen(["velthon-session", "idle"], start_new_session=True)), "Quiet")
+        self.row("Power menu", "Sleep, restart, shut down later, or restart to the firmware setup. Also: power key, "
+                 "Ctrl+Alt+Delete or Super+X.", self.button("Open", lambda: C.run("velthon-session", "power")), "Restart")
         base = "/sys/class/power_supply"
         bat = next((os.path.join(base, d) for d in os.listdir(base) if d.startswith("BAT")), None) if os.path.isdir(base) else None
         if not bat:

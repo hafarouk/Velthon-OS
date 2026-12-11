@@ -41,13 +41,7 @@ case "$cmd" in
     # the power key opens VELTHON's power menu instead of switching the laptop off at once
     # (holding it down still forces the laptop off; the login screen keeps the normal behaviour)
     systemd-inhibit --what=handle-power-key --who=VELTHON --why="Power menu" --mode=block sleep infinity >/dev/null 2>&1 &
-    if grep -q velthon.test /proc/cmdline; then :    # the laptop test must never lock or blank
-    elif grep -q "boot=live" /proc/cmdline; then
-      # USB version: just turn the screen off when idle — no password lock
-      swayidle -w timeout 600 'wlopm --off "*"' resume 'wlopm --on "*"' &
-    else
-      swayidle -w timeout 600 'velthon-session lock' timeout 630 'wlopm --off "*"' resume 'wlopm --on "*"' before-sleep 'velthon-session lock' &
-    fi
+    velthon-session idle
     [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
     [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
@@ -86,6 +80,27 @@ case "$cmd" in
     F="${XDG_RUNTIME_DIR:-/tmp}/velthon-locked"; rm -f "$F"
     mkdir -p "$HOME/.cache/velthon"; velthon-lock >"$HOME/.cache/velthon/lock.log" 2>&1 &
     for i in $(seq 1 30); do [ -f "$F" ] && break; pgrep -x swaylock >/dev/null && break; sleep 0.1; done ;;
+  idle)
+    # screen off after 10 minutes, lock, and sleep after the time chosen in Settings › Battery & power
+    pkill -x swayidle
+    grep -q velthon.test /proc/cmdline && exit 0     # the laptop test must never lock or blank
+    m=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("sleep_idle","30"))' 2>/dev/null)
+    case "$m" in ''|*[!0-9]*) m=30 ;; esac
+    S=""; [ "$m" -gt 0 ] && S="timeout $((m * 60)) 'systemctl suspend'"
+    if grep -q "boot=live" /proc/cmdline; then
+      # USB version: just turn the screen off when idle — no password lock
+      eval "swayidle -w timeout 600 'wlopm --off \"*\"' resume 'wlopm --on \"*\"' $S" >/dev/null 2>&1 &
+    else
+      eval "swayidle -w timeout 600 'velthon-session lock' timeout 630 'wlopm --off \"*\"' resume 'wlopm --on \"*\"' $S before-sleep 'velthon-session lock'" >/dev/null 2>&1 &
+    fi ;;
+  power-key)
+    # the power key: the power menu, or sleep / shut down straight away (Settings › Battery & power)
+    k=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("power_key","menu"))' 2>/dev/null)
+    case "$k" in
+      sleep) velthon-session lock; systemctl suspend ;;
+      off) systemctl poweroff ;;
+      *) exec python3 /usr/lib/velthon/velthon/power.py ;;
+    esac ;;
   power)
     # the VELTHON power menu: Lock, Sleep, Log out, Restart, Shut down, Restart to firmware setup
     exec python3 /usr/lib/velthon/velthon/power.py ;;

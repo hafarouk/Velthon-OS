@@ -36,6 +36,49 @@ def live_session():
         return False
 
 
+LATER = os.path.expanduser("~/.cache/velthon/shutdown-at")
+
+
+def scheduled_at():
+    """The time of a "shut down in …" that is still waiting, or None."""
+    r = subprocess.run(["systemctl", "--user", "is-active", "velthon-shutdown-later.timer"], capture_output=True, text=True)
+    if r.stdout.strip() != "active":
+        return None
+    try:
+        return open(LATER).read().strip() or "later"
+    except OSError:
+        return "later"
+
+
+def status_line():
+    """Battery, how long since the last start, and how many apps are open."""
+    parts = []
+    base = "/sys/class/power_supply"
+    try:
+        for d in sorted(os.listdir(base)):
+            if d.startswith("BAT"):
+                cap = open(os.path.join(base, d, "capacity")).read().strip()
+                st = open(os.path.join(base, d, "status")).read().strip()
+                parts.append(f"Battery {cap}%" + (" · charging" if st == "Charging" else ""))
+                break
+    except OSError:
+        pass
+    try:
+        up = int(float(open("/proc/uptime").read().split()[0]))
+        h, m = up // 3600, up % 3600 // 60
+        parts.append("On for " + (f"{h} h {m} min" if h else f"{m} min"))
+    except Exception:
+        pass
+    try:
+        out = subprocess.run(["wlrctl", "toplevel", "list"], capture_output=True, text=True, timeout=2).stdout
+        n = len([l for l in out.splitlines() if l.strip() and "velthon" not in l.lower()])
+        if n:
+            parts.append(f"{n} window{'s' if n > 1 else ''} open: save your work first")
+    except Exception:
+        pass
+    return "   ·   ".join(parts)
+
+
 def sh(*cmd):
     return subprocess.run(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
@@ -91,6 +134,9 @@ class Power(Gtk.Window):
         hi = Gtk.Label(label=f"What would you like to do, {name}?" if name else "What would you like to do?")
         hi.get_style_context().add_class("pw-hi")
         col.pack_start(hi, False, False, 0)
+        sub = Gtk.Label(label=status_line())
+        sub.get_style_context().add_class("pw-sub")
+        col.pack_start(sub, False, False, 0)
 
         row = Gtk.Box(spacing=26)
         row.set_halign(Gtk.Align.CENTER)
@@ -107,6 +153,31 @@ class Power(Gtk.Window):
             row.pack_start(b, False, False, 0)
             self.first = self.first or b
         self.shut_btn = b
+
+        # updates waiting: install them, then restart or shut down (like Windows)
+        if "available" in str(C.settings().get("updates_status", "")).lower() and not live_session():
+            ur = Gtk.Box(spacing=10)
+            ur.set_halign(Gtk.Align.CENTER)
+            for label, after in (("Update and restart", "reboot"), ("Update and shut down", "poweroff")):
+                ur.pack_start(self.link("Install", label, lambda a=after: self.do_update(a)), False, False, 0)
+            col.pack_start(ur, False, False, 0)
+
+        # shut down later
+        lr = Gtk.Box(spacing=8)
+        lr.set_halign(Gtk.Align.CENTER)
+        at = scheduled_at()
+        if at:
+            lab = Gtk.Label(label=f"Shutting down at {at}")
+            lab.get_style_context().add_class("pw-note")
+            lr.pack_start(lab, False, False, 0)
+            lr.pack_start(self.link("Delete", "Cancel", self.cancel_later), False, False, 0)
+        else:
+            lab = Gtk.Label(label="Shut down in")
+            lab.get_style_context().add_class("pw-note")
+            lr.pack_start(lab, False, False, 4)
+            for mins, name in ((15, "15 min"), (30, "30 min"), (60, "1 hour"), (120, "2 hours")):
+                lr.pack_start(self.link(None, name, lambda m=mins: self.later(m)), False, False, 0)
+        col.pack_start(lr, False, False, 0)
 
         # Restart to the firmware setup (the PC's own setup / boot options screen)
         self.fw = firmware_setup_supported()
@@ -160,6 +231,50 @@ class Power(Gtk.Window):
         b.add(v)
         b.connect("clicked", lambda *_: fn())
         return b
+
+    def link(self, icon, label, fn):
+        b = Gtk.Button()
+        b.get_style_context().add_class("pw-link")
+        bx = Gtk.Box(spacing=8)
+        if icon:
+            bx.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(icon, 16, "#FFFFFF", style="line")), False, False, 0)
+        bx.pack_start(Gtk.Label(label=label), False, False, 0)
+        b.add(bx)
+        b.connect("clicked", lambda *_: fn())
+        return b
+
+    def later(self, mins):
+        import datetime
+        sh("systemctl", "--user", "stop", "velthon-shutdown-later.timer")
+        r = sh("systemd-run", "--user", "--unit=velthon-shutdown-later", f"--on-active={mins}m", "systemctl", "poweroff")
+        when = (datetime.datetime.now() + datetime.timedelta(minutes=mins)).strftime("%-I:%M %p")
+        if r.returncode == 0:
+            try:
+                os.makedirs(os.path.dirname(LATER), exist_ok=True)
+                open(LATER, "w").write(when)
+            except OSError:
+                pass
+            subprocess.Popen(["notify-send", "-a", "VELTHON", "-i", "system-shutdown", f"Shutting down at {when}",
+                              "Open the power menu to cancel."])
+        Gtk.main_quit()
+
+    def cancel_later(self):
+        sh("systemctl", "--user", "stop", "velthon-shutdown-later.timer", "velthon-shutdown-later.service")
+        try:
+            os.remove(LATER)
+        except OSError:
+            pass
+        subprocess.Popen(["notify-send", "-a", "VELTHON", "Shut down cancelled"])
+        Gtk.main_quit()
+
+    def do_update(self, after):
+        self.hide()
+        subprocess.Popen(["notify-send", "-a", "VELTHON", "-i", "system-software-update", "Installing updates",
+                          "Keep the laptop plugged in. It will " + ("restart" if after == "reboot" else "shut down") + " when done."])
+        subprocess.Popen(["sh", "-c", f"pkexec /usr/lib/velthon/velthon-admin upgrade >\"$HOME/.cache/velthon/update.log\" 2>&1 "
+                          f"&& systemctl {after} || notify-send -a VELTHON 'Updates were not installed' 'Nothing was changed. Try again from Settings › Software updates.'"],
+                         start_new_session=True)
+        Gtk.main_quit()
 
     def on_bg(self, _w, e):
         if e.button == 1:

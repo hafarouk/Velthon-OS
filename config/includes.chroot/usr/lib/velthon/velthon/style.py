@@ -174,8 +174,8 @@ if os.path.exists(rc):
         x = re.sub(rf'(<font place="{place}"><name>[^<]*</name><size>)\d+(</size>)', rf"\g<1>{round(base * k)}\g<2>", x)
     # power menu keys (added for people set up before they existed): power key, Ctrl+Alt+Delete, Super+X
     if "velthon-session power" not in x and "<keyboard>" in x:
-        keys = "".join(f'\n    <keybind key="{k}"><action name="Execute" command="velthon-session power"/></keybind>'
-                       for k in ("XF86PowerOff", "C-A-Delete", "W-x"))
+        keys = "".join(f'\n    <keybind key="{k}"><action name="Execute" command="velthon-session {c}"/></keybind>'
+                       for k, c in (("XF86PowerOff", "power-key"), ("C-A-Delete", "power"), ("W-x", "power")))
         x = x.replace("<keyboard>", "<keyboard>" + keys, 1)
     open(rc, "w").write(x)
 
