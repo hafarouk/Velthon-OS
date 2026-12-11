@@ -390,6 +390,9 @@ class Settings(More, Gtk.Window):
         self.row("Status and next event", "Date, Wi-Fi and battery above the clock; greeting, weather and your next "
                  "calendar event under it. No place names.",
                  self.switch(s.get("desktop_details", True), lambda v: C.save(desktop_details=v)), "x-office-calendar")
+        self.row("Weather", "Shows your town's weather on the desktop. To find it, VELTHON asks get.geojs.io for the town "
+                 "of your internet address and Open-Meteo for its weather. Off: neither is asked.",
+                 self.switch(s.get("weather", True), lambda v: C.save(weather=v)), "weather-few-clouds")
         fx = Gtk.ComboBoxText()
         light = C.hardware().get("tier") == "light"
         for code, name in (("auto", "Automatic (" + ("light mode on this PC" if light else "full on this PC") + ")"),

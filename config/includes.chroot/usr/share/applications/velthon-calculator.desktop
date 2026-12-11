@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Everyday sums, with history
+Exec=velthon-calculator
+Icon=accessories-calculator
+Categories=Utility;Calculator;
+Keywords=calculator;sum;maths;math;

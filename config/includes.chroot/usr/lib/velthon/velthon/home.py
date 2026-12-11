@@ -355,7 +355,7 @@ class Home(Gtk.Window):
                 self.vc_what.set_text(ev[1])
 
     def got_weather(self, w):
-        if w:
+        if w or not C.settings().get("weather", True):
             self.weather = w
         self.tick()
         return False

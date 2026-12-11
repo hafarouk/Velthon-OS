@@ -16,7 +16,7 @@ dconf-gsettings-backend dconf-cli gsettings-desktop-schemas adwaita-icon-theme p
 fonts-inter fonts-noto-core fonts-noto-color-emoji fonts-font-awesome fonts-dejavu-core
 plymouth plymouth-label
 # --- apps (light ones, chosen for 4 GB RAM and 16 GB storage)
-firefox-esr thunar thunar-archive-plugin thunar-volman tumbler xarchiver foot mousepad ristretto celluloid evince galculator nwg-look
+firefox-esr thunar thunar-archive-plugin thunar-volman tumbler xarchiver foot mousepad ristretto celluloid evince nwg-look
 # --- installer
 calamares calamares-settings-debian qt6-wayland qtwayland5
 # --- Android apps (Waydroid itself comes from Debian backports in a hook)

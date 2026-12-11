@@ -41,6 +41,10 @@ CATALOG = [
     ("disks", "Disks", "Format USB sticks and drives, check drive health (GNOME Disks).", "Essentials", "≈ 10 MB", "Files", "gnome-disks", "gnome-disks"),
     ("backup", "System restore points", "Snapshots of the system you can go back to after a bad change (Timeshift).", "Essentials", "≈ 10 MB",
      "Recents", "timeshift-launcher", "timeshift-launcher"),
+    ("files-backup", "Backups", "Copies of your files to a USB drive or a network folder, on a schedule (Déjà Dup).", "Essentials", "≈ 15 MB",
+     "Download", "deja-dup", "deja-dup"),
+    ("phone-link", "Phone Link", "Your Android phone's notifications, files and clipboard on this PC (KDE Connect).", "Essentials", "≈ 250 MB",
+     "Phone", "kdeconnect-app", "kdeconnect-app"),
 ]
 
 # Every app is shown with its real name, its maker and its licence; none of them is a VELTHON app.
@@ -65,6 +69,8 @@ ORIGIN = {
     "passwords": ("KeePassXC", "the KeePassXC team", "GPL-2.0 or GPL-3.0", "Debian"),
     "disks": ("GNOME Disks", "the GNOME project", "GPL-2.0+", "Debian"),
     "backup": ("Timeshift", "Linux Mint", "GPL-2.0+", "Debian"),
+    "files-backup": ("Déjà Dup", "the Déjà Dup project", "GPL-3.0+", "Debian"),
+    "phone-link": ("KDE Connect", "KDE", "GPL-2.0+", "Debian"),
 }
 
 

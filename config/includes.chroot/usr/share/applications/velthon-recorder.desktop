@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Voice Recorder
+Comment=Record voice notes from the microphone
+Exec=velthon-recorder
+Icon=audio-input-microphone
+Categories=AudioVideo;Audio;Recorder;
+Keywords=record;voice;memo;microphone;

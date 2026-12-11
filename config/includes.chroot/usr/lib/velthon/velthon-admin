@@ -35,6 +35,8 @@ case "$1" in
               passwords)   pk="keepassxc" ;;
               disks)       pk="gnome-disk-utility" ;;
               backup)      pk="timeshift" ;;
+              files-backup) pk="deja-dup" ;;
+              phone-link)  pk="kdeconnect" ;;
               steam)       fp="com.valvesoftware.Steam" ;;
               heroic)      fp="com.heroicgameslauncher.hgl" ;;
               signal)      fp="org.signal.Signal" ;;

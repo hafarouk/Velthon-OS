@@ -69,10 +69,8 @@ set -e
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 systemctl enable velthon-hwdetect.service >/dev/null 2>&1 || true
 """,
-    "velthon-branding": """#!/bin/sh
-set -e
-command -v plymouth-set-default-theme >/dev/null && [ "$1" = configure ] && [ -z "$2" ] && plymouth-set-default-theme velthon || true
-""",
+    # velthon-branding has no script: choosing the boot screen rewrites plymouth's own settings file, which made
+    # dpkg stop and ask about it while the image was built; the image's hook sets the boot screen instead.
 }
 POSTRM = {
     "velthon-desktop": """#!/bin/sh
