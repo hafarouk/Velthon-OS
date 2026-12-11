@@ -42,7 +42,7 @@ PACKAGES = [
      "System settings VELTHON starts with: sign-in screen, memory and swap, keyboard, apps for each\n"
      "file type and the first-start settings for new people on this PC."),
     ("velthon-desktop", [""],
-     "python3, python3-gi, gir1.2-gtk-3.0, velthon-branding, velthon-defaults, velthon-hwdetect",
+     "python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtklayershell-0.1, gir1.2-gtksessionlock-0.1, libgtk-session-lock0, velthon-branding, velthon-defaults, velthon-hwdetect",
      "VELTHON OS desktop: Home, Dock, All Apps, Store, Settings and the VELTHON apps",
      "The VELTHON desktop and its apps, written in Python with GTK."),
 ]

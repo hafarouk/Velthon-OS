@@ -49,6 +49,12 @@ case "$cmd" in
     [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
     /usr/lib/velthon/velthon-update-notify >/dev/null 2>&1 &     # "A VELTHON update is ready" (installed laptops)
+    # portable USB: started with "keep my changes" but the stick has no room set aside yet — offer to set it up
+    if grep -qw persistence /proc/cmdline && [ -z "$(ls -A /run/live/persistence 2>/dev/null)" ] && ! grep -q velthon.test /proc/cmdline; then
+      ( sleep 20; a=$(notify-send -a VELTHON -i drive-removable-media -t 0 -A storage="Set it up" \
+          "Keep your changes on this USB stick?" "VELTHON can save your files and settings on the stick, so they're here next time."); \
+        [ "$a" = storage ] && velthon-settings storage ) &
+    fi
     grep -q velthon.test /proc/cmdline && /usr/lib/velthon/velthon-selftest &
     # first run: open the setup checklist once
     [ -f "$CONF/welcomed" ] || { mkdir -p "$CONF"; touch "$CONF/welcomed"; sleep 3; velthon-settings setup & }
