@@ -859,16 +859,22 @@ class Settings(More, Gtk.Window):
             self._logo = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-logo.svg", 118, 118)
         Gdk.cairo_set_source_pixbuf(cr, self._logo, 28, (H - self._logo.get_height()) / 2)
         cr.paint()
-        cr.select_font_face("Inter", 0, 1)
+        cr.select_font_face("Noto Sans", 0, 1)
         cr.set_source_rgb(0.08, 0.08, 0.08)
         cr.set_font_size(22 * C.text_scale())
         cr.move_to(176, H / 2 - 6)
         cr.show_text("VELTHON OS")
-        cr.select_font_face("Inter", 0, 0)
+        cr.select_font_face("Noto Sans", 0, 0)
         cr.set_source_rgb(0.42, 0.40, 0.36)
-        cr.set_font_size(13 * C.text_scale())
-        cr.move_to(176, H / 2 + 18)
-        cr.show_text(velthon_version().replace("VELTHON OS ", "Version ") + "  ·  © 2026 VELTHON")
+        # version and copyright on their own lines, each shrunk to fit if the window is narrow (never cut off)
+        for i, line in enumerate((velthon_version().replace("VELTHON OS ", "Version "), "© 2026 VELTHON")):
+            size = 13 * C.text_scale()
+            cr.set_font_size(size)
+            while cr.text_extents(line).x_advance > W - 176 - 20 and size > 8:
+                size -= 0.5
+                cr.set_font_size(size)
+            cr.move_to(176, H / 2 + 18 + i * 20)
+            cr.show_text(line)
         return False
 
     def p_about(self):
