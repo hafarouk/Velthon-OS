@@ -1,0 +1,3 @@
+# VELTHON: Chromium starts straight away, without asking for a "keyring" password, and runs natively on the
+# VELTHON desktop (Wayland). Saved passwords stay in your own private home folder.
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --password-store=basic --ozone-platform-hint=auto --enable-features=TouchpadOverscrollHistoryNavigation"

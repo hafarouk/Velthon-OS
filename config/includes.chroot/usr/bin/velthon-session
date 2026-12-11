@@ -45,6 +45,16 @@ case "$cmd" in
     [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
     [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
+    # Google Chrome (added from its website): start without the "keyring" password question, natively on Wayland
+    for f in /usr/share/applications/google-chrome.desktop /usr/share/applications/com.google.Chrome.desktop; do
+      [ -f "$f" ] || continue
+      o="$HOME/.local/share/applications/$(basename "$f")"
+      if [ ! -f "$o" ] || grep -q "VELTHON-auto" "$o"; then
+        mkdir -p "$(dirname "$o")"
+        { echo "# VELTHON-auto: Chrome without the keyring password question"; \
+          sed 's#^\(Exec=[^ ]*\)#\1 --password-store=basic --ozone-platform-hint=auto#' "$f"; } > "$o"
+      fi
+    done
     /usr/lib/velthon/velthon-update-notify >/dev/null 2>&1 &
     python3 /usr/lib/velthon/velthon/reminders.py >/dev/null 2>&1 &   # water, stand up, medicines, quiet hours     # "A VELTHON update is ready" (installed laptops)
     # portable USB: started with "keep my changes" but the stick has no room set aside yet — offer to set it up
