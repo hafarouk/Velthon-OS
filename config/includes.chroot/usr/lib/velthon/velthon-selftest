@@ -111,14 +111,14 @@ for k in "appimage:hello-test-1-0-x86-64-appimage" "web:test-site"; do velthon-i
 [ -f "$HOME/.local/share/applications/velthon-web-test-site.desktop" ] && log "FAIL installer remove" || log "OK installer remove"
 rm -rf "$T"
 # VELTHON Store search across Debian, Flathub and F-Droid (the internet sources are noted, not failed, if unreachable)
-python3 /usr/lib/velthon/velthon/catalog.py gimp > $O/store-search.txt 2>&1
+python3 /usr/lib/velthon/velthon/catalog.py editor > $O/store-search.txt 2>&1
 for src in Debian Flathub F-Droid Windows; do
   n=$(grep -c "^$src	" $O/store-search.txt)
   if [ "$n" -gt 0 ]; then log "OK store search $src: $n results"
   elif [ "$src" = Debian ]; then log "FAIL store search Debian: no results"
   else log "INFO store search $src: no results ($(grep "^ERROR	$src" $O/store-search.txt | cut -f2))"; fi
 done
-velthon-store "search:gimp" >/dev/null 2>&1 &
+velthon-store "search:editor" >/dev/null 2>&1 &
 sleep 20; grim "$O/26_store_search.png" && log "SHOT 26_store_search" || log "NOSHOT 26_store_search"; pkill -f velthon/store.py
 pkill -f velthon/settings.py; shot 02_home_dock 3
 velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon/launchpad.py
