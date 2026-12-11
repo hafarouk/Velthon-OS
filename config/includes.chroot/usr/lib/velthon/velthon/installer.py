@@ -137,6 +137,8 @@ def install_deb(path):
     if p.returncode != 0 or not m:
         tail = (p.stdout + p.stderr).strip().splitlines()[-1:] or ["cancelled"]
         return False, "It wasn't installed: " + tail[0]
+    if m.group(1) == "velthon-update":
+        return True, "The VELTHON update is installing in the background. You'll get a message when it's done."
     record({"key": "deb:" + m.group(1), "kind": "deb", "name": m.group(1), "package": m.group(1)})
     return True, f"{m.group(1)} is installed."
 

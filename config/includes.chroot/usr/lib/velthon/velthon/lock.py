@@ -401,6 +401,10 @@ class LockView(Gtk.Overlay):
         return True
 
     def on_key(self, w, e):
+        # Enter unlocks however the keyboard sends it (some on-screen and virtual keyboards send a bare CR)
+        if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter) or (e.string or "") in ("\r", "\n"):
+            self.try_unlock()
+            return True
         if e.keyval == Gdk.KEY_Escape:
             self.entry.set_text("")
             self.msg.set_text("")
@@ -410,7 +414,7 @@ class LockView(Gtk.Overlay):
         return False
 
     def try_unlock(self, *_):
-        pw = self.entry.get_text()
+        pw = self.entry.get_text().rstrip("\r\n")
         if self.spin.get_property("active"):
             return
         self.entry.set_sensitive(False)
@@ -424,6 +428,7 @@ class LockView(Gtk.Overlay):
         threading.Thread(target=work, daemon=True).start()
 
     def done(self, ok):
+        print(f"velthon-lock: password {'accepted' if ok else 'not accepted'}", file=sys.stderr, flush=True)
         self.spin.stop()
         if ok:
             self.on_unlock()

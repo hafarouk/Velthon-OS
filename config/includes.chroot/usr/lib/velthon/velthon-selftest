@@ -458,7 +458,7 @@ shot 41_lock_locked 1
 wtype "not-the-password"; wtype -k Return; sleep 4; shot 42_lock_wrong 1
 pgrep -f velthon/lock.py >/dev/null && log "OK lock: a wrong password keeps it locked" || log "FAIL lock: unlocked with a wrong password"
 LPW=$(cat /etc/velthon/test-password 2>/dev/null || echo live); wtype "$LPW"; wtype -k Return; sleep 5
-pgrep -f velthon/lock.py >/dev/null && log "FAIL lock: the right password did not unlock" || log "OK lock: the right password unlocks"
+cp "$HOME/.cache/velthon/lock.log" $O/lock.log 2>/dev/null; pgrep -f velthon/lock.py >/dev/null && log "FAIL lock: the right password did not unlock" || log "OK lock: the right password unlocks"
 shot 43_lock_unlocked 1
 pkill -f velthon/lock.py; pkill -x swaylock
 log "== errors"

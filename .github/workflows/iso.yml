@@ -46,6 +46,12 @@ jobs:
         with:
           name: velthon-apt-repo
           path: velthon-repo/
+      - name: VELTHON update as one file to double-click
+        run: sh tools/make-update-bundle.sh velthon-debs update-file
+      - uses: actions/upload-artifact@v7
+        with:
+          path: update-file/VELTHON-Update-*.deb
+          archive: false
       - uses: actions/upload-artifact@v4
         with:
           name: source-packages
