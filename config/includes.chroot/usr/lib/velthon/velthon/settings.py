@@ -746,21 +746,45 @@ class Settings(More, Gtk.Window):
         box.set_border_width(16)
         box.get_style_context().add_class("st-main")
         win.add(box)
+        lic = {}
+        try:   # written when the image is built: package, version, licences
+            for line in open("/usr/share/velthon/legal/licences.tsv"):
+                p, v, l = (line.rstrip("\n").split("\t") + ["", ""])[:3]
+                lic[p] = (v, l)
+        except OSError:
+            pass
         pk = sorted(d for d in os.listdir("/usr/share/doc") if os.path.exists(f"/usr/share/doc/{d}/copyright"))
-        head = Gtk.Label(label=f"{len(pk)} open-source packages. Select one to read its licence.", xalign=0)
+        head = Gtk.Label(label=f"{len(pk)} packages from Debian and other open-source projects, each under its own licence. "
+                               "Select one to read it.", xalign=0)
+        head.set_line_wrap(True)
         head.get_style_context().add_class("st-sub")
         box.pack_start(head, False, False, 0)
+        credits = Gtk.Label(xalign=0)
+        credits.set_line_wrap(True)
+        credits.set_text("Icons: VELTHON line icons are VELTHON's own. App icons come from the Papirus (GPL-3.0), "
+                         "elementary (GPL-3.0), Numix Circle (GPL-3.0) and Adwaita (LGPL-3.0 / CC-BY-SA-3.0) icon themes, "
+                         "each by its own authors. Fonts: Inter and Sofia Sans (SIL Open Font License 1.1), Noto (OFL 1.1), "
+                         "DejaVu, Font Awesome 4 (OFL 1.1). App logos belong to their owners.")
+        credits.get_style_context().add_class("st-sub")
+        box.pack_start(credits, False, False, 0)
         ent = Gtk.SearchEntry(placeholder_text="Search packages")
         box.pack_start(ent, False, False, 0)
         lb = Gtk.ListBox()
         for d in pk:
             r = Gtk.ListBoxRow()
             r.pkg = d
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             l = Gtk.Label(label=d, xalign=0)
             l.get_style_context().add_class("st-txt")
-            r.add(l)
+            v.pack_start(l, False, False, 0)
+            if d in lic:
+                sub = Gtk.Label(label=f"{lic[d][1]}  ·  {lic[d][0]}", xalign=0)
+                sub.set_ellipsize(Pango.EllipsizeMode.END)
+                sub.get_style_context().add_class("st-sub")
+                v.pack_start(sub, False, False, 0)
+            r.add(v)
             lb.add(r)
-        lb.set_filter_func(lambda r: ent.get_text().lower() in r.pkg)
+        lb.set_filter_func(lambda r: ent.get_text().lower() in (r.pkg + " " + lic.get(r.pkg, ("", ""))[1]).lower())
         ent.connect("search-changed", lambda *_: lb.invalidate_filter())
         lb.connect("row-activated", lambda _l, r: C.run("mousepad", f"/usr/share/doc/{r.pkg}/copyright"))
         sc = Gtk.ScrolledWindow()

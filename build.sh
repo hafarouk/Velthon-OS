@@ -34,3 +34,4 @@ ls -la "/w/VELTHON-OS-$V-amd64.iso"
 # Every source package in the image with its exact version, for the GPL source image (see .github/workflows/iso.yml)
 dpkg-query --admindir=chroot/var/lib/dpkg -W -f='${source:Package} ${source:Version}\n' | sort -u > /w/source-packages.txt
 echo "source packages: $(wc -l < /w/source-packages.txt)"
+cp chroot/usr/share/velthon/legal/licences.tsv /w/licences.tsv 2>/dev/null || echo "no licences.tsv"

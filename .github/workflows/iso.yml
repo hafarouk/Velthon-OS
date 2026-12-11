@@ -39,6 +39,7 @@ jobs:
           name: source-packages
           path: |
             source-packages.txt
+            licences.tsv
             VERSION
   test:
     needs: build

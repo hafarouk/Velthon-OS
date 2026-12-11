@@ -42,6 +42,30 @@ CATALOG = [
      "Recents", "timeshift-launcher", "timeshift-launcher"),
 ]
 
+# Every app is shown with its real name, its maker and its licence; none of them is a VELTHON app.
+# id: (app, maker, licence, where it comes from)
+ORIGIN = {
+    "windows": ("Wine", "the Wine project (WineHQ)", "LGPL-2.1+", "Debian"),
+    "android": ("Waydroid", "the Waydroid project", "GPL-3.0", "Debian; the Android system image is downloaded from Waydroid when you set it up"),
+    "office": ("LibreOffice", "The Document Foundation", "MPL-2.0", "Debian"),
+    "office-lite": ("AbiWord and Gnumeric", "the AbiWord and GNOME projects", "GPL-2.0+", "Debian"),
+    "mail": ("Evolution", "the GNOME project", "LGPL-2.1+", "Debian"),
+    "thunderbird": ("Thunderbird", "MZLA Technologies (Mozilla)", "MPL-2.0", "Debian"),
+    "remote": ("Remmina", "the Remmina project", "GPL-2.0+", "Debian"),
+    "chromium": ("Chromium", "The Chromium Authors", "BSD-3-Clause and others", "Debian"),
+    "telegram": ("Telegram Desktop", "the Telegram Desktop project", "GPL-3.0", "Debian"),
+    "vlc": ("VLC", "VideoLAN", "GPL-2.0+", "Debian"),
+    "gimp": ("GIMP", "the GIMP team", "GPL-3.0+", "Debian"),
+    "inkscape": ("Inkscape", "the Inkscape project", "GPL-2.0+", "Debian"),
+    "shotcut": ("Shotcut", "Meltytech", "GPL-3.0+", "Debian"),
+    "steam": ("Steam", "Valve", "Proprietary, free to download; Valve's terms apply", "Flathub, downloaded when you choose it"),
+    "heroic": ("Heroic Games Launcher", "the Heroic project", "GPL-3.0", "Flathub, downloaded when you choose it"),
+    "signal": ("Signal", "Signal Messenger", "AGPL-3.0", "Flathub, downloaded when you choose it"),
+    "passwords": ("KeePassXC", "the KeePassXC team", "GPL-2.0 or GPL-3.0", "Debian"),
+    "disks": ("GNOME Disks", "the GNOME project", "GPL-2.0+", "Debian"),
+    "backup": ("Timeshift", "Linux Mint", "GPL-2.0+", "Debian"),
+}
+
 
 def installed(cmd):
     """An app is installed when its command exists, or for Flathub apps (flatpak:<id>) when Flatpak knows it."""
@@ -140,9 +164,15 @@ class Store(Gtk.Window):
         d.set_line_wrap(True)
         d.set_max_width_chars(60)
         d.get_style_context().add_class("ap-desc")
-        z = Gtk.Label(label=size, xalign=0)
+        app, maker, lic, src = ORIGIN.get(aid, (name, "its authors", "see its licence", "Debian"))
+        o = Gtk.Label(label=f"{app} by {maker}  ·  {lic}", xalign=0)
+        o.set_line_wrap(True)
+        o.set_max_width_chars(70)
+        o.set_tooltip_text(f"From {src}. Not made by VELTHON.")
+        o.get_style_context().add_class("ap-size")
+        z = Gtk.Label(label=f"{size}  ·  from {src.split(',')[0].split(';')[0]}", xalign=0)
         z.get_style_context().add_class("ap-size")
-        for w in (n, d, z):
+        for w in (n, d, o, z):
             v.pack_start(w, False, False, 0)
         r.pack_start(v, True, True, 0)
         if aid in self.busy:

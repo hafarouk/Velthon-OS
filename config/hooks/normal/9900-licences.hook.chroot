@@ -1,0 +1,14 @@
+#!/bin/sh
+# The licence of every package in the image, for Settings › About › Open-source licences and the source image:
+# one line per package: name <tab> version <tab> licences (the License: names from its Debian copyright file).
+set -e
+out=/usr/share/velthon/legal/licences.tsv
+mkdir -p /usr/share/velthon/legal
+dpkg-query -W -f='${Package}\t${Version}\n' | sort | while IFS="$(printf '\t')" read -r p v; do
+  f=/usr/share/doc/$p/copyright
+  lic=""
+  [ -f "$f" ] && lic=$(grep -E '^License: *[^ ]' "$f" 2>/dev/null | sed -E 's/^License: *//; s/[[:space:]]+$//' | sort -u | paste -sd ',' | sed 's/,/, /g' | cut -c1-200)
+  [ -n "$lic" ] || lic="see /usr/share/doc/$p/copyright"
+  printf '%s\t%s\t%s\n' "$p" "$v" "$lic"
+done > "$out"
+echo "VELTHON: licences of $(wc -l < "$out") packages in $out"

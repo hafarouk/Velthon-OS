@@ -26,6 +26,11 @@ apt-get update -qq
 mapfile -t WANT < <(awk 'NF==2 {print $1 "=" $2}' manifest/source-packages.txt)
 echo "${#WANT[@]} source packages"
 
+# Never in the image: Microsoft fonts or software, Google apps, ARM translation add-ons (issue #27)
+banned=$(grep -iE '^(ttf-mscorefonts-installer|msttcorefonts|mscorefonts|teams|skype|google-chrome|chrome|opengapps|gapps|libndk|libhoudini|widevine)[^ ]* ' manifest/source-packages.txt || true)
+[ -z "$banned" ] || { echo "::error::Not allowed in the image: $banned"; exit 1; }
+[ -s manifest/licences.tsv ] && echo "$(wc -l < manifest/licences.tsv) packages have a licence entry"
+
 # One call for all of them; if it fails, find the ones that are missing.
 if ! apt-get source --only-source --print-uris "${WANT[@]}" > uris.txt 2> uris.err; then
   missing=()
@@ -49,6 +54,7 @@ cd "$out/debian"
 apt-get source --only-source --download-only -qq "${WANT[@]}"
 cd "$out"
 cp /w/manifest/source-packages.txt .
+cp /w/manifest/licences.tsv . 2>/dev/null || true
 cp /w/velthon-os-src.tar.gz .
 cat > README.txt <<EOF
 VELTHON OS $V: complete source code
@@ -57,6 +63,7 @@ debian/                 the source of every Debian package in VELTHON-OS-$V-amd6
                         at the exact version in that image (.dsc, .orig and .debian files).
                         Unpack one with: dpkg-source -x <name>.dsc
 source-packages.txt     the list of those packages and versions
+licences.tsv            every binary package in the image with its licences (firmware included)
 velthon-os-src.tar.gz   VELTHON's own files and build scripts for this release
 EOF
 cd /w

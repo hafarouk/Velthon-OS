@@ -18,6 +18,10 @@
   build makes VELTHON-OS-<version>-source.iso to publish next to the image. The licence notice says so.
 - Starts with Secure Boot on: the image uses Debian's signed boot files. Every build starts it through its own boot
   menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot, and fails if the desktop doesn't come up.
+- Licences: each App Center app shows its maker, licence and where it comes from; Settings › About › Licences lists
+  every package with its licence and credits the icon themes and fonts; the build fails if Microsoft fonts, Google
+  apps or ARM translation add-ons ever get in.
+- Faster start-up: LXC's network bridge and the Bluetooth helper start only when needed.
 - Performance: Settings › Appearance › Effects (Automatic, Full, Reduced). Older PCs (under 3.5 GB) get light mode by
   themselves: the sky stays still, no Dock magnifying or shadow, no start-up animation. Every test measures start-up
   time, memory and processor use.
