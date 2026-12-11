@@ -172,6 +172,11 @@ if os.path.exists(rc):
     x = open(rc).read()
     for place, base in (("ActiveWindow", 10), ("InactiveWindow", 10), ("MenuItem", 10), ("OnScreenDisplay", 11)):
         x = re.sub(rf'(<font place="{place}"><name>[^<]*</name><size>)\d+(</size>)', rf"\g<1>{round(base * k)}\g<2>", x)
+    # power menu keys (added for people set up before they existed): power key, Ctrl+Alt+Delete, Super+X
+    if "velthon-session power" not in x and "<keyboard>" in x:
+        keys = "".join(f'\n    <keybind key="{k}"><action name="Execute" command="velthon-session power"/></keybind>'
+                       for k in ("XF86PowerOff", "C-A-Delete", "W-x"))
+        x = x.replace("<keyboard>", "<keyboard>" + keys, 1)
     open(rc, "w").write(x)
 
 # menu-bar clock: 12 or 24 hours (Settings › Date & time)

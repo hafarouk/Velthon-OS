@@ -10,5 +10,7 @@
     <item label="Change theme…"><action name="Execute" command="velthon-settings appearance"/></item>
     <item label="Dock…"><action name="Execute" command="velthon-settings dock"/></item>
     <item label="Settings"><action name="Execute" command="velthon-settings"/></item>
+    <separator/>
+    <item label="Sleep, restart or shut down…"><action name="Execute" command="velthon-session power"/></item>
   </menu>
 </openbox_menu>

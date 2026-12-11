@@ -1,5 +1,14 @@
 // Let the laptop's owner (sudo group) do everyday things without extra prompts.
 // Adding or removing people and installing updates still ask for the password.
+// Sleep, restart, shut down and "restart to firmware setup" from the power menu never ask for a password
+// for the person at the laptop, even when the login screen or another account is still signed in.
+polkit.addRule(function(action, subject) {
+  if (!(subject.local && subject.active)) return polkit.Result.NOT_HANDLED;
+  if (/^org\.freedesktop\.login1\.(power-off|reboot|suspend|hibernate|set-reboot-to-firmware-setup|inhibit-handle-power-key)/.test(action.id))
+    return polkit.Result.YES;
+  return polkit.Result.NOT_HANDLED;
+});
+
 polkit.addRule(function(action, subject) {
   if (!(subject.local && subject.active && subject.isInGroup("sudo"))) return polkit.Result.NOT_HANDLED;
   if (action.id == "org.freedesktop.policykit.exec" || action.id == "tech.velthon.admin") {

@@ -454,6 +454,11 @@ velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f vel
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
 velthon-ai >/dev/null 2>&1 & shot 50_ai_window 6; pkill -f velthon/ai.py
+# power menu: Lock, Sleep, Log out, Restart, Shut down and Restart to firmware setup (opened, shown, closed; nothing pressed)
+velthon-session power >/dev/null 2>$O/power.log & shot 51_power_menu 5
+pgrep -f velthon/power.py >/dev/null && log "OK power menu opens" || { log "FAIL power menu"; cat $O/power.log >> $O/report.txt; }
+pkill -f velthon/power.py
+grep -q "velthon-session power" "$HOME/.config/labwc/rc.xml" && log "OK power key opens the power menu" || log "FAIL power key binding"
 # one browser window = one Dock entry (web apps that open in Firefox must not all show as open)
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import installer;installer.add_web_app('YouTube','https://www.youtube.com');installer.add_web_app('Gmail','https://mail.google.com')" >/dev/null 2>&1
 firefox-esr about:blank >/dev/null 2>&1 & sleep 10

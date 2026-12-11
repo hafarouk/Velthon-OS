@@ -236,7 +236,8 @@ def desktop_menu(items, e):
     for label, fn in (("New folder", items.new_folder),
                       ("Open the Desktop folder", lambda *_: subprocess.Popen(["xdg-open", items.dir], start_new_session=True)),
                       ("Change wallpaper…", lambda *_: C.run("velthon-settings", "appearance")),
-                      ("Settings", lambda *_: C.run("velthon-settings"))):
+                      ("Settings", lambda *_: C.run("velthon-settings")),
+                      ("Sleep, restart or shut down…", lambda *_: C.run("velthon-session", "power"))):
         it = Gtk.MenuItem(label=label)
         it.connect("activate", fn)
         m.append(it)

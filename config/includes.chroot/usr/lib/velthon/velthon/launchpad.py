@@ -58,6 +58,8 @@ class AllApps(Gtk.Window):
         .lp-star-big {{ color: #F2B640; font-size: 42px; }}
         .lp-badge {{ background: #F2B640; color: #14110A; border-radius: 12px; min-width: 24px; min-height: 24px; font-size: 13px; }}
         .lp-head {{ color: {t['text']}; font-size: 26px; font-weight: 600; }}
+        .lp-power {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 999px; padding: 10px; }}
+        .lp-power:hover {{ background: rgba(229,72,77,0.45); }}
         .lp-search {{ font-size: 17px; padding: 10px 18px; border-radius: 16px; min-height: 26px; }}
         flowboxchild {{ border-radius: 22px; padding: 12px 8px; min-width: {FOLDER + 16}px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
@@ -71,7 +73,20 @@ class AllApps(Gtk.Window):
         root = Gtk.EventBox()
         root.set_visible_window(False)
         root.connect("button-release-event", self.on_bg_click)
-        self.add(root)
+        ov = Gtk.Overlay()
+        ov.add(root)
+        self.add(ov)
+        # power button, top right: sleep, restart, shut down, firmware setup
+        pb = Gtk.Button()
+        pb.get_style_context().add_class("v-flat")
+        pb.get_style_context().add_class("lp-power")
+        pb.add(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Power", 22, C.theme()["text"], style="line")))
+        pb.set_halign(Gtk.Align.END)
+        pb.set_valign(Gtk.Align.START)
+        pb.set_margin_top(44)
+        pb.set_margin_end(40)
+        pb.connect("clicked", lambda *_: (C.run("velthon-session", "power"), Gtk.main_quit()))
+        ov.add_overlay(pb)
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         col.set_margin_top(48)
         col.set_margin_bottom(30)

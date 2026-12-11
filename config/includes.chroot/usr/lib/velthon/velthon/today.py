@@ -260,7 +260,8 @@ class Quick(Gtk.Box):
         for icon, name, cmd in (("Wifi", "Wi\u2011Fi", ["velthon-settings", "wifi"]), ("Bluetooth", "Bluetooth", ["velthon-settings", "bluetooth"]),
                                 ("Speaker", "Sound", ["velthon-settings", "sound"]), ("Display", "Display", ["velthon-settings", "display"]),
                                 ("Settings", "Settings", ["velthon-settings"]), ("AllApps", "Personal", ["velthon-launchpad"]),
-                                ("Document", "Work", ["velthon-launchpad", "--folder", "Work"])):
+                                ("Document", "Work", ["velthon-launchpad", "--folder", "Work"]),
+                                ("Power", "Power", ["velthon-session", "power"])):
             b = Gtk.Button()
             b.get_style_context().add_class("v-flat")
             bx = Gtk.Box(spacing=6)

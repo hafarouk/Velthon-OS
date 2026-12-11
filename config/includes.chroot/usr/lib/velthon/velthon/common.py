@@ -538,6 +538,11 @@ VICONS.update({
     'Cloud': ('M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 0 1 17 18z', 'M12 11v5M9.5 13.5L12 11l2.5 2.5'),
     'News': ('M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2', 'M7 9h7M7 12h7M7 15h4'),
     'Shop': ('M3 4h2l2.2 11h11L20 7H6', 'M9 20h.01M17 20h.01'),
+    'Power': ('M7.1 6.6a8 8 0 1 0 9.8 0', 'M12 3v9'),
+    'Restart': ('M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4v4.5H15'),
+    'Lock': ('M5.5 11h13v10h-13z', 'M8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2'),
+    'LogOut': ('M10 4H5v16h5', 'M14 8l4 4-4 4M18 12H9'),
+    'Firmware': ('M7 7h10v10H7z', 'M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'),
 })
 WEB_ICONS = [(("youtube", "video", "netflix", "vimeo", "tv"), "Video"), (("gmail", "outlook", "mail", "proton"), "Mail"),
              (("whatsapp", "telegram", "messenger", "signal", "chat", "discord", "slack"), "Chat"),
