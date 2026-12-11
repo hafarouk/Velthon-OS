@@ -11,7 +11,7 @@ keyd iio-sensor-proxy tlp zram-tools earlyoom udisks2 gvfs gvfs-backends upower
 labwc xwayland waybar sway-notification-center swayidle swaylock fuzzel wlsunset wlrctl wlopm wlr-randr wdisplays
 grim slurp wl-clipboard wtype brightnessctl playerctl libnotify-bin xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-utils xdg-user-dirs shared-mime-info desktop-file-utils
 xserver-xorg-core xserver-xorg-input-libinput xauth lightdm lightdm-gtk-greeter lxpolkit gnome-keyring libpam-gnome-keyring network-manager-gnome blueman pavucontrol
-python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-gtksessionlock-0.1 librsvg2-common librsvg2-bin python3-yaml
+python3 python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1 gir1.2-gtksessionlock-0.1 libgtk-session-lock0 librsvg2-common librsvg2-bin python3-yaml
 dconf-gsettings-backend dconf-cli gsettings-desktop-schemas adwaita-icon-theme papirus-icon-theme hicolor-icon-theme
 fonts-inter fonts-noto-core fonts-noto-color-emoji fonts-font-awesome fonts-dejavu-core
 plymouth plymouth-label

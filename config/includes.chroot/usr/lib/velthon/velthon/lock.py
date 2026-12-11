@@ -239,6 +239,8 @@ class LockView(Gtk.Overlay):
                 w.get_style_context().add_class("lk-status")
                 w.get_style_context().add_class("lk-info")
             status.pack_start(w, False, False, 0)
+        for x in (self.sep2, self.bat, self.bat_icon):
+            x.set_no_show_all(True)       # shown only on a PC with a battery (show_all mustn't bring them back)
         self.net_icon.set_margin_end(8)
         self.bat_icon.set_margin_start(8)
         info.pack_start(status, False, False, 0)
