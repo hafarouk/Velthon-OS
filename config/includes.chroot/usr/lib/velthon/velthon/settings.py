@@ -2,6 +2,7 @@
 import os
 import re
 import subprocess
+import threading
 import sys
 
 import gi
@@ -43,7 +44,14 @@ def sh(*cmd, timeout=6):
 class Settings(More, Gtk.Window):
     def __init__(self, start):
         super().__init__(title="Settings")
-        self.set_default_size(820, 540)
+        # always fits the screen: small laptops (1280x800, 1366x768) and larger text sizes included
+        try:
+            geo = Gdk.Display.get_default().get_monitor(0).get_workarea()
+            sw, sh_ = geo.width, geo.height
+        except Exception:
+            sw, sh_ = 1366, 768
+        self.set_default_size(min(860, sw - 60), min(560, sh_ - 120))
+        self.set_size_request(min(640, sw - 40), min(420, sh_ - 120))
         self.set_icon_name("preferences-system")
         t = C.theme()
         C.apply_css(f"""
@@ -152,6 +160,7 @@ class Settings(More, Gtk.Window):
         if sub:
             s = Gtk.Label(label=sub, xalign=0)
             s.set_line_wrap(True)
+            s.set_max_width_chars(58)      # wraps instead of widening the window past the screen
             s.get_style_context().add_class("st-sub")
             v.pack_start(s, False, False, 0)
         b.pack_start(v, True, True, 0)
@@ -251,24 +260,84 @@ class Settings(More, Gtk.Window):
         self.row("Other network options", "Hidden networks, VPN, saved networks", self.button("Open", lambda: C.run("nm-connection-editor"), False))
 
     def join(self, ssid, sec):
-        pw = ""
-        if sec and sec != "--":
-            d = Gtk.Dialog(title=f"Join “{ssid}”", transient_for=self, modal=True)
-            d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Join", Gtk.ResponseType.OK)
-            e = Gtk.Entry(visibility=False, placeholder_text="Password")
-            e.set_activates_default(True)
-            d.set_default_response(Gtk.ResponseType.OK)
-            d.get_content_area().pack_start(e, True, True, 12)
-            d.show_all()
-            ok = d.run() == Gtk.ResponseType.OK
+        """A proper centred dialog: network name, password with Show, and the result shown in the dialog itself."""
+        secured = bool(sec and sec != "--")
+        d = Gtk.Dialog(title="Join Wi‑Fi", transient_for=self, modal=True, use_header_bar=False)
+        d.set_default_size(420, -1)
+        d.set_resizable(False)
+        d.set_position(Gtk.WindowPosition.CENTER_ON_PARENT)
+        cancel = d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        go = d.add_button("Join", Gtk.ResponseType.OK)
+        go.get_style_context().add_class("st-btn")
+        cancel.get_style_context().add_class("st-btn2")
+        d.set_default_response(Gtk.ResponseType.OK)
+        box = d.get_content_area()
+        box.set_spacing(10)
+        box.set_border_width(20)
+        head = Gtk.Box(spacing=12)
+        head.pack_start(Gtk.Image.new_from_pixbuf(C.icon("network-wireless", 28)), False, False, 0)
+        hv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        h1 = Gtk.Label(label=ssid, xalign=0)
+        h1.set_ellipsize(Pango.EllipsizeMode.END)
+        h1.get_style_context().add_class("st-h1")
+        hv.pack_start(h1, False, False, 0)
+        h2 = Gtk.Label(label="Enter the network password" if secured else "Open network — no password", xalign=0)
+        h2.get_style_context().add_class("st-sub")
+        hv.pack_start(h2, False, False, 0)
+        head.pack_start(hv, True, True, 0)
+        box.pack_start(head, False, False, 0)
+        e = Gtk.Entry(visibility=False, placeholder_text="Password")
+        e.set_activates_default(True)
+        show = Gtk.CheckButton(label="Show password")
+        show.connect("toggled", lambda c: e.set_visibility(c.get_active()))
+        if secured:
+            box.pack_start(e, False, False, 0)
+            box.pack_start(show, False, False, 0)
+        msg = Gtk.Label(xalign=0)
+        msg.set_line_wrap(True)
+        msg.get_style_context().add_class("st-sub")
+        box.pack_start(msg, False, False, 0)
+        spin = Gtk.Spinner()
+        box.pack_start(spin, False, False, 0)
+        d.show_all()
+        spin.hide()
+
+        def attempt(*_):
             pw = e.get_text()
-            d.destroy()
-            if not ok:
+            if secured and len(pw) < 8:
+                msg.set_text("Wi‑Fi passwords have at least 8 characters.")
                 return
-        cmd = ["nmcli", "dev", "wifi", "connect", ssid] + (["password", pw] if pw else [])
-        out = subprocess.run(cmd, capture_output=True, text=True).stdout
-        C.run("notify-send", "Wi‑Fi", "Connected" if "success" in out.lower() else "Couldn’t join — check the password")
-        self.show_panel("wifi")
+            go.set_sensitive(False)
+            msg.set_text("Connecting…")
+            spin.show()
+            spin.start()
+
+            def work():
+                # a failed try leaves a half-made profile behind; remove it so the next try starts clean
+                cmd = ["nmcli", "--wait", "25", "dev", "wifi", "connect", ssid] + (["password", pw] if secured else [])
+                p = subprocess.run(cmd, capture_output=True, text=True)
+                ok = p.returncode == 0
+                if not ok:
+                    subprocess.run(["nmcli", "connection", "delete", "id", ssid], capture_output=True)
+                GLib.idle_add(done, ok, (p.stderr or p.stdout).strip())
+            threading.Thread(target=work, daemon=True).start()
+
+        def done(ok, out):
+            spin.stop()
+            spin.hide()
+            go.set_sensitive(True)
+            if ok:
+                d.destroy()
+                C.run("notify-send", "Wi‑Fi", f"Connected to {ssid}")
+                self.show_panel("wifi")
+            else:
+                low = out.lower()
+                msg.set_text("Wrong password — try again." if ("secrets" in low or "password" in low or "802-11" in low)
+                             else "Couldn't connect. Move closer to the router and try again.")
+                e.grab_focus()
+            return False
+
+        d.connect("response", lambda _d, r: attempt() if r == Gtk.ResponseType.OK else d.destroy())
 
     def p_bluetooth(self):
         self.clear("Bluetooth")

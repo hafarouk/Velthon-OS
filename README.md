@@ -7,6 +7,19 @@ First tested on the **Lenovo ThinkPad 11e Chromebook (GLIMMER)** with MrChromebo
 **Runs on:** 64-bit Intel and AMD PCs (UEFI or BIOS). **Not supported:** 32-bit PCs (Debian 13 has no 32-bit
 kernel), ARM laptops and Apple Silicon Macs.
 
+### Will VELTHON run on my computer?
+
+| Your computer | Works? | What to know |
+|---|---|---|
+| 64-bit Intel or AMD PC or laptop, 2 GB RAM or more, 16 GB disk or more | Yes | UEFI, legacy BIOS and Secure Boot all start from the USB stick |
+| Intel Chromebook (for example Acer, Lenovo, HP with Celeron or Pentium) | Yes, after a firmware step | It must be able to start from USB: install the free MrChromebox UEFI firmware (or RW_LEGACY) first. 16 and 32 GB eMMC drives are supported |
+| ARM Chromebook (MediaTek or Qualcomm Snapdragon processor) | No | The processor is ARM; VELTHON is built for 64-bit Intel and AMD. Check the processor in ChromeOS: Settings › About ChromeOS › Additional details |
+| 32-bit PC (for example Atom N270/N280, Pentium 4 without 64-bit) | No | Debian 13 has no 32-bit version. The USB stick shows "This kernel requires an x86-64 CPU" |
+| Tablet or mini PC with 32-bit UEFI on a 64-bit processor (some Bay Trail models) | Usually no | The firmware can't start a 64-bit USB stick |
+| Computer that can't start from USB at all | No | Check the firmware's boot menu (often F12, F10, Esc or F2) for a USB option |
+| Apple Silicon Mac (M1 and later) | No | ARM processor |
+
+
 - Debian 13 base, Wayland desktop (labwc) tuned for 4 GB RAM and 16 GB storage
 - VELTHON Dock (gold icons, gold V for all apps, grow-on-hover), All Apps with automatic folders,
   VELTHON Search (apps, files, sums, web), menu bar, Control Center, living-sky desktop, four themes
