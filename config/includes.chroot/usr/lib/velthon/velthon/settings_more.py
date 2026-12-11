@@ -807,9 +807,7 @@ class More:
                  "and is only sent to the service you pick.", prov, "AI")
         p = ai.provider_info(cfg.get("provider", ""))
         if not p:
-            self.h2("Good to know")
-            self.row("Free and private", "Ollama runs AI models on this laptop itself (install it from ollama.com). "
-                     "Small models work on 4 GB; bigger ones need more memory.", None, "Vault")
+            self.ollama_rows()
             return
         pid, name, default_model, needs_key, where = p
         if needs_key:
@@ -834,6 +832,130 @@ class More:
         self.row("Model", f"The model to ask (for example {default_model}).", model, "Spaces")
         self.test_btn = self.button("Try it", self.ai_test, False)
         self.row("Check", "Asks a one-line question to make sure everything works.", self.test_btn, "Help")
+        if pid == "ollama":
+            self.ollama_rows()
+        self.h2("What VELTHON AI can do")
+
+        def flag(k, default):
+            def setv(v):
+                c2 = ai.load()
+                c2[k] = v
+                ai.save(c2)
+            return self.switch(cfg.get(k, default), setv)
+        self.row("Do things on this laptop", "Ask it to open apps, turn Wi-Fi or Bluetooth on or off, change volume, "
+                 "brightness or theme, set timers, add to-dos and calendar events. Restart and shut down always ask first.",
+                 flag("actions", True), "Settings")
+        self.row("Read answers aloud", "Speaks each answer with the laptop's own voice (works offline).",
+                 flag("speak", False), "Speaker")
+        self.row("Documents", "In VELTHON AI, the paper clip attaches a PDF, Word, OpenDocument or text file to "
+                 "summarise or ask about. It is sent to the AI service you chose.", None, "Document")
+        if pid in ("openai", "gemini"):
+            self.row("Talk", "Click Talk in VELTHON AI, or press Super+Shift+J, and speak. "
+                     f"{name} writes down what you say.", None, "Mute")
+        else:
+            vk = Gtk.Entry(visibility=False, placeholder_text="OpenAI or Gemini key",
+                           text=cfg.get("keys", {}).get("gemini") or cfg.get("keys", {}).get("openai") or "")
+            vk.set_width_chars(22)
+
+            def keep_voice(e):
+                k = e.get_text().strip()
+                c2 = ai.load()
+                c2.setdefault("keys", {})["openai" if k.startswith("sk-") else "gemini"] = k
+                ai.save(c2)
+                self.toast("Voice key saved.")
+            vk.connect("activate", keep_voice)
+            vk.connect("focus-out-event", lambda e, *_: (keep_voice(e), False)[1])
+            self.row("Talk (voice key)", f"{name} can't hear voice, so talking uses an OpenAI or Google Gemini key "
+                     "(Gemini has a free tier at aistudio.google.com/apikey). Then click Talk or press Super+Shift+J.",
+                     vk, "Mute")
+
+    OLLAMA_MODELS = (("qwen2.5:0.5b", "Small and quick (0.4 GB)"), ("llama3.2:1b", "Better answers (1.3 GB)"),
+                     ("gemma3:1b", "Google Gemma (0.8 GB)"), ("llama3.2", "Best, needs 8 GB of memory (2 GB)"))
+
+    def ollama_rows(self):
+        """Free and private: install Ollama and a model from here, no Terminal."""
+        from velthon import ai
+        self.h2("Free and private AI on this laptop")
+        installed = os.path.exists("/usr/local/bin/ollama")
+        live = "boot=live" in open("/proc/cmdline").read()
+        mem_gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
+        if live:
+            self.row("Install VELTHON first", "Private AI needs VELTHON installed on the laptop (the USB version has no room).",
+                     None, "Vault")
+            return
+        pick = Gtk.ComboBoxText()
+        for mid, name in self.OLLAMA_MODELS:
+            pick.append(mid, name)
+        pick.set_active_id(ai.load().get("models", {}).get("ollama") or ("qwen2.5:0.5b" if mem_gb < 6 else "llama3.2:1b"))
+        self.row("Model", "Runs on this laptop only: nothing you ask leaves it, no key, no cost. "
+                 + ("On this laptop (4 GB, older processor) answers come slowly; the small model is the quickest."
+                    if mem_gb < 6 else "Bigger models answer better but use more memory."), pick, "Vault")
+        self.ol_status = Gtk.Label(xalign=0)
+        self.ol_status.get_style_context().add_class("st-sub")
+        btn = self.button("Install" if not installed else "Download and use", lambda: self.ollama_install(pick.get_active_id(), btn))
+        self.row("Ollama" + (" ✓ installed" if installed else ""),
+                 "Downloads Ollama from ollama.com and the model you picked (about 10–30 minutes). Asks for your password once.",
+                 btn, "Download")
+        self.body.pack_start(self.ol_status, False, False, 0)
+        self.ol_status.show()
+        if installed:
+            self.row("Remove Ollama", "Frees the space its models use.",
+                     self.button("Remove", lambda: self.admin("ollama", "remove",
+                                 done=lambda c, o: (self.toast("Ollama removed." if c == 0 else "Nothing changed."), self.show_panel("ai"))), False),
+                     "Trash")
+
+    def ollama_install(self, model, btn):
+        from velthon import ai
+        btn.set_sensitive(False)
+        self.ol_status.set_text("Installing Ollama… keep the laptop plugged in and online.")
+
+        def pulled(code):
+            btn.set_sensitive(True)
+            if code == 0:
+                cfg = ai.load()
+                cfg["provider"] = "ollama"
+                cfg.setdefault("models", {})["ollama"] = model
+                ai.save(cfg)
+                self.toast("Private AI is ready. Ask it from the desktop's Ask AI box.")
+                self.show_panel("ai")
+            else:
+                self.ol_status.set_text("The model didn't download. Check the internet connection and try again.")
+            return False
+
+        def pull():
+            import subprocess as sp
+            import threading as th
+
+            def work():
+                p = sp.Popen(["/usr/local/bin/ollama", "pull", model], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+                buf = ""
+                while True:
+                    ch = p.stdout.read(1)
+                    if not ch:
+                        break
+                    if ch in "\r\n":
+                        line = buf.strip()
+                        buf = ""
+                        if "%" in line:
+                            pct = line.split("%")[0].split()[-1] if line.split("%")[0].split() else ""
+                            GLib.idle_add(self.ol_status.set_text, f"Downloading the {model} model… {pct}%")
+                    else:
+                        buf += ch
+                GLib.idle_add(pulled, p.wait())
+            th.Thread(target=work, daemon=True).start()
+
+        def installed(code, out):
+            if code != 0 and not os.path.exists("/usr/local/bin/ollama"):
+                btn.set_sensitive(True)
+                self.ol_status.set_text((out.strip().splitlines() or ["Ollama wasn't installed."])[-1])
+                return False
+            self.ol_status.set_text(f"Downloading the {model} model…")
+            pull()
+            return False
+        if os.path.exists("/usr/local/bin/ollama"):
+            installed(0, "")
+        else:
+            self.admin("ollama", "install", done=installed)
 
     def ai_test(self):
         from velthon import ai

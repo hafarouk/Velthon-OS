@@ -37,6 +37,8 @@
     <keybind key="XF86PowerOff"><action name="Execute" command="velthon-session power-key"/></keybind>
     <keybind key="C-A-Delete"><action name="Execute" command="velthon-session power"/></keybind>
     <keybind key="W-x"><action name="Execute" command="velthon-session power"/></keybind>
+    <keybind key="W-j"><action name="Execute" command="velthon-ai"/></keybind>
+    <keybind key="W-S-j"><action name="Execute" command="velthon-ai --listen"/></keybind>
     <keybind key="W-l"><action name="Execute" command="velthon-session lock"/></keybind>
     <keybind key="W-q"><action name="Close"/></keybind>
     <keybind key="A-F4"><action name="Close"/></keybind>

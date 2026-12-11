@@ -132,6 +132,7 @@ selection, *:selected, row:selected, treeview.view:selected, iconview:selected {
 switch:checked {{ background: {t['accent']}; border-color: {t['accent']}; }}
 scale highlight, progressbar progress, levelbar block.filled {{ background: {t['accent']}; border-color: {t['accent']}; }}
 checkbutton check:checked, radiobutton radio:checked {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; }}
+window.popup, window.popup.background, combobox window {{ background-color: {t['surface']}; }}
 menu, .menu, .context-menu, combobox window menu, window.popup menu {{ background-color: {t['surface']}; color: {t['text']}; border-radius: 10px; }}
 popover.background, popover.background contents {{ background-color: {t['surface']}; color: {t['text']}; border-radius: 10px; }}
 menuitem, menuitem label, menu menuitem label, popover label, popover modelbutton {{ color: {t['text']}; }}
@@ -181,6 +182,10 @@ if os.path.exists(rc):
         keys = "".join(f'\n    <keybind key="{k}"><action name="Execute" command="velthon-session {c}"/></keybind>'
                        for k, c in (("XF86PowerOff", "power-key"), ("C-A-Delete", "power"), ("W-x", "power")))
         x = x.replace("<keyboard>", "<keyboard>" + keys, 1)
+    # VELTHON AI keys: Super+J opens it, Super+Shift+J opens it listening
+    if "velthon-ai" not in x and "<keyboard>" in x:
+        x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="W-j"><action name="Execute" command="velthon-ai"/></keybind>'
+                      '\n    <keybind key="W-S-j"><action name="Execute" command="velthon-ai --listen"/></keybind>', 1)
     open(rc, "w").write(x)
 
 # menu-bar clock: 12 or 24 hours (Settings › Date & time)

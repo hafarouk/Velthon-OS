@@ -31,3 +31,5 @@ lxc python3-gbinder
 cracklib-runtime
 # --- security: firewall, automatic Debian security fixes, app confinement
 nftables unattended-upgrades apparmor
+# --- VELTHON AI: read answers aloud, read PDFs
+espeak-ng poppler-utils

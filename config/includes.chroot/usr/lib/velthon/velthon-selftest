@@ -445,6 +445,20 @@ D=$(xdg-user-dir DESKTOP 2>/dev/null); [ -n "$D" ] && [ "$D" != "$HOME" ] || D="
 mkdir -p "$D/School" "$D/Photos 2026"; echo "notes" > "$D/Shopping list.txt"
 vset "today_note='Pick up the passport photos before Friday'"; sleep 6
 shot 44_desktop_folders 2
+# Today cards: every card on (month, to-do, timer, world clock, battery too), then back to the usual ones
+mkdir -p "$HOME/.local/share/velthon"; echo '["Buy printer paper","Call the school"]' > "$HOME/.local/share/velthon/todo.json"
+vset "today_cards=['ask','weather','upnext','month','todo','timer','world','battery','note','indicators']"; sleep 6
+shot 53_today_all_cards 2
+vset "today_cards=['ask','weather','upnext','note','indicators']"; sleep 3
+# VELTHON AI actions (no AI service needed: the answer below stands in for one)
+python3 -c "
+import sys; sys.path.insert(0, '/usr/lib/velthon')
+from velthon import ai
+t, acts = ai.split_actions('Sure.\n[[do: todo Test the to-do]]\n[[do: event 2030-01-02 09:30 Dentist]]\n[[do: volume 40]]')
+assert t == 'Sure.' and len(acts) == 3, (t, acts)
+for a in acts: print(ai.do_action(*a))
+" > $O/ai-actions.log 2>&1 && grep -q "Test the to-do" "$HOME/.local/share/velthon/todo.json" && grep -q Dentist "$HOME/.local/share/velthon/events.json" \
+  && log "OK AI actions (to-do, calendar, volume)" || { log "FAIL AI actions"; cat $O/ai-actions.log >> $O/report.txt; }
 pgrep -f velthon/home.py >/dev/null && log "OK desktop: folders shown, Home still running" || log "FAIL desktop: Home stopped after adding folders"
 vset "vip=['org.xfce.mousepad', 'velthon-calendar', 'firefox-esr']"
 echo '["firefox-esr", "org.xfce.mousepad", "velthon-settings", "thunar"]' > "$HOME/.config/velthon/recent.json"
@@ -454,6 +468,8 @@ velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f vel
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
 velthon-ai >/dev/null 2>&1 & shot 50_ai_window 6; pkill -f velthon/ai.py
+# drop-down lists must be readable (they showed as an empty pale box): Settings › AI and Appearance with one held open
+for p in ai appearance; do VELTHON_TEST_COMBO=1 velthon-settings $p >/dev/null 2>&1 & shot 52_dropdown_$p 5; pkill -f velthon/settings.py; done
 # power menu: Lock, Sleep, Log out, Restart, Shut down and Restart to firmware setup (opened, shown, closed; nothing pressed)
 velthon-session power >/dev/null 2>$O/power.log & shot 51_power_menu 5
 pgrep -f velthon/power.py >/dev/null && log "OK power menu opens" || { log "FAIL power menu"; cat $O/power.log >> $O/report.txt; }

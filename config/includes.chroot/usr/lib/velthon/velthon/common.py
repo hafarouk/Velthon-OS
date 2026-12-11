@@ -324,6 +324,7 @@ def apply_css(extra=""):
     button.v-flat:hover {{ background: alpha({t['accent']}, 0.12); }}
     tooltip {{ background: {t['surface']}; color: {t['text']}; border-radius: 8px; border: 1px solid {t['edge']}; }}
     tooltip label {{ color: {t['text']}; }}
+    window.popup, window.popup.background, combobox window {{ background-color: {t['surface']}; }}
     menu, .menu, .context-menu, combobox window menu, window.popup menu {{ background-color: {t['surface']}; color: {t['text']};
         border: 1px solid {t['edge']}; padding: 4px; }}
     menuitem, menuitem label, combobox window menu menuitem label {{ color: {t['text']}; }}

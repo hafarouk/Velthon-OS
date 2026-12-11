@@ -521,6 +521,8 @@ class Settings(More, Gtk.Window):
                  "preferences-system-time")
         self.row("Today page", "Cards beside the clock: weather, up next, an important note, indicators and Ask AI.",
                  self.switch(s.get("desktop_today", True), lambda v: C.save(desktop_today=v)), "Calendar")
+        self.row("Today cards", "Add a month calendar, to-do list, timer, world clock or battery card, hide the ones you "
+                 "don't use and change their order.", self.button("Choose…", lambda: __import__("velthon.today", fromlist=["x"]).edit_cards(self)), "Calendar")
         self.row("Weather", "Shows your town's weather on the desktop. To find it, VELTHON asks get.geojs.io for the town "
                  "of your internet address and Open-Meteo for its weather. Off: neither is asked.",
                  self.switch(s.get("weather", True), lambda v: C.save(weather=v)), "weather-few-clouds")
@@ -1025,6 +1027,20 @@ def main():
         GLib.timeout_add(600, lambda: [sw.get_vadjustment().set_value(sw.get_vadjustment().get_upper()) for sw in [w.body.get_parent().get_parent()] if isinstance(sw, Gtk.ScrolledWindow)] and False)
     if start == "licences":
         GLib.timeout_add(600, lambda: w.licences() and False)
+    if os.environ.get("VELTHON_TEST_COMBO"):      # the laptop test: open the first drop-down list to photograph it
+        def open_combo():
+            def find(wd):
+                if isinstance(wd, Gtk.ComboBox):
+                    return wd
+                for c in (wd.get_children() if isinstance(wd, Gtk.Container) else []):
+                    f = find(c)
+                    if f:
+                        return f
+            cb = find(w.body)
+            if cb:
+                cb.popup()
+            return False
+        GLib.timeout_add(1500, open_combo)
     Gtk.main()
 
 
