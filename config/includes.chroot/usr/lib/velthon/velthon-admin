@@ -82,10 +82,16 @@ case "$1" in
             apt-get install -y "$tmp"
             mkdir -p /var/lib/velthon; echo "$pkg" >> /var/lib/velthon/user-debs; sort -u -o /var/lib/velthon/user-debs /var/lib/velthon/user-debs
             rm -f "$tmp"; echo "INSTALLED $pkg" ;;
-  deb-remove)   # only packages that were added through the VELTHON Installer
+  apt-install)  # one package from Debian's archive, chosen in the VELTHON Store search
+            echo "$2" | grep -Eq '^[a-z0-9][a-z0-9+.-]+$' || { echo "bad name"; exit 2; }
+            apt-get update -qq || true
+            apt-get install -y --no-install-recommends "$2"
+            mkdir -p /var/lib/velthon; echo "$2" >> /var/lib/velthon/user-debs; sort -u -o /var/lib/velthon/user-debs /var/lib/velthon/user-debs
+            apt-get clean ;;
+  deb-remove)   # only packages that were added through the VELTHON Installer or Store search
             echo "$2" | grep -Eq '^[a-z0-9][a-z0-9+.-]+$' || { echo "bad name"; exit 2; }
             grep -qx "$2" /var/lib/velthon/user-debs 2>/dev/null || { echo "refused: not added through the VELTHON Installer"; exit 3; }
             apt-get remove -y "$2"; apt-get -y autoremove
             sed -i "/^$2\$/d" /var/lib/velthon/user-debs ;;
-  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove"; exit 1 ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove|apt-install"; exit 1 ;;
 esac

@@ -131,6 +131,11 @@ class Store(Gtk.Window):
         if "boot=live" in open("/proc/cmdline").read():
             self.note.set_text("You're running VELTHON from the USB stick: apps you add here are removed when you restart. Install VELTHON to keep them.")
         right.pack_start(self.note, False, False, 0)
+        # one search across the App Center, Debian, Flathub and F-Droid
+        self.search = Gtk.SearchEntry(placeholder_text="Search every app: Debian, Flathub and F-Droid (Android)")
+        self.search.connect("activate", lambda e: self.do_search(e.get_text().strip()))
+        self.search.set_margin_bottom(10)
+        right.pack_start(self.search, False, False, 0)
         sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         sc.add(self.list)
@@ -141,6 +146,9 @@ class Store(Gtk.Window):
         self.show_cat("All apps")
         if focus in self.cats:          # velthon-store "Added by you" opens that list
             self.show_cat(focus)
+        elif focus and focus.startswith("search:"):   # velthon-store search:<words>
+            self.search.set_text(focus[7:])
+            self.do_search(focus[7:])
         elif focus:
             for it in CATALOG:
                 if it[0] == focus and not installed(it[6]):
@@ -162,6 +170,86 @@ class Store(Gtk.Window):
                 continue
             self.list.pack_start(self.row(it), False, False, 0)
         self.list.show_all()
+
+    # ---------------------------------------------------------- search everywhere
+    def do_search(self, q):
+        if not q:
+            self.show_cat(self.cat)
+            return
+        for ch in self.list.get_children():
+            self.list.remove(ch)
+        for c, b in self.cats.items():
+            b.get_style_context().remove_class("on")
+        ql = q.lower()
+        mine = [it for it in CATALOG if ql in (it[1] + " " + it[2] + " " + ORIGIN.get(it[0], ("",))[0]).lower()]
+        for it in mine:
+            self.list.pack_start(self.row(it), False, False, 0)
+        wait = Gtk.Label(label=f"Searching Debian, Flathub and F-Droid for “{q}”…", xalign=0)
+        wait.get_style_context().add_class("ap-note")
+        self.list.pack_start(wait, False, False, 10)
+        self.list.show_all()
+
+        def work():
+            from velthon import catalog
+            res, err = catalog.search(q)
+            GLib.idle_add(self.show_results, q, res, err, wait)
+        threading.Thread(target=work, daemon=True).start()
+
+    def show_results(self, q, res, err, wait):
+        if self.search.get_text().strip() != q:
+            return False
+        wait.set_text(f"{len(res)} more from Debian, Flathub and F-Droid" + (f"  ·  couldn't reach {', '.join(e.split(':')[0] for e in err)}" if err else ""))
+        for r in res:
+            self.list.pack_start(self.result_row(r), False, False, 0)
+        self.list.show_all()
+        return False
+
+    def result_row(self, r):
+        row = Gtk.Box(spacing=14)
+        row.get_style_context().add_class("ap-row")
+        vicon = {"Debian": "Install", "Flathub": "Store", "F-Droid": "Android"}[r["source"]]
+        ic = Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color()))
+        ic.set_valign(Gtk.Align.START)
+        row.pack_start(ic, False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        n = Gtk.Label(label=r["name"], xalign=0)
+        n.get_style_context().add_class("ap-name")
+        d = Gtk.Label(label=r.get("summary", ""), xalign=0)
+        d.set_line_wrap(True)
+        d.set_max_width_chars(60)
+        d.get_style_context().add_class("ap-desc")
+        o = Gtk.Label(label=f"{r['source']}  ·  by {r['maker']}  ·  {r['licence']}", xalign=0)
+        o.set_ellipsize(Pango.EllipsizeMode.END)
+        o.get_style_context().add_class("ap-size")
+        for w in (n, d, o):
+            v.pack_start(w, False, False, 0)
+        row.pack_start(v, True, True, 0)
+        b = Gtk.Button(label="Get")
+        b.get_style_context().add_class("ap-get")
+        b.set_valign(Gtk.Align.CENTER)
+        b.connect("clicked", lambda btn: self.get_result(r, btn))
+        row.pack_end(b, False, False, 0)
+        return row
+
+    def get_result(self, r, btn):
+        btn.set_sensitive(False)
+        btn.set_label("Getting…")
+
+        def work():
+            from velthon import catalog
+            try:
+                ok, msg = catalog.install(r["source"], r["id"])
+            except Exception as e:
+                ok, msg = False, str(e)
+            GLib.idle_add(done, ok, msg)
+
+        def done(ok, msg):
+            btn.set_label("Added" if ok else "Try again")
+            btn.set_sensitive(not ok)
+            subprocess.Popen(["notify-send", "-a", "App Center", r["name"] + (" is ready" if ok else " didn't install"),
+                              "Find it in All Apps." if ok else msg])
+            return False
+        threading.Thread(target=work, daemon=True).start()
 
     # ---------------------------------------------------------- apps added from files and websites
     def show_added(self):
