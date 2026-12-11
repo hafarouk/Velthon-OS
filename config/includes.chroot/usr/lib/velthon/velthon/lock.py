@@ -434,8 +434,9 @@ class LockView(Gtk.Overlay):
         return False
 
 
-def fallback():
+def fallback(why=""):
     """The session lock isn't available: lock with swaylock rather than leave the laptop open."""
+    print(f"velthon-lock: using swaylock: {why}", file=sys.stderr, flush=True)
     os.execvp("swaylock", ["swaylock", "-f", "-c", "0B1A3A", "--indicator-radius", "70", "--ring-color", "F2B640",
                            "--inside-color", "0B1A3Acc", "--key-hl-color", "F4EFE2", "--line-color", "00000000",
                            "--text-color", "F4EFE2", "--font", "Inter"])
@@ -462,9 +463,9 @@ def main():
         gi.require_version("GtkSessionLock", "0.1")
         from gi.repository import GtkSessionLock
         if not GtkSessionLock.is_supported():
-            raise RuntimeError("no session lock")
-    except Exception:
-        fallback()
+            raise RuntimeError("the compositor offers no ext-session-lock")
+    except Exception as e:
+        fallback(repr(e))
         return
     lock = GtkSessionLock.prepare_lock()
     state = {"locked": False}
@@ -480,7 +481,7 @@ def main():
 
     def finished(*_):
         if not state["locked"]:
-            fallback()          # the compositor refused the lock: swaylock instead
+            fallback("the compositor refused the lock")          # swaylock instead
         Gtk.main_quit()
 
     flag = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "velthon-locked")

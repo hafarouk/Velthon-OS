@@ -449,8 +449,9 @@ velthon-launchpad >/dev/null 2>&1 & shot 45_all_apps 5; pkill -f velthon/launchp
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
 log "== lock screen"
 # the VELTHON lock screen (the launcher's look) as a picture, then the real lock: wrong password, then the right one
-VELTHON_LOCK_PREVIEW_S=8 velthon-lock --preview >$O/lock-preview.log 2>&1 & shot 40_lock_screen 5; sleep 4
-velthon-session lock; sleep 3
+VELTHON_LOCK_PREVIEW_S=8 velthon-lock --preview >$O/lock-preview.log 2>&1 & shot 40_lock_screen 5; sleep 4; pkill -f "lock.py --preview"
+{ dpkg -l gir1.2-gtksessionlock-0.1 libgtk-session-lock0 | tail -2; labwc --version; python3 -c "import gi; gi.require_version('Gtk','3.0'); gi.require_version('GtkSessionLock','0.1'); from gi.repository import Gtk, GtkSessionLock; print('session lock supported:', GtkSessionLock.is_supported())"; } > $O/lock-check.log 2>&1
+velthon-session lock; sleep 3; cp "$HOME/.cache/velthon/lock.log" $O/lock.log 2>/dev/null
 if pgrep -f velthon/lock.py >/dev/null && ! pgrep -x swaylock >/dev/null; then log "OK lock: VELTHON lock screen holds the session lock"
 elif pgrep -x swaylock >/dev/null; then log "FAIL lock: fell back to swaylock"; else log "FAIL lock: nothing locked the screen"; fi
 shot 41_lock_locked 1

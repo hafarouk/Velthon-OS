@@ -98,7 +98,7 @@ jobs:
           echo "screendump grub_2.ppm" | socat - UNIX-CONNECT:grub.sock >/dev/null 2>&1 || true
           kill $GP 2>/dev/null || true; sleep 1
           for f in grub_*.ppm; do [ -f "$f" ] || continue; n=${f#grub_}; convert "$f" "shots/00_boot_menu_${n%.ppm}.png"; done
-          truncate -s 200M results.img && mkfs.vfat -n VTRESULTS results.img >/dev/null
+          truncate -s 900M results.img && mkfs.vfat -n VTRESULTS results.img >/dev/null
           truncate -s 16G emmc.img
           # an SD/eMMC-style disk (/dev/mmcblk0), like the eMMC in the owner's Acer, for the installer's disk test
           truncate -s 16G sd.img
