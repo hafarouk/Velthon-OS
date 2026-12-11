@@ -18,6 +18,8 @@
   build makes VELTHON-OS-<version>-source.iso to publish next to the image. The licence notice says so.
 - Starts with Secure Boot on: the image uses Debian's signed boot files. Every build starts it through its own boot
   menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot, and fails if the desktop doesn't come up.
+- All Apps folders like the VELTHON phone: give a folder a colour, rename it, move it, make your own folders and move
+  apps between them (right-click); apps are still sorted into folders by themselves. Icon and folder size in Settings.
 - Desktop clock in the VELTHON phone's style: date, Wi-Fi and battery above a very large clock with a line in the theme
   colour; a greeting with the weather and the next calendar event under it. Settings › Appearance › Desktop picks
   VELTHON, Classic or Off. No place names on the desktop.

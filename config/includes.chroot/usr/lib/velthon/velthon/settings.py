@@ -437,7 +437,7 @@ class Settings(More, Gtk.Window):
         s = C.settings()
         for key, title, sub, opts, icon in (
                 ("text_scale", "Text size", "Text in menus, windows, the menu bar and VELTHON apps", C.TEXT_SIZES, "preferences-desktop-locale"),
-                ("icon_scale", "Icon size", "Icons in All Apps, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
+                ("icon_scale", "Icon and folder size", "Icons and folders in All Apps, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
             cur = float(s.get(key, 1.0))
             box = Gtk.Box(spacing=4)
             for val, name in opts:
@@ -446,6 +446,9 @@ class Settings(More, Gtk.Window):
                 b.connect("clicked", lambda _b, k=key, v=val: self.set_size(k, v))
                 box.pack_start(b, False, False, 0)
             self.row(title, sub, box, icon)
+        self.row("Folders in All Apps", "Right-click a folder to rename it, give it a colour or move it; right-click an app to "
+                 "move it to another folder or a new one. Apps are sorted into folders by themselves.",
+                 self.button("Reset folders", lambda: C.reset_folders(), False), "folder")
 
     def set_size(self, key, val):
         C.save(**{key: val})

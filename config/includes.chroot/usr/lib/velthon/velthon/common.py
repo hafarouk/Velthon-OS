@@ -238,7 +238,18 @@ def app_id(a):
 
 
 def folder_for(a):
-    """One classification used everywhere: All Apps, search and settings."""
+    """One classification used everywhere: All Apps, search and settings.
+    Your own choices come first (an app you moved, a folder you renamed), then the automatic sorting."""
+    s = settings()
+    mine = s.get("folder_assign", {}).get(app_id(a))
+    if mine:
+        return mine
+    auto = auto_folder(a)
+    return s.get("folder_renames", {}).get(auto, auto)
+
+
+def auto_folder(a):
+    """The automatic folder for an app, from its categories and name."""
     aid = app_id(a).lower()
     cats = (a.get_categories() or "").split(";")
     name = a.get_display_name().lower()
@@ -261,6 +272,65 @@ def folder_for(a):
         if any(c in cats for c in cs) or any(w in name for w in words):
             return folder
     return "Tools"
+
+
+# ------------------------------------------------------------------ folders you arrange yourself (All Apps)
+
+FOLDER_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#2F6BFF", "Blue"), ("#14A37F", "Green"), ("#E5484D", "Red"),
+                 ("#8E5CF7", "Purple"), ("#F08C2E", "Orange"), ("#E36E9A", "Rose"), ("#7A828E", "Grey")]
+
+
+def folder_order(names):
+    """Folders in your order (All Apps › folder menu › Move), then the usual order, then any others A–Z."""
+    mine = [n for n in settings().get("folder_order", []) if n in names]
+    rest = [n for n in FOLDER_ORDER if n in names and n not in mine]
+    return mine + rest + sorted(n for n in names if n not in mine and n not in rest)
+
+
+def folder_color(name):
+    return settings().get("folder_colors", {}).get(name, "theme")
+
+
+def move_app_to_folder(a, folder):
+    """Put an app in a folder (a new name makes a new folder). Back in its own folder = no override."""
+    s = settings()
+    assign = dict(s.get("folder_assign", {}))
+    auto = auto_folder(a)
+    if folder == s.get("folder_renames", {}).get(auto, auto):
+        assign.pop(app_id(a), None)
+    else:
+        assign[app_id(a)] = folder
+    save(folder_assign=assign)
+
+
+def rename_folder(old, new):
+    new = new.strip()
+    if not new or new == old:
+        return
+    s = settings()
+    assign = {k: (new if v == old else v) for k, v in s.get("folder_assign", {}).items()}
+    renames = {k: (new if v == old else v) for k, v in s.get("folder_renames", {}).items()}
+    if old in FOLDER_ORDER and old not in renames.values():
+        renames[old] = new                    # an automatic folder: new apps of that kind go into it too
+    colors = dict(s.get("folder_colors", {}))
+    if old in colors:
+        colors[new] = colors.pop(old)
+    order = [new if n == old else n for n in s.get("folder_order", [])]
+    save(folder_assign=assign, folder_renames=renames, folder_colors=colors, folder_order=order)
+
+
+def remove_folder(name):
+    """A folder you made: its apps go back to their own folders. An automatic folder: back to its usual name."""
+    s = settings()
+    assign = {k: v for k, v in s.get("folder_assign", {}).items() if v != name}
+    renames = {k: v for k, v in s.get("folder_renames", {}).items() if v != name}
+    colors = {k: v for k, v in s.get("folder_colors", {}).items() if k != name}
+    order = [n for n in s.get("folder_order", []) if n != name]
+    save(folder_assign=assign, folder_renames=renames, folder_colors=colors, folder_order=order)
+
+
+def reset_folders():
+    save(folder_assign={}, folder_renames={}, folder_colors={}, folder_order=[])
 
 
 # ------------------------------------------------------------------ icons (gold VELTHON style)

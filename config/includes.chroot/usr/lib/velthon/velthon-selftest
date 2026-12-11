@@ -42,6 +42,22 @@ fi
 mkdir -p "$HOME/.local/share/velthon"
 [ -f "$HOME/.local/share/velthon/events.json" ] || echo "{\"$(date -d tomorrow +%F)\": [[\"09:30\", \"Design review\"]]}" > "$HOME/.local/share/velthon/events.json"
 shot 01b_desktop_clock 17
+# your own folders: a colour, a renamed folder and an app moved into a new folder
+python3 - <<'PY' >> $O/report.txt 2>&1
+import sys; sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C
+apps = C.all_apps()
+C.save(folder_colors={"Internet": "#2F6BFF", "Media": "#E36E9A"})
+C.rename_folder("Office", "Work")
+term = [a for a in apps if C.app_id(a) == "foot"]
+if term:
+    C.move_app_to_folder(term[0], "Favourites")
+names = sorted({C.folder_for(a) for a in apps})
+import time
+print(time.strftime("%H:%M:%S ") + ("OK folders: " if "Work" in names and (not term or "Favourites" in names) else "FAIL folders: ") + ", ".join(names))
+PY
+velthon-launchpad >/dev/null 2>&1 & shot 03b_folders_custom 6; pkill -f velthon/launchpad.py
+python3 -c 'import sys; sys.path.insert(0, "/usr/lib/velthon"); from velthon import common as C; C.reset_folders()'
 pkill -f velthon/settings.py; shot 02_home_dock 3
 velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon/launchpad.py
 velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3; wtype -k Escape; pkill -f velthon/search.py
