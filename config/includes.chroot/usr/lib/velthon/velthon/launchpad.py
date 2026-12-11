@@ -175,6 +175,7 @@ class AllApps(Gtk.Window):
 
     # ---------------------------------------------------------- views
     def set_mode(self, m):
+        self.mode_changed = GLib.get_monotonic_time()
         self.mode, self.folder = m, None
         self.render()
 
@@ -316,6 +317,7 @@ class AllApps(Gtk.Window):
         return True
 
     def render(self):
+        self.mode_changed = GLib.get_monotonic_time()   # a click that re-drew the page never counts as a click outside
         for c in self.grid.get_children():
             self.grid.remove(c)
         self.grid.set_max_children_per_line(6)
@@ -502,7 +504,16 @@ class AllApps(Gtk.Window):
             return True
         return False
 
-    def on_bg_click(self, _w, e):
+    def on_bg_click(self, root, e):
+        # only a click on empty space closes All Apps: a click on a tab (Folders, A–Z), a button, the search box or
+        # the scroll bar must never reach here as "outside" (A–Z used to close the whole window)
+        w = Gtk.get_event_widget(e)
+        while w is not None and w is not root:
+            if isinstance(w, (Gtk.Button, Gtk.Entry, Gtk.Scrollbar, Gtk.Range)):
+                return False
+            w = w.get_parent()
+        if GLib.get_monotonic_time() - getattr(self, "mode_changed", 0) < 400000:
+            return False
         if e.button == 1:
             if self.folder:
                 self.folder = None
