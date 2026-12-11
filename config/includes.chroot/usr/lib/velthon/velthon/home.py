@@ -351,6 +351,10 @@ class Home(Gtk.Window):
         self.date.set_text(time.strftime("%A · %B %-d").upper())
         w = self.weather
         self.wx.set_text(f"{w['temp']}°  {C.weather_label(w['code'])}" + (f"  ·  {w['city']}" if w.get("city") else "") if w else "")
+        night = C.night_now()
+        if night != getattr(self, "_night", None):
+            self._night = night
+            self.area.queue_draw()
         steps = C.setup_steps()
         left = [s for s in steps if not s[1]]
         self.setup.set_visible(bool(left))
@@ -425,6 +429,9 @@ class Home(Gtk.Window):
         g.add_color_stop_rgba(1, 0, 0, 0, 0.55 * k)
         cr.set_source(g)
         cr.paint()
+        if C.night_now():                     # the launcher's night mode: the whole desktop dims late at night
+            cr.set_source_rgba(0, 0, 0, 0.62)
+            cr.paint()
         return False
 
 

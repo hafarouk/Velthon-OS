@@ -22,6 +22,7 @@ PANELS = [
     ("wifi", "Wi‑Fi", "network-wireless", "Network"), ("bluetooth", "Bluetooth", "bluetooth", "Network"),
     ("modes", "Modes", "Spaces", "Personal"), ("launcher", "VIP & quiet hours", "AllApps", "Personal"),
     ("wellbeing", "Wellbeing", "Weather", "Personal"), ("church", "Church calendar", "Calendar", "Personal"),
+    ("weather", "Weather", "Weather", "Personal"),
     ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock & taskbar", "user-desktop", "Personal"),
     ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),
     ("display", "Display", "video-display", "Personal"), ("access", "Accessibility", "preferences-desktop-accessibility", "Personal"),
@@ -485,7 +486,20 @@ class Settings(More, Gtk.Window):
             da.set_size_request(128, 72)
             da.connect("draw", lambda w, cr, c=code: (cr.set_source_rgb(*[int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]), cr.paint()))
             flow.add(self.wall_tile(da, name, code, cur))
+        own = Gtk.Button(label="Your own picture…")
+        own.get_style_context().add_class("st-btn2")
+        own.connect("clicked", lambda *_: self.own_wallpaper())
+        da = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        da.set_size_request(128, 72)
+        da.pack_start(own, True, False, 0)
+        flow.add(da)
         self.body.pack_start(flow, False, False, 0)
+        self.row("Night mode", "The desktop dims late at night, as on the VELTHON launcher.",
+                 self.combo("night_mode", C.NIGHT_MODES, "off"), "Quiet")
+        easy = C.settings().get("icon_scale", 1.0) >= 1.3 and C.text_scale() >= 1.15
+        self.row("Easy view", "Bigger icons, names, text and Dock \u2014 easier on the eyes.",
+                 self.switch(easy, lambda v: (C.save(icon_scale=1.4 if v else 1.0, text_scale=1.15 if v else 1.0,
+                                                     dock_size=52 if v else 42), self.refresh_icons())), "Access")
         self.h2("Size")
         self.size_rows()
         self.h2("Desktop")
@@ -585,6 +599,28 @@ class Settings(More, Gtk.Window):
         subprocess.Popen(["velthon-session", "apply-theme"])
         page = getattr(self, "current", None) or "appearance"
         os.execv(sys.executable, [sys.executable, sys.argv[0], page])
+
+    def own_wallpaper(self):
+        import shutil
+        d = Gtk.FileChooserDialog(title="Choose a picture", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Use", Gtk.ResponseType.OK)
+        f = Gtk.FileFilter()
+        f.set_name("Pictures")
+        for pat in ("*.jpg", "*.jpeg", "*.png", "*.webp", "*.JPG", "*.PNG"):
+            f.add_pattern(pat)
+        d.add_filter(f)
+        d.set_current_folder(os.path.expanduser("~/Pictures"))
+        ok = d.run() == Gtk.ResponseType.OK
+        path = d.get_filename()
+        d.destroy()
+        if not ok or not path:
+            return
+        dest_dir = os.path.expanduser("~/.local/share/velthon")
+        os.makedirs(dest_dir, exist_ok=True)
+        dest = os.path.join(dest_dir, "my-wallpaper" + os.path.splitext(path)[1].lower())
+        shutil.copyfile(path, dest)          # kept even if the original is moved or deleted
+        C.save(wallpaper=dest)
+        self.p_appearance()
 
     def wall_tile(self, pic, name, code, cur):
         b = Gtk.Button()

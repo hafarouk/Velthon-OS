@@ -812,6 +812,26 @@ class More:
             n = (day - __import__("datetime").date.today()).days
             self.row(name, day.strftime("%A, %B %-d") + ("  \u00b7  today" if n == 0 else "  \u00b7  tomorrow" if n == 1 else f"  \u00b7  in {n} days"), None, None)
 
+    # ------------------------------------------------------------------ Weather (launcher: city, units, forecast)
+    def p_weather(self):
+        import datetime
+        self.clear("Weather")
+        e = Gtk.Entry(placeholder_text="Found from your internet address", text=C.settings().get("weather_city", ""))
+        e.set_width_chars(22)
+        e.connect("activate", lambda w: (C.save(weather_city=w.get_text().strip()), C.refresh_weather(lambda _w: self.show_panel("weather"))))
+        self.row("Weather city", "Type your city and press Enter, or leave it empty to find it from your internet address.", e, "Location")
+        self.row("Temperature", None, self.combo("temp_unit", [("auto", "Automatic"), ("c", "Celsius (\u00b0C)"), ("f", "Fahrenheit (\u00b0F)")],
+                                                  "auto", lambda: C.refresh_weather(lambda _w: self.show_panel("weather"))), "Weather")
+        w = C.weather_cached()
+        self.h2("Forecast" + (f" \u00b7 {w['city']}" if w and w.get("city") else ""))
+        if not w or not w.get("days"):
+            self.row("No forecast yet", "It appears once VELTHON is online.", None, "Weather")
+            return
+        for d in w["days"]:
+            day = datetime.date.fromisoformat(d["date"])
+            name = "Today" if day == datetime.date.today() else day.strftime("%A")
+            self.row(f"{name}  \u00b7  {C.weather_label(d['code'])}", f"{d['max']}\u00b0 / {d['min']}\u00b0", None, "Weather")
+
     # ------------------------------------------------------------------ Wellbeing (launcher: water, stand up, medicines)
     def p_wellbeing(self):
         self.clear("Wellbeing")

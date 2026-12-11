@@ -282,6 +282,19 @@ class AllApps(Gtk.Window):
         self.head.show()
         return True
 
+    def start_pick(self, name):
+        self.picking, self.folder = name, None
+        self.search.set_text("")
+        self.render()
+
+    def pick_toggle(self, a):
+        if C.folder_for(a) == self.picking:
+            auto = C.auto_folder(a)                          # untick: back to where VELTHON sorts it
+            C.move_app_to_folder(a, C.settings().get("folder_renames", {}).get(auto, auto))
+        else:
+            C.move_app_to_folder(a, self.picking)
+        self.render()
+
     def open_folder(self, name):
         self.folder = name
         self.render()
@@ -297,10 +310,15 @@ class AllApps(Gtk.Window):
         q = self.search.get_text().strip().lower()
         self.head.set_text(self.folder or "")
         self.head.set_visible(bool(self.folder))
-        self.fill_recent(not (q or self.mode == "az" or self.folder))
-        if q or self.mode == "az" or self.folder:
+        self.fill_recent(not (q or self.mode == "az" or self.folder or getattr(self, "picking", None)))
+        if getattr(self, "picking", None):
+            self.head.set_text(f"Add apps to {self.picking}  \u00b7  click apps to tick them, Esc when done")
+            self.head.set_visible(True)
+        if q or self.mode == "az" or self.folder or getattr(self, "picking", None):
             apps = self.apps
-            if self.folder == "VIP":
+            if getattr(self, "picking", None):
+                pass                                   # every app, ticked when it is in the folder
+            elif self.folder == "VIP":
                 apps = C.vip_apps()
             elif self.folder:
                 apps = [a for a in apps if C.folder_for(a) == self.folder]
@@ -309,7 +327,11 @@ class AllApps(Gtk.Window):
                         or q in (a.get_description() or "").lower()]
             self.shown = apps
             for a in apps:
-                self.grid.add(self.cell(a.get_display_name(), C.icon(a, ICON), lambda a=a: self.open(a), lambda e, a=a: self.app_menu(a, e)))
+                if getattr(self, "picking", None):        # the launcher's "Add apps": tick the apps for this folder
+                    mark = "\u2713 " if C.folder_for(a) == self.picking else ""
+                    self.grid.add(self.cell(mark + a.get_display_name(), C.icon(a, ICON), lambda a=a: self.pick_toggle(a)))
+                else:
+                    self.grid.add(self.cell(a.get_display_name(), C.icon(a, ICON), lambda a=a: self.open(a), lambda e, a=a: self.app_menu(a, e)))
         else:
             groups = {}
             for a in self.apps:
@@ -386,6 +408,7 @@ class AllApps(Gtk.Window):
             m.append(mi)
             return mi
         add("Open", lambda: self.open_folder(name))
+        add("Add apps…", lambda: self.start_pick(name))
         add("Rename…", lambda: self.ask("Rename " + name, name, lambda v: (C.rename_folder(name, v), self.render())))
         colours = Gtk.Menu()
         cur = C.folder_color(name)
@@ -447,7 +470,10 @@ class AllApps(Gtk.Window):
 
     def on_key(self, _w, e):
         if e.keyval == Gdk.KEY_Escape:
-            if self.prompt.get_visible():
+            if getattr(self, "picking", None):
+                self.folder, self.picking = self.picking, None
+                self.render()
+            elif self.prompt.get_visible():
                 self.prompt_done(False)
             elif self.search.get_text():
                 self.search.set_text("")

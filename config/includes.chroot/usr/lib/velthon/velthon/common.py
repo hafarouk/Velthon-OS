@@ -216,13 +216,16 @@ ICON_COLORS = [("theme", "Theme"), ("#FFFFFF", "White"), ("#F8C400", "Gold"), ("
 WALLPAPERS = [("sky", "Living sky"), ("dusk", "Dusk"), ("daylight", "Daylight"), ("ocean", "Ocean"), ("gold-silk", "Gold silk"), ("midnight", "Midnight"), ("royal", "Royal"),
               ("aurora", "Aurora"), ("dunes", "Dunes"), ("graphite", "Graphite"), ("ivory", "Ivory")]
 SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#1B2747", "VELTHON Navy"), ("#14213D", "Navy"), ("#1F3B2D", "Forest"), ("#3B1F3A", "Plum"),
-          ("#6B4E16", "Bronze"), ("#F4EFE2", "Ivory"), ("#C9CDD3", "Silver")]
+          ("#6B4E16", "Bronze"), ("#F4EFE2", "Ivory"), ("#C9CDD3", "Silver"),
+          ("#232427", "Charcoal"), ("#3A4452", "Slate")]
 
 
 LIGHT_WALLPAPERS = ("ivory", "dunes", "daylight", "ocean", "#F4EFE2", "#C9CDD3")
 
 
 def wallpaper_file(name):
+    if name.startswith("/"):            # your own picture (Settings › Appearance › Your own picture)
+        return name
     return f"{SHARE}/wallpapers/{name}.jpg"
 
 
@@ -246,6 +249,16 @@ DOCK_TILES = [("theme", "Theme", None), ("black", "Black", "#0B0B0B"), ("white",
 
 TEXT_SIZES = [(0.9, "Small"), (1.0, "Default"), (1.15, "Large"), (1.3, "Larger")]
 ICON_SIZES = [(0.85, "Small"), (1.0, "Default"), (1.2, "Large"), (1.4, "Larger")]
+
+
+NIGHT_MODES = [("off", "Off"), ("21", "9 PM – 7 AM"), ("22", "10 PM – 6 AM")]
+
+
+def night_now():
+    """The launcher's night mode: the desktop dims late at night."""
+    n = settings().get("night_mode", "off")
+    h = time.localtime().tm_hour
+    return (n == "21" and (h >= 21 or h < 7)) or (n == "22" and (h >= 22 or h < 6))
 
 
 def text_scale():
@@ -894,11 +907,27 @@ def refresh_weather(done=None):
                 GLib.idle_add(done, None)
             return
         try:
-            g = _get("https://get.geojs.io/v1/ip/geo.json")
-            lat, lon, city = g["latitude"], g["longitude"], g.get("city", "")
-            j = _get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code,is_day&timezone=auto")
+            s = settings()
+            want = (s.get("weather_city") or "").strip()      # Settings › Weather: your city, or found from the internet address
+            if want:
+                import urllib.parse
+                g = _get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + urllib.parse.quote(want))["results"][0]
+                lat, lon, city = g["latitude"], g["longitude"], g.get("name", want)
+            else:
+                g = _get("https://get.geojs.io/v1/ip/geo.json")
+                lat, lon, city = g["latitude"], g["longitude"], g.get("city", "")
+            unit = s.get("temp_unit", "auto")
+            if unit == "auto":
+                unit = "f" if (g.get("country_code") or g.get("country") or "") in ("US", "United States") else "c"
+            j = _get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code,is_day"
+                     f"&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=6&timezone=auto"
+                     + ("&temperature_unit=fahrenheit" if unit == "f" else ""))
             c = j["current"]
-            w = {"temp": round(c["temperature_2m"]), "code": c["weather_code"], "is_day": c["is_day"] == 1, "city": city, "at": time.time()}
+            dly = j.get("daily", {})
+            days = [{"date": dly["time"][i], "code": dly["weather_code"][i], "max": round(dly["temperature_2m_max"][i]),
+                     "min": round(dly["temperature_2m_min"][i])} for i in range(len(dly.get("time", [])))]
+            w = {"temp": round(c["temperature_2m"]), "code": c["weather_code"], "is_day": c["is_day"] == 1, "city": city,
+                 "unit": unit, "days": days, "at": time.time()}
             with open(WEATHER_FILE, "w") as f:
                 json.dump(w, f)
         except Exception:
