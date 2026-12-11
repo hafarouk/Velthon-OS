@@ -40,6 +40,8 @@ DEFAULTS = {
     "dock_autohide": False,
     "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
     "city": "",
+    "desktop_clock": "velthon",
+    "desktop_details": True,
 }
 
 

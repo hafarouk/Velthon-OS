@@ -18,6 +18,9 @@
   build makes VELTHON-OS-<version>-source.iso to publish next to the image. The licence notice says so.
 - Starts with Secure Boot on: the image uses Debian's signed boot files. Every build starts it through its own boot
   menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot, and fails if the desktop doesn't come up.
+- Desktop clock in the VELTHON phone's style: date, Wi-Fi and battery above a very large clock with a line in the theme
+  colour; a greeting with the weather and the next calendar event under it. Settings › Appearance › Desktop picks
+  VELTHON, Classic or Off. No place names on the desktop.
 - Look: Control Center, notifications, Search and All Apps are solid on every theme (on most themes text used to
   show through); the menu bar, notification dot, date and setup button follow the theme; the Dock stands out on light
   wallpapers and its shadow no longer leaves a grey box.

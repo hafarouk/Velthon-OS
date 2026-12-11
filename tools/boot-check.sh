@@ -4,7 +4,8 @@
 # BIOS: the isolinux menu (Tab, add "velthon.test=boot", Enter).
 # UEFI and Secure Boot: the GRUB menu (c, then the kernel and initrd of the menu's own first entry).
 # The image's self-test sees "velthon.test=boot", checks the desktop, writes report.txt to the results disk and
-# switches off. Fails unless the report is complete, clean and shows the expected boot mode.
+# switches off. The image is the first boot device (an empty results disk could otherwise stop an older BIOS).
+# Fails unless the report is complete, clean and shows the expected boot mode.
 set -uo pipefail
 MODE=$1; ISO=$2
 OUT=boot-$MODE; mkdir -p "$OUT"; SOCK=$OUT/mon.sock
@@ -27,7 +28,8 @@ typetext() {
     c=${s:i:1}
     case $c in
       [a-z0-9]) k=$c ;; [A-Z]) k="shift-${c,,}" ;; ' ') k=spc ;; /) k=slash ;; .) k=dot ;; =) k=equal ;;
-      -) k=minus ;; _) k=shift-minus ;; ,) k=comma ;; :) k=shift-semicolon ;;
+      -) k=minus ;; _) k=shift-minus ;; ,) k=comma ;; :) k=shift-semicolon ;; +) k=shift-equal ;;
+      \$) k=shift-4 ;; \{) k=shift-bracket_left ;; \}) k=shift-bracket_right ;;
       *) echo "::error::can't type '$c'"; return 1 ;;
     esac
     key "$k"
@@ -36,7 +38,8 @@ typetext() {
 shot() { echo "screendump $OUT/$1.ppm" | socat - "UNIX-CONNECT:$SOCK" >/dev/null 2>&1; sleep 0.5; convert "$OUT/$1.ppm" "$OUT/$1.png" 2>/dev/null && rm -f "$OUT/$1.ppm"; }
 
 timeout 1200 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 3584 -machine "$machine" "${fw[@]}" \
-  -drive file="$ISO",media=cdrom,readonly=on -drive file="$OUT/results.img",format=raw,if=virtio \
+  -drive file="$ISO",if=none,id=cd,media=cdrom,readonly=on -device ide-cd,drive=cd,bootindex=0 \
+  -drive file="$OUT/results.img",format=raw,if=none,id=res -device virtio-blk-pci,drive=res,bootindex=9 \
   -device virtio-vga -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci \
   -monitor unix:$SOCK,server,nowait &
 QPID=$!

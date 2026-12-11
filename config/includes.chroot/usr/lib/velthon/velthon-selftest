@@ -38,6 +38,10 @@ if grep -q "velthon.test=boot" /proc/cmdline; then
   finish
   exit 0
 fi
+# the VELTHON desktop clock with a calendar event (shows "Tomorrow 09:30 | Design review")
+mkdir -p "$HOME/.local/share/velthon"
+[ -f "$HOME/.local/share/velthon/events.json" ] || echo "{\"$(date -d tomorrow +%F)\": [[\"09:30\", \"Design review\"]]}" > "$HOME/.local/share/velthon/events.json"
+shot 01b_desktop_clock 17
 pkill -f velthon/settings.py; shot 02_home_dock 3
 velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon/launchpad.py
 velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3; wtype -k Escape; pkill -f velthon/search.py

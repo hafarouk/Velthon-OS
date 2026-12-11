@@ -373,6 +373,16 @@ class Settings(More, Gtk.Window):
         self.h2("Size")
         self.size_rows()
         self.h2("Desktop")
+        clock = Gtk.ComboBoxText()
+        for code, name in (("velthon", "VELTHON (large, centred)"), ("classic", "Classic (top left)"), ("off", "Off")):
+            clock.append(code, name)
+        clock.set_active_id(s.get("desktop_clock", "velthon"))
+        clock.connect("changed", lambda c: C.save(desktop_clock=c.get_active_id()))
+        self.row("Clock on the desktop", "The large clock with a line in the theme colour, like the VELTHON phone", clock,
+                 "preferences-system-time")
+        self.row("Status and next event", "Date, Wi-Fi and battery above the clock; greeting, weather and your next "
+                 "calendar event under it. No place names.",
+                 self.switch(s.get("desktop_details", True), lambda v: C.save(desktop_details=v)), "x-office-calendar")
         self.row("VELTHON intro", "Play the VELTHON logo animation when the laptop starts",
                  self.switch(s.get("intro", True), lambda v: C.save(intro=v)), "start-here")
         self.row("Watch the intro now", None, self.button("Play", lambda: C.run("velthon-intro", "--force"), False), "media-playback-start")
