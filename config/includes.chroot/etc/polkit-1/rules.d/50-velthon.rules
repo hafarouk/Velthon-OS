@@ -2,10 +2,10 @@
 // Adding or removing people and installing updates still ask for the password.
 polkit.addRule(function(action, subject) {
   if (!(subject.local && subject.active && subject.isInGroup("sudo"))) return polkit.Result.NOT_HANDLED;
-  if (action.id == "org.freedesktop.policykit.exec") {
+  if (action.id == "org.freedesktop.policykit.exec" || action.id == "tech.velthon.admin") {
     var prog = action.lookup("program");
     if (prog == "/usr/lib/velthon/velthon-android-root") return polkit.Result.YES;
-    if (prog == "/usr/lib/velthon/velthon-admin") {
+    if (prog == "/usr/lib/velthon/velthon-admin" || action.id == "tech.velthon.admin") {
       var cmd = action.lookup("command_line") || "";
       if (/velthon-admin (tz|ntp|check)( |$)/.test(cmd)) return polkit.Result.YES;
       return polkit.Result.AUTH_ADMIN_KEEP;

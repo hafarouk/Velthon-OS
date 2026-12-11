@@ -117,6 +117,15 @@ button {{ border-radius: 8px; box-shadow: none; text-shadow: none; -gtk-icon-sha
 button:not(.suggested-action):not(.destructive-action) {{ background-image: none; }}
 button.flat:hover, toolbar button:hover {{ background: alpha({t['text']}, 0.07); }}
 button.suggested-action {{ background: {t['accent']}; color: {t['ink']}; border: none; }}
+/* every app's buttons (password window, dialogs, Firefox's file picker…) in the theme: readable, never dimmed */
+button:not(.flat):not(.suggested-action):not(.destructive-action):not(.titlebutton) {{ background-color: {t['surface']}; color: {t['text']};
+    border: 1px solid {('rgba(255,255,255,0.16)' if dark else 'rgba(0,0,0,0.14)')}; }}
+button:not(.flat):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover {{ background-color: alpha({t['accent']}, 0.14); border-color: alpha({t['accent']}, 0.55); }}
+button label, button:disabled label {{ color: inherit; }}
+button:disabled {{ color: alpha({t['text']}, 0.55); }}
+button.default, dialog .dialog-action-area button.default, .dialog-action-box button.default {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; font-weight: 600; }}
+button.default:hover {{ background-color: shade({t['accent']}, 1.08); }}
+button.destructive-action {{ background: #E5484D; color: #FFFFFF; border: none; }}
 entry {{ border-radius: 9px; }}
 entry:focus {{ box-shadow: 0 0 0 3px alpha({t['accent']}, 0.22); border-color: alpha({t['accent']}, 0.70); }}
 selection, *:selected, row:selected, treeview.view:selected, iconview:selected {{ background-color: alpha({t['accent']}, 0.85); color: {t['ink']}; }}
