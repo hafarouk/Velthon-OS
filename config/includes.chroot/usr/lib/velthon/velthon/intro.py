@@ -244,7 +244,7 @@ def main():
     if "--force" not in sys.argv:
         sys.path.insert(0, "/usr/lib/velthon")
         from velthon import common as C
-        if not C.settings().get("intro", True) or os.path.exists(flag):
+        if not C.settings().get("intro", True) or C.reduced_effects() or os.path.exists(flag):
             return
     open(flag, "w").close()      # once per start-up (the runtime folder is emptied at shutdown)
     Intro()

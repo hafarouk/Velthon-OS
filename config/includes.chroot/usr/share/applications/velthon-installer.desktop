@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=VELTHON Installer
+Comment=Install an app from a file
+Exec=velthon-install-app %f
+Icon=system-software-install
+Categories=System;
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/vnd.microsoft.portable-executable;application/x-msdos-program;application/vnd.android.package-archive;application/vnd.velthon.xapk;application/vnd.debian.binary-package;application/x-deb;application/vnd.flatpak;application/vnd.flatpak.ref;application/vnd.appimage;application/x-iso9660-appimage;application/x-rpm;application/x-redhat-package-manager;application/vnd.snap;application/vnd.velthon.snap;

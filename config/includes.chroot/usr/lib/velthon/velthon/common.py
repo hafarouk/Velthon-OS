@@ -40,6 +40,10 @@ DEFAULTS = {
     "dock_autohide": False,
     "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
     "city": "",
+    "desktop_clock": "velthon",
+    "icon_style": "line",
+    "effects": "auto",
+    "desktop_details": True,
 }
 
 
@@ -100,12 +104,48 @@ def theme():
     return THEMES.get(settings()["theme"], THEMES["gold-night"])
 
 
+def hardware():
+    try:
+        with open("/var/lib/velthon/hardware.json") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def reduced_effects():
+    """Light mode for older PCs: no moving sky, no Dock magnifying or shadow, no start-up animation.
+    Settings › Appearance › Effects: Automatic (light mode when the hardware check rates this PC "light"), Full, Reduced."""
+    e = settings().get("effects", "auto")
+    if e in ("full", "reduced"):
+        return e == "reduced"
+    return hardware().get("tier") == "light"
+
+
+def with_alpha(color, a):
+    """The same colour with another opacity: "#RRGGBB" or "rgba(r,g,b,x)" -> "rgba(r,g,b,a)"."""
+    c = color.strip()
+    if c.startswith("#") and len(c) == 7:
+        r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    else:
+        m = re.match(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", c)
+        if not m:
+            return c
+        r, g, b = (int(x) for x in m.groups())
+    return f"rgba({r},{g},{b},{a})"
+
+
+def rgb01(color):
+    """"#RRGGBB" -> (r, g, b) from 0 to 1, for Cairo."""
+    c = color.lstrip("#")
+    return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
 ICON_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#C9CDD3", "Silver"), ("#F4EFE2", "Cream"), ("#5B8CFF", "Royal Blue"), ("#E8A0B4", "Rose")]
 
 
 WALLPAPERS = [("sky", "Living sky"), ("dusk", "Dusk"), ("daylight", "Daylight"), ("ocean", "Ocean"), ("gold-silk", "Gold silk"), ("midnight", "Midnight"), ("royal", "Royal"),
               ("aurora", "Aurora"), ("dunes", "Dunes"), ("graphite", "Graphite"), ("ivory", "Ivory")]
-SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#14213D", "Navy"), ("#1F3B2D", "Forest"), ("#3B1F3A", "Plum"),
+SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#1B2747", "VELTHON Navy"), ("#14213D", "Navy"), ("#1F3B2D", "Forest"), ("#3B1F3A", "Plum"),
           ("#6B4E16", "Bronze"), ("#F4EFE2", "Ivory"), ("#C9CDD3", "Silver")]
 
 
@@ -160,9 +200,11 @@ def scale_fonts(css, k=None):
 
 
 def tile_style(t=None):
-    """Background and outline of app tiles (Dock and Launchpad), from Settings › Dock."""
+    """Background and outline of app tiles (Dock and All Apps), from Settings › Dock."""
     t = t or theme()
     s = settings()
+    if s.get("gold_icons", True) and s.get("icon_style", "line") == "tiles":
+        return "rgba(0,0,0,0)", "1px solid transparent"     # VELTHON Tiles icons carry their own tile
     tile = dict((k, v) for k, _n, v in DOCK_TILES).get(s.get("dock_tile", "theme")) or ('#0B0B0B' if t['dark'] else '#FFFFFF')
     if tile == "accent":
         tile = t['accent']
@@ -217,7 +259,18 @@ def app_id(a):
 
 
 def folder_for(a):
-    """One classification used everywhere: Launchpad, search and settings."""
+    """One classification used everywhere: All Apps, search and settings.
+    Your own choices come first (an app you moved, a folder you renamed), then the automatic sorting."""
+    s = settings()
+    mine = s.get("folder_assign", {}).get(app_id(a))
+    if mine:
+        return mine
+    auto = auto_folder(a)
+    return s.get("folder_renames", {}).get(auto, auto)
+
+
+def auto_folder(a):
+    """The automatic folder for an app, from its categories and name."""
     aid = app_id(a).lower()
     cats = (a.get_categories() or "").split(";")
     name = a.get_display_name().lower()
@@ -242,15 +295,74 @@ def folder_for(a):
     return "Tools"
 
 
+# ------------------------------------------------------------------ folders you arrange yourself (All Apps)
+
+FOLDER_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#2F6BFF", "Blue"), ("#14A37F", "Green"), ("#E5484D", "Red"),
+                 ("#8E5CF7", "Purple"), ("#F08C2E", "Orange"), ("#E36E9A", "Rose"), ("#7A828E", "Grey")]
+
+
+def folder_order(names):
+    """Folders in your order (All Apps › folder menu › Move), then the usual order, then any others A–Z."""
+    mine = [n for n in settings().get("folder_order", []) if n in names]
+    rest = [n for n in FOLDER_ORDER if n in names and n not in mine]
+    return mine + rest + sorted(n for n in names if n not in mine and n not in rest)
+
+
+def folder_color(name):
+    return settings().get("folder_colors", {}).get(name, "theme")
+
+
+def move_app_to_folder(a, folder):
+    """Put an app in a folder (a new name makes a new folder). Back in its own folder = no override."""
+    s = settings()
+    assign = dict(s.get("folder_assign", {}))
+    auto = auto_folder(a)
+    if folder == s.get("folder_renames", {}).get(auto, auto):
+        assign.pop(app_id(a), None)
+    else:
+        assign[app_id(a)] = folder
+    save(folder_assign=assign)
+
+
+def rename_folder(old, new):
+    new = new.strip()
+    if not new or new == old:
+        return
+    s = settings()
+    assign = {k: (new if v == old else v) for k, v in s.get("folder_assign", {}).items()}
+    renames = {k: (new if v == old else v) for k, v in s.get("folder_renames", {}).items()}
+    if old in FOLDER_ORDER and old not in renames.values():
+        renames[old] = new                    # an automatic folder: new apps of that kind go into it too
+    colors = dict(s.get("folder_colors", {}))
+    if old in colors:
+        colors[new] = colors.pop(old)
+    order = [new if n == old else n for n in s.get("folder_order", [])]
+    save(folder_assign=assign, folder_renames=renames, folder_colors=colors, folder_order=order)
+
+
+def remove_folder(name):
+    """A folder you made: its apps go back to their own folders. An automatic folder: back to its usual name."""
+    s = settings()
+    assign = {k: v for k, v in s.get("folder_assign", {}).items() if v != name}
+    renames = {k: v for k, v in s.get("folder_renames", {}).items() if v != name}
+    colors = {k: v for k, v in s.get("folder_colors", {}).items() if k != name}
+    order = [n for n in s.get("folder_order", []) if n != name]
+    save(folder_assign=assign, folder_renames=renames, folder_colors=colors, folder_order=order)
+
+
+def reset_folders():
+    save(folder_assign={}, folder_renames={}, folder_colors={}, folder_order=[])
+
+
 # ------------------------------------------------------------------ icons (gold VELTHON style)
 
 # The phone launcher's VELTHON line icons (24x24 grid), so the laptop and the phone look alike.
-VICONS = {'Phone': ('M6 3h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z', 'M15 4a5 5 0 0 1 5 5'), 'Messages': ('M4 5h16v11H9l-5 4z', 'M8 10h8'), 'Camera': ('M3 8h4l2-3h6l2 3h4v11H3z', 'M12 10a3 3 0 1 1 0 6a3 3 0 1 1 0-6'), 'Gallery': ('M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4', 'M15.5 8.5h.01'), 'Browser': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M3 12h18', 'M12 3c3 3 3 15 0 18'), 'Store': ('M4 8h16l-1 12H5zM9 8a3 3 0 0 1 6 0', 'M9 12l3 4 3-4'), 'Mail': ('M3 6h18v12H3z', 'M3 6l9 7 9-7'), 'Calendar': ('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', 'M9 14h2v2H9z'), 'Clock': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18', 'M12 7v5l3 2'), 'Weather': ('M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 0 1 17 18z', 'M17 4v1M21 8h-1M20 5l-.7.7'), 'Music': ('M9 18V5l11-2v13', 'M6 21a3 3 0 1 1 0-6a3 3 0 1 1 0 6M17 19a3 3 0 1 1 0-6a3 3 0 1 1 0 6'), 'Files': ('M4 5h6l2 2h8v12H4z', 'M4 10h16'), 'Notes': ('M5 3h10l4 4v14H5z', 'M8 11h8M8 15h5'), 'Settings': ('M4 7h10M18 7h2M4 17h2M10 17h10', 'M16 5v4M8 15v4'), 'Wifi': ('M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0', 'M8.5 16a5 5 0 0 1 7 0M12 19.5h.01'), 'Bluetooth': ('M7 7l10 10-5 4V3l5 4L7 17', 'M19 12h.01'), 'Flashlight': ('M7 3h10l-2 6v12H9V9z', 'M7 3l2 6h6'), 'Quiet': ('M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z', 'M15 4h3l-3 4h3'), 'Battery': ('M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M12 8l-2 4h4l-2 4'), 'Display': ('M7 3h10v18H7z', 'M10 18h4'), 'Location': ('M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z', 'M12 7a2 2 0 1 1 0 4a2 2 0 1 1 0-4'), 'Spaces': ('M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4z', 'M13 4h7v7h-7z'), 'Search': ('M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14', 'M16 16l4 4'), 'Play': ('M7 4l12 8-12 8z', 'M4 4v16'), 'Mute': ('M9 4a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z', 'M5 11a7 7 0 0 0 14 0M12 18v3'), 'Speaker': ('M4 9h4l5-4v14l-5-4H4z', 'M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'), 'Hold': ('M9 6v12', 'M15 6v12'), 'Add': ('M12 5v14', 'M5 12h14'), 'Keypad': ('M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M18 17h.01', 'M12 17h.01'), 'Record': ('M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16', 'M12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5'), 'Back': ('M15 5l-7 7 7 7', 'M15 5l-7 7'), 'Send': ('M4 12l16-8-6 16-2-7z', 'M12 13l8-9'), 'Delete': ('M9 5h11v14H9l-6-7z', 'M12 9l5 6M17 9l-5 6'), 'Contacts': ('M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21a8 8 0 0 1 16 0', 'M9 21h6'), 'Recents': ('M12 3a9 9 0 1 1-9 9', 'M12 7v5l3 2M3 4v5h5'), 'Calc': ('M6 3h12v18H6z', 'M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01'), 'Vault': ('M4 5h16v15H4zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6', 'M12 8V7M12 17v-1'), 'Copy': ('M8 8h12v12H8z', 'M4 16V4h12'), 'Edit': ('M4 20l4-1 11-11-3-3L5 16z', 'M14 7l3 3'), 'Terminal': ('M3 5h18v14H3z', 'M7 10l3 2-3 2M12 15h5'), 'Android': ('M6 11a6 6 0 0 1 12 0v8H6z', 'M9.5 8.5h.01M14.5 8.5h.01M8 4l1.5 2.2M16 4l-1.5 2.2'), 'Download': ('M4 15v5h16v-5', 'M12 4v11M7.5 10.5L12 15l4.5-4.5'), 'Trash': ('M5 7h14l-1.2 14H6.2zM9 7V4h6v3', 'M10 11v6M14 11v6'), 'Install': ('M4 15h16v5H4z', 'M12 3v9M8 8l4 4 4-4'), 'Document': ('M6 3h9l4 4v14H6z', 'M9 12h7M9 16h5'), 'Launchpad': ('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z', 'M14 14h6v6h-6z')}
+VICONS = {'Phone': ('M6 3h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z', 'M15 4a5 5 0 0 1 5 5'), 'Messages': ('M4 5h16v11H9l-5 4z', 'M8 10h8'), 'Camera': ('M3 8h4l2-3h6l2 3h4v11H3z', 'M12 10a3 3 0 1 1 0 6a3 3 0 1 1 0-6'), 'Gallery': ('M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4', 'M15.5 8.5h.01'), 'Browser': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M3 12h18', 'M12 3c3 3 3 15 0 18'), 'Store': ('M4 8h16l-1 12H5zM9 8a3 3 0 0 1 6 0', 'M9 12l3 4 3-4'), 'Mail': ('M3 6h18v12H3z', 'M3 6l9 7 9-7'), 'Calendar': ('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', 'M9 14h2v2H9z'), 'Clock': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18', 'M12 7v5l3 2'), 'Weather': ('M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 0 1 17 18z', 'M17 4v1M21 8h-1M20 5l-.7.7'), 'Music': ('M9 18V5l11-2v13', 'M6 21a3 3 0 1 1 0-6a3 3 0 1 1 0 6M17 19a3 3 0 1 1 0-6a3 3 0 1 1 0 6'), 'Files': ('M4 5h6l2 2h8v12H4z', 'M4 10h16'), 'Notes': ('M5 3h10l4 4v14H5z', 'M8 11h8M8 15h5'), 'Settings': ('M4 7h10M18 7h2M4 17h2M10 17h10', 'M16 5v4M8 15v4'), 'Wifi': ('M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0', 'M8.5 16a5 5 0 0 1 7 0M12 19.5h.01'), 'Bluetooth': ('M7 7l10 10-5 4V3l5 4L7 17', 'M19 12h.01'), 'Flashlight': ('M7 3h10l-2 6v12H9V9z', 'M7 3l2 6h6'), 'Quiet': ('M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z', 'M15 4h3l-3 4h3'), 'Battery': ('M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M12 8l-2 4h4l-2 4'), 'Display': ('M7 3h10v18H7z', 'M10 18h4'), 'Location': ('M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z', 'M12 7a2 2 0 1 1 0 4a2 2 0 1 1 0-4'), 'Spaces': ('M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4z', 'M13 4h7v7h-7z'), 'Search': ('M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14', 'M16 16l4 4'), 'Play': ('M7 4l12 8-12 8z', 'M4 4v16'), 'Mute': ('M9 4a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z', 'M5 11a7 7 0 0 0 14 0M12 18v3'), 'Speaker': ('M4 9h4l5-4v14l-5-4H4z', 'M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'), 'Hold': ('M9 6v12', 'M15 6v12'), 'Add': ('M12 5v14', 'M5 12h14'), 'Keypad': ('M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M18 17h.01', 'M12 17h.01'), 'Record': ('M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16', 'M12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5'), 'Back': ('M15 5l-7 7 7 7', 'M15 5l-7 7'), 'Send': ('M4 12l16-8-6 16-2-7z', 'M12 13l8-9'), 'Delete': ('M9 5h11v14H9l-6-7z', 'M12 9l5 6M17 9l-5 6'), 'Contacts': ('M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21a8 8 0 0 1 16 0', 'M9 21h6'), 'Recents': ('M12 3a9 9 0 1 1-9 9', 'M12 7v5l3 2M3 4v5h5'), 'Calc': ('M6 3h12v18H6z', 'M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01'), 'Vault': ('M4 5h16v15H4zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6', 'M12 8V7M12 17v-1'), 'Copy': ('M8 8h12v12H8z', 'M4 16V4h12'), 'Edit': ('M4 20l4-1 11-11-3-3L5 16z', 'M14 7l3 3'), 'Terminal': ('M3 5h18v14H3z', 'M7 10l3 2-3 2M12 15h5'), 'Android': ('M6 11a6 6 0 0 1 12 0v8H6z', 'M9.5 8.5h.01M14.5 8.5h.01M8 4l1.5 2.2M16 4l-1.5 2.2'), 'Download': ('M4 15v5h16v-5', 'M12 4v11M7.5 10.5L12 15l4.5-4.5'), 'Trash': ('M5 7h14l-1.2 14H6.2zM9 7V4h6v3', 'M10 11v6M14 11v6'), 'Install': ('M4 15h16v5H4z', 'M12 3v9M8 8l4 4 4-4'), 'Document': ('M6 3h9l4 4v14H6z', 'M9 12h7M9 16h5'), 'AllApps': ('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z', 'M14 14h6v6h-6z')}
 
 APP_ICONS = {
     "firefox-esr": "Browser", "firefox": "Browser", "chromium": "Browser", "thunar": "Files", "foot": "Terminal",
     "mousepad": "Edit", "ristretto": "Gallery", "celluloid": "Play", "evince": "Document", "galculator": "Calc",
-    "velthon-settings": "Settings", "velthon-android": "Android", "velthon-install": "Install", "velthon-launchpad": "Launchpad",
+    "velthon-settings": "Settings", "velthon-android": "Android", "velthon-install": "Install", "velthon-launchpad": "AllApps",
     "velthon-search": "Search", "velthon-notes": "Notes", "velthon-calendar": "Calendar", "velthon-clock": "Clock",
     "guvcview": "Camera", "audacious": "Music", "lxtask": "Spaces", "xsane": "Copy", "simple-scan": "Copy",
     "abiword": "Notes", "gnumeric": "Calc", "org.xfce.screenshooter": "Gallery", "gnome-disks": "Files",
@@ -259,12 +371,12 @@ APP_ICONS = {
     "nm-connection-editor": "Wifi", "xarchiver": "Vault", "wdisplays": "Display", "user-trash": "Trash", "folder-download": "Download",
     "system-search": "Search", "android": "Android", "web-browser": "Browser", "accessories-calculator": "Calc",
     "network-wireless": "Wifi", "bluetooth": "Bluetooth", "video-display": "Display", "audio-volume-high": "Speaker",
-    "preferences-desktop-theme": "Gallery", "user-desktop": "Launchpad", "input-keyboard": "Keypad", "battery": "Battery",
+    "preferences-desktop-theme": "Gallery", "user-desktop": "AllApps", "input-keyboard": "Keypad", "battery": "Battery",
     "computer": "Display", "emblem-default": "Recents", "preferences-system": "Settings", "display-brightness": "Weather",
     "weather-clear-night": "Quiet", "preferences-desktop-display": "Display", "audio-card": "Speaker", "zoom-in": "Search",
     "zoom-fit-best": "Spaces", "view-fullscreen": "Display", "list-add": "Add", "package-x-generic": "Store",
     "view-refresh": "Recents", "preferences-desktop-locale": "Keypad", "battery-good": "Battery", "battery-low": "Battery",
-    "start-here": "Launchpad", "cpu": "Spaces", "media-flash": "Vault", "drive-harddisk": "Files", "applications-graphics": "Gallery",
+    "start-here": "AllApps", "cpu": "Spaces", "media-flash": "Vault", "drive-harddisk": "Files", "applications-graphics": "Gallery",
     "weather-few-clouds": "Weather", "text-x-generic": "Document", "media-playback-start": "Play",
 }
 CAT_ICONS = [("WebBrowser", "Browser"), ("FileManager", "Files"), ("TerminalEmulator", "Terminal"), ("TextEditor", "Edit"),
@@ -290,8 +402,47 @@ def vicon_for(a_or_name):
     return None
 
 
-def vicon_pixbuf(name, size, color):
+# VELTHON Tiles: VELTHON's second icon design (Settings › Appearance › Icon design). Each icon is a rounded tile with
+# a soft top-to-bottom gradient in a colour chosen for what the app does, and the VELTHON line drawing in white on it.
+TILE_COLORS = {
+    "Browser": "#2F6BFF", "Files": "#E9A23B", "Terminal": "#2B2E35", "Edit": "#F08C2E", "Notes": "#F2B705", "Calc": "#5B6470",
+    "Mail": "#2F86F6", "Calendar": "#E5484D", "Clock": "#1F2430", "Music": "#E3466B", "Play": "#D93D5C", "Camera": "#3E4A59",
+    "Gallery": "#8E5CF7", "Document": "#1F8F5F", "Messages": "#14A37F", "Phone": "#1FAE54", "Settings": "#6B7280",
+    "Store": "#0E9DE0", "Android": "#3DA35D", "Install": "#C8A100", "Search": "#3A63D8", "Spaces": "#7A5AF8",
+    "Vault": "#2D3748", "Weather": "#3BA0F0", "Copy": "#4C5A6B", "Battery": "#22A15B", "Keypad": "#4B5563",
+    "AllApps": "#C8A100", "Recents": "#64748B", "Display": "#0EA5A5", "Trash": "#6B7280", "Download": "#0EA5A5",
+    "Contacts": "#F08C2E", "Wifi": "#2F6BFF", "Bluetooth": "#2F6BFF", "Record": "#E5484D",
+}
+
+
+def icon_style():
+    return settings().get("icon_style", "line")
+
+
+def _tile_color(name):
+    if name in TILE_COLORS:
+        return TILE_COLORS[name]
+    palette = ("#2F6BFF", "#14A37F", "#E5484D", "#8E5CF7", "#F08C2E", "#0EA5A5", "#E3466B", "#C8A100")
+    return palette[int(hashlib.md5(name.encode()).hexdigest(), 16) % len(palette)]
+
+
+def vicon_pixbuf(name, size, color, style=None):
     line, accent = VICONS[name]
+    if (style or icon_style()) == "tiles":
+        base = _tile_color(name)
+        r, g, b = (int(base[i:i + 2], 16) for i in (1, 3, 5))
+        top = "#%02X%02X%02X" % tuple(min(255, int(c + (255 - c) * 0.18)) for c in (r, g, b))
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
+               f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
+               f'<stop offset="1" stop-color="{base}"/></linearGradient></defs>'
+               f'<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#g)"/>'
+               f'<rect x="2.5" y="2.5" width="43" height="43" rx="12.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16"/>'
+               f'<g transform="translate(10 10) scale(1.1667)" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">'
+               f'<path d="{line}" stroke-width="1.7"/><path d="{accent}" stroke-width="2"/></g></svg>')
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.write(svg.encode())
+        loader.close()
+        return loader.get_pixbuf()
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
            f'stroke-linecap="round" stroke-linejoin="round"><path d="{line}" stroke="{color}" stroke-width="1.6"/>'
            f'<path d="{accent}" stroke="{color}" stroke-width="1.9"/></svg>')
@@ -334,7 +485,7 @@ def icon(a_or_name, size, gold=None):
         gicon = a_or_name.get_icon() or Gio.ThemedIcon.new("application-x-executable")
         key = gicon.to_string() or app_id(a_or_name)
     color = icon_color()
-    tag = hashlib.md5(f"{key}|{size}|{gold}|{color}".encode()).hexdigest()
+    tag = hashlib.md5(f"{key}|{size}|{gold}|{color}|{icon_style()}".encode()).hexdigest()
     cached = os.path.join(CACHE, "icons", tag + ".png")
     if os.path.exists(cached):
         try:
@@ -362,8 +513,7 @@ def icon(a_or_name, size, gold=None):
             return None
     if pb.get_width() != size:
         pb = pb.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
-    if gold:
-        pb = _tint_gold(pb, color, size)
+    # Other projects' icons (app logos) are shown as their makers drew them, never recoloured (issue #27).
     try:
         pb.savev(cached, "png", [], [])
     except Exception:

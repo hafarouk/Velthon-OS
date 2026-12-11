@@ -1,5 +1,12 @@
 """VELTHON Home — the desktop itself: a living sky that follows your weather and the time of day,
-a big clock, date and weather, a search pill and the setup checklist (no verse, nothing religious)."""
+a big clock, date and weather, a search pill and the setup checklist (no verse, nothing religious).
+
+Clock styles (Settings › Appearance › Desktop): "velthon" — the phone's lock-screen look: a short status row
+(date, Wi-Fi, battery), a very large clock over a thin line in the theme colour, a greeting with the weather and the
+next calendar event; "classic" — the earlier clock at the top left; "off". No place names or other private details."""
+import datetime
+import glob
+import json
 import os
 import sys
 import time
@@ -8,13 +15,76 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
 import cairo  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 
 GLib.set_prgname("velthon-home")
+
+
+class BigClock(Gtk.DrawingArea):
+    """The VELTHON clock, after the owner's phone lock screen: very large, heavy, narrow digits set tight, standing on a
+    thick gold line that starts under the first digit and runs on to the right. The line only touches the base of the
+    digits, so every digit stays easy to read. Font: Roboto Condensed Bold (SIL Open Font License; a static Bold instance of the variable font), narrowed a little."""
+    NARROW = 0.86        # horizontal scale of the digits, for the tall narrow look
+    TRACK = -0.05        # letter spacing, in ems
+
+    def __init__(self, px, ink, accent, shadow):
+        super().__init__()
+        self.px, self.ink, self.accent, self.shadow = px, ink, accent, shadow
+        self.text = ""
+        self.line = max(6, round(px / 40))          # line thickness
+        self.connect("draw", self.on_draw)
+
+    def layout(self, cr=None):
+        lay = PangoCairo.create_layout(cr) if cr else self.create_pango_layout("")
+        fd = Pango.FontDescription()
+        fd.set_family("Roboto Condensed")    # set directly: as a string Pango reads "Condensed" as a width, not the name
+        fd.set_weight(Pango.Weight.BOLD)
+        fd.set_absolute_size(self.px / 0.73 * Pango.SCALE)     # digit height = px
+        lay.set_font_description(fd)
+        attrs = Pango.AttrList()
+        attrs.insert(Pango.attr_letter_spacing_new(int(self.TRACK * self.px / 0.73 * Pango.SCALE)))
+        lay.set_attributes(attrs)
+        lay.set_text(self.text, -1)
+        return lay
+
+    def set_text(self, text):
+        if text == self.text:
+            return
+        self.text = text
+        ink, _log = self.layout().get_pixel_extents()
+        self.set_size_request(round(ink.width * self.NARROW) + 4, ink.height + self.line + 2)
+        self.queue_draw()
+
+    def on_draw(self, w, cr):
+        a = w.get_allocation()
+        lay = self.layout(cr)
+        ink, _log = lay.get_pixel_extents()
+        cr.save()
+        cr.scale(self.NARROW, 1)
+        x, y = -ink.x + 1, -ink.y      # in the narrowed space: the first digit starts at the left edge
+        if self.shadow:
+            cr.set_source_rgba(0, 0, 0, 0.25)
+            cr.move_to(x + 1, y + 3)
+            PangoCairo.show_layout(cr, lay)
+        cr.set_source_rgb(*self.ink)
+        cr.move_to(x, y)
+        PangoCairo.show_layout(cr, lay)
+        cr.restore()
+        # the line: from the first digit to the right end of the space, overlapping the digits' base by a sliver
+        top, h, right = ink.height - 2, self.line, a.width
+        r = h / 2
+        cr.set_source_rgb(*self.accent)
+        cr.new_sub_path()
+        cr.arc(r, top + r, r, 1.5708, 4.7124)
+        cr.arc(right - r, top + r, r, 4.7124, 1.5708)
+        cr.close_path()
+        cr.fill()
+        return False
 
 
 class Home(Gtk.Window):
@@ -37,14 +107,31 @@ class Home(Gtk.Window):
         .h-date {{ color: {t['accent']}; font-size: 15px; letter-spacing: 1px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }}
         .h-wx {{ color: rgba(255,255,255,0.95); font-size: 15px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         .h-pill {{ background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 9px 16px; color: rgba(255,255,255,0.8); font-size: 13px; }}
-        .h-setup {{ background: alpha({t['accent']}, 0.92); border-radius: 18px; padding: 8px 16px; color: #0B0B0B; font-size: 13px; font-weight: 600; }}
+        .h-setup {{ background: alpha({t['accent']}, 0.92); border-radius: 18px; padding: 8px 16px; color: {t['ink']}; font-size: 13px; font-weight: 600; }}
         .h-greet {{ color: rgba(255,255,255,0.92); font-size: 16px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         """ + ("""
         .h-clock { color: #15130F; text-shadow: none; }
         .h-greet, .h-wx { color: rgba(21,19,15,0.85); text-shadow: none; }
-        .h-date { color: #8A6A00; text-shadow: none; }
+        .h-date { color: %s; text-shadow: none; }
         .h-pill { background: rgba(255,255,255,0.55); border-color: rgba(0,0,0,0.08); color: rgba(21,19,15,0.7); }
-        """ if self.light else ""))
+        """ % ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else ""))
+        ink = "#15130F" if self.light else "#F3F4F6"
+        accent = ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else \
+            ("#E8B33A" if t["accent"].upper() == "#F8C400" else t["accent"])     # the phone's warm gold
+        info = "#1F6FD1" if self.light else "#9CCBF5"                            # Wi-Fi and battery, light blue
+        muted = "rgba(21,19,15,0.62)" if self.light else "rgba(243,244,246,0.66)"
+        shade = "none" if self.light else "0 2px 14px rgba(0,0,0,0.45)"
+        self.vc_colors = (C.rgb01(ink), C.rgb01(accent), not self.light)
+        C.apply_css(f"""
+        .vc-status {{ color: {ink}; font-size: 16px; text-shadow: {shade}; }}
+        .vc-info {{ color: {info}; }}
+        .vc-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 15px; }}
+        .vc-sep {{ color: {accent}; font-size: 18px; font-weight: 300; margin: 0 12px; }}
+        .vc-greet {{ color: {muted}; font-size: 15px; text-shadow: {shade}; }}
+        .vc-when {{ color: {accent}; font-size: 16px; font-weight: 600; }}
+        .vc-what {{ color: {ink}; font-size: 16px; text-shadow: {shade}; }}
+        .vc-bar {{ color: {muted}; margin: 0 12px; font-size: 18px; font-weight: 300; }}
+        """)
         area = Gtk.DrawingArea()
         area.connect("draw", self.paint)
         self.area = area
@@ -82,18 +169,190 @@ class Home(Gtk.Window):
         self.setup.set_margin_top(10)
         self.setup.connect("clicked", self.on_setup)
         col.pack_start(self.setup, False, False, 0)
+        self.style_name = C.settings().get("desktop_clock", "velthon")
+        self.vc = self.build_velthon_clock()
         overlay.add_overlay(col)
+        overlay.add_overlay(self.vc)
         self.add(overlay)
         self.show_all()
+        self.apply_clock_style(pill)
         self.tick()
         GLib.timeout_add_seconds(15, self.tick)
         self.cache = None
-        GLib.timeout_add(250, self.animate)
+        if not C.reduced_effects():          # light mode: the sky stays still (no redraws while idle)
+            GLib.timeout_add(250, self.animate)
         C.refresh_weather(self.got_weather)
         GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
         mon.connect("changed", lambda *_: os.execv(sys.executable, [sys.executable] + sys.argv))
         self._mon = mon
+
+    # ------------------------------------------------------------------ VELTHON clock
+    def clock_px(self):
+        """Clock size from the screen height (laptop-sized), times Settings › Text size."""
+        try:
+            mon = Gdk.Display.get_default().get_monitor(0)
+            h = mon.get_geometry().height
+        except Exception:
+            h = 768
+        return int(max(150, min(420, h * 0.33)) * C.text_scale())     # digit height: a third of the screen
+
+    def build_velthon_clock(self):
+        try:
+            hgt = Gdk.Display.get_default().get_monitor(0).get_geometry().height
+        except Exception:
+            hgt = 768
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        box.set_halign(Gtk.Align.FILL)
+        box.set_valign(Gtk.Align.START)
+        box.set_margin_top(int(hgt * 0.13))
+        box.set_margin_start(80)
+        box.set_margin_end(80)
+        self.vc_clock = BigClock(self.clock_px(), *self.vc_colors)
+        self.vc_clock.set_halign(Gtk.Align.FILL)
+        box.pack_start(self.vc_clock, False, False, 0)
+        # under the line, from the left: status row, next event, greeting (small text)
+        status = Gtk.Box(spacing=0)
+        status.set_halign(Gtk.Align.START)
+        status.set_margin_top(22)
+        self.vc_date = Gtk.Label()
+        self.vc_net_icon, self.vc_net = Gtk.Label(), Gtk.Label()
+        self.vc_bat, self.vc_bat_icon = Gtk.Label(), Gtk.Label()
+        self.vc_sep2 = Gtk.Label(label="|")
+        for w, cls in ((self.vc_date, "vc-status"), (Gtk.Label(label="|"), "vc-sep"), (self.vc_net_icon, "vc-icon"),
+                       (self.vc_net, "vc-status"), (self.vc_sep2, "vc-sep"), (self.vc_bat, "vc-status"), (self.vc_bat_icon, "vc-icon")):
+            w.get_style_context().add_class(cls)
+            if w in (self.vc_net_icon, self.vc_net, self.vc_bat, self.vc_bat_icon):
+                w.get_style_context().add_class("vc-status")
+                w.get_style_context().add_class("vc-info")
+            if w is self.vc_net_icon:
+                w.set_margin_end(8)
+            if w is self.vc_bat_icon:
+                w.set_margin_start(8)
+            status.pack_start(w, False, False, 0)
+        self.vc_bat_parts = (self.vc_sep2, self.vc_bat, self.vc_bat_icon)
+        box.pack_start(status, False, False, 0)
+        ev = Gtk.Box()
+        ev.set_halign(Gtk.Align.START)
+        ev.set_margin_top(10)
+        self.vc_when, self.vc_what = Gtk.Label(), Gtk.Label()
+        self.vc_what.set_ellipsize(3)  # Pango.EllipsizeMode.END
+        self.vc_what.set_max_width_chars(48)
+        bar = Gtk.Label(label="|")
+        for w, cls in ((self.vc_when, "vc-when"), (bar, "vc-bar"), (self.vc_what, "vc-what")):
+            w.get_style_context().add_class(cls)
+            ev.pack_start(w, False, False, 0)
+        self.vc_event = ev
+        box.pack_start(ev, False, False, 0)
+        self.vc_greet = Gtk.Label(xalign=0)
+        self.vc_greet.set_halign(Gtk.Align.START)
+        self.vc_greet.get_style_context().add_class("vc-greet")
+        self.vc_greet.set_margin_top(10)
+        box.pack_start(self.vc_greet, False, False, 0)
+        self.vc_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)  # the search pill and setup button move here
+        self.vc_holder.set_halign(Gtk.Align.START)
+        self.vc_holder.set_margin_top(28)
+        box.pack_start(self.vc_holder, False, False, 0)
+        return box
+
+    def apply_clock_style(self, pill):
+        st = self.style_name
+        details = C.settings().get("desktop_details", True)
+        if st == "velthon":
+            # one centred layout: the classic column keeps nothing but moves its search and setup buttons here
+            for w in (self.greet, self.clock, self.date, self.wx):
+                w.hide()
+            for w in (pill, self.setup):
+                w.get_parent().remove(w)
+                self.vc_holder.pack_start(w, False, False, 0)
+            pill.set_margin_top(0)
+            for w in (pill, self.setup):
+                w.set_halign(Gtk.Align.START)
+            self.vc_holder.show_all()
+            for w in (self.vc_greet, self.vc_event):
+                w.set_no_show_all(not details)
+                w.set_visible(details)
+        else:
+            self.vc.hide()
+            self.vc.set_no_show_all(True)
+            if st == "off":
+                for w in (self.clock, self.date):
+                    w.hide()
+        self.tick()
+
+    @staticmethod
+    def network():
+        """("Wi-Fi" | "Ethernet" | "Offline", icon) — never the network's name."""
+        up = []
+        for d in glob.glob("/sys/class/net/*"):
+            n = os.path.basename(d)
+            if n == "lo" or n.startswith(("docker", "veth", "waydroid", "virbr", "br-")):
+                continue
+            try:
+                if open(os.path.join(d, "operstate")).read().strip() == "up":
+                    up.append(os.path.isdir(os.path.join(d, "wireless")))
+            except OSError:
+                pass
+        if True in up:
+            return "Wi-Fi", "\uf1eb"
+        if up:
+            return "Ethernet", "\uf0e8"
+        return "Offline", "\uf05e"
+
+    @staticmethod
+    def battery():
+        """(percent, charging) of the first battery, or None on a PC without one."""
+        for d in sorted(glob.glob("/sys/class/power_supply/BAT*")):
+            try:
+                pct = int(open(os.path.join(d, "capacity")).read().strip())
+                charging = open(os.path.join(d, "status")).read().strip() in ("Charging", "Full")
+                return pct, charging
+            except (OSError, ValueError):
+                continue
+        return None
+
+    @staticmethod
+    def next_event():
+        """(when, what) of the next VELTHON Calendar event in the coming two weeks, or None."""
+        try:
+            evs = json.load(open(os.path.expanduser("~/.local/share/velthon/events.json")))
+        except Exception:
+            return None
+        now = datetime.datetime.now()
+        today = now.date()
+        for i in range(15):
+            d = today + datetime.timedelta(days=i)
+            items = sorted(evs.get(d.isoformat(), []), key=lambda e: e[0] or "")
+            for t, what in items:
+                if i == 0 and t and t < now.strftime("%H:%M"):
+                    continue
+                day = "Today" if i == 0 else "Tomorrow" if i == 1 else d.strftime("%a, %b %-d")
+                return (f"{day} {t}".strip(), what)
+        return None
+
+    def tick_velthon(self, name, part):
+        w = self.weather
+        wx = f"{w['temp']}°  {C.weather_label(w['code'])}" if w else ""
+        self.vc_date.set_text(time.strftime("%a, %b %-d") + (f"  ·  {wx}" if wx else ""))
+        net, icon = self.network()
+        self.vc_net.set_text(net)
+        self.vc_net_icon.set_text(icon)
+        b = self.battery()
+        for x in self.vc_bat_parts:
+            x.set_visible(b is not None)
+        if b:
+            pct, charging = b
+            self.vc_bat.set_text(f"{pct}%")
+            self.vc_bat_icon.set_text("\uf1e6" if charging else ("\uf240" if pct > 85 else "\uf241" if pct > 60 else
+                                                                 "\uf242" if pct > 35 else "\uf243" if pct > 12 else "\uf244"))
+        self.vc_clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
+        self.vc_greet.set_text(f"{part}{', ' + name if name else ''}")
+        if C.settings().get("desktop_details", True):
+            ev = self.next_event()
+            self.vc_event.set_visible(ev is not None)
+            if ev:
+                self.vc_when.set_text(ev[0])
+                self.vc_what.set_text(ev[1])
 
     def got_weather(self, w):
         if w:
@@ -112,7 +371,10 @@ class Home(Gtk.Window):
         except Exception:
             pass
         part = "Good morning" if 5 <= h < 12 else "Good afternoon" if h < 17 else "Good evening" if h < 22 else "Good night"
-        self.greet.set_text(f"{part}{', ' + name if name and name.lower() not in ('velthon', 'user', 'live') else ''}")
+        name = name if name and name.lower() not in ('velthon', 'user', 'live') else ""
+        self.greet.set_text(f"{part}{', ' + name if name else ''}")
+        if getattr(self, "style_name", "") == "velthon":
+            self.tick_velthon(name, part)
         self.clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
         self.date.set_text(time.strftime("%A · %B %-d").upper())
         w = self.weather

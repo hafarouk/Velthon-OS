@@ -5,4 +5,5 @@ Comment=Install an APK file
 Exec=velthon-apk %f
 Icon=android
 Categories=System;
-NoDisplay=true\nMimeType=application/vnd.android.package-archive;\n
+NoDisplay=true
+MimeType=application/vnd.android.package-archive;

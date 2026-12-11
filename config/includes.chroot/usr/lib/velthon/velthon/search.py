@@ -87,7 +87,7 @@ class Search(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; background-image: none; }}
-        .s-box {{ background: {t['glass'].replace('0.62', '0.94')}; border: 1px solid {t['edge']}; border-radius: 22px; padding: 12px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }}
+        .s-box {{ background: {C.with_alpha(t['glass'], 0.96)}; border: 1px solid {t['edge']}; border-radius: 22px; padding: 12px; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }}
         .s-entry {{ background: transparent; border: none; box-shadow: none; color: {t['text']}; font-size: 18px; caret-color: {t['accent']}; }}
         .s-sec {{ color: {t['accent']}; font-size: 11px; letter-spacing: 1px; margin: 8px 10px 2px 10px; }}
         .s-title {{ color: {t['text']}; font-size: 13px; }}

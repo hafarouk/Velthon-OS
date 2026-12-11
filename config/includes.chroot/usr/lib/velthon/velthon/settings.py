@@ -28,7 +28,8 @@ PANELS = [
     ("apps", "App Center", "Store", "Apps"), ("windows", "Windows apps", "Spaces", "Apps"), ("android", "Android apps", "android", "Apps"),
     ("defaults", "Default apps", "applications-system", "Apps"),
     ("datetime", "Date & time", "preferences-system-time", "System"), ("storage", "Storage", "drive-harddisk", "System"),
-    ("updates", "Software updates", "software-update-available", "System"), ("about", "About", "computer", "System"),
+    ("updates", "Software updates", "software-update-available", "System"), ("thispc", "This PC", "cpu", "System"),
+    ("about", "About", "computer", "System"),
 ]
 
 
@@ -329,6 +330,13 @@ class Settings(More, Gtk.Window):
         s = C.settings()
         self.row("VELTHON line icons", "Use VELTHON's own line icons instead of the theme's colour icons",
                  self.switch(s["gold_icons"], lambda v: (C.save(gold_icons=v), self.refresh_icons())), "applications-graphics")
+        design = Gtk.ComboBoxText()
+        for code, name in (("line", "VELTHON Line"), ("tiles", "VELTHON Tiles")):
+            design.append(code, name)
+        design.set_active_id(s.get("icon_style", "line"))
+        design.connect("changed", lambda c: (C.save(icon_style=c.get_active_id(), gold_icons=True), self.refresh_icons()))
+        self.row("Icon design", "Line: VELTHON's line drawings in the theme colour. Tiles: the same drawings in white on "
+                 "colourful rounded tiles.", design, "preferences-desktop-icons")
         self.h2("Icon colour")
         row = Gtk.Box(spacing=10)
         cur = s.get("icon_color", "theme")
@@ -340,7 +348,7 @@ class Settings(More, Gtk.Window):
             if code == cur:
                 v.get_style_context().add_class("on")
             col = C.theme()["accent"] if code == "theme" else code
-            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Launchpad", 34, col)), False, False, 0)
+            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("AllApps", 34, col)), False, False, 0)
             lab = Gtk.Label(label=name)
             lab.get_style_context().add_class("st-sub")
             v.pack_start(lab, False, False, 0)
@@ -372,6 +380,25 @@ class Settings(More, Gtk.Window):
         self.h2("Size")
         self.size_rows()
         self.h2("Desktop")
+        clock = Gtk.ComboBoxText()
+        for code, name in (("velthon", "VELTHON (large, centred)"), ("classic", "Classic (top left)"), ("off", "Off")):
+            clock.append(code, name)
+        clock.set_active_id(s.get("desktop_clock", "velthon"))
+        clock.connect("changed", lambda c: C.save(desktop_clock=c.get_active_id()))
+        self.row("Clock on the desktop", "The large clock with a line in the theme colour, like the VELTHON phone", clock,
+                 "preferences-system-time")
+        self.row("Status and next event", "Date, Wi-Fi and battery above the clock; greeting, weather and your next "
+                 "calendar event under it. No place names.",
+                 self.switch(s.get("desktop_details", True), lambda v: C.save(desktop_details=v)), "x-office-calendar")
+        fx = Gtk.ComboBoxText()
+        light = C.hardware().get("tier") == "light"
+        for code, name in (("auto", "Automatic (" + ("light mode on this PC" if light else "full on this PC") + ")"),
+                           ("full", "Full"), ("reduced", "Reduced (faster on older PCs)")):
+            fx.append(code, name)
+        fx.set_active_id(s.get("effects", "auto"))
+        fx.connect("changed", lambda c: C.save(effects=c.get_active_id()))
+        self.row("Effects", "Reduced keeps the sky still, turns off Dock magnifying and shadows and skips the start-up "
+                 "animation", fx, "preferences-desktop-effects")
         self.row("VELTHON intro", "Play the VELTHON logo animation when the laptop starts",
                  self.switch(s.get("intro", True), lambda v: C.save(intro=v)), "start-here")
         self.row("Watch the intro now", None, self.button("Play", lambda: C.run("velthon-intro", "--force"), False), "media-playback-start")
@@ -426,7 +453,7 @@ class Settings(More, Gtk.Window):
         s = C.settings()
         for key, title, sub, opts, icon in (
                 ("text_scale", "Text size", "Text in menus, windows, the menu bar and VELTHON apps", C.TEXT_SIZES, "preferences-desktop-locale"),
-                ("icon_scale", "Icon size", "Icons in Launchpad, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
+                ("icon_scale", "Icon and folder size", "Icons and folders in All Apps, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
             cur = float(s.get(key, 1.0))
             box = Gtk.Box(spacing=4)
             for val, name in opts:
@@ -435,6 +462,9 @@ class Settings(More, Gtk.Window):
                 b.connect("clicked", lambda _b, k=key, v=val: self.set_size(k, v))
                 box.pack_start(b, False, False, 0)
             self.row(title, sub, box, icon)
+        self.row("Folders in All Apps", "Right-click a folder to rename it, give it a colour or move it; right-click an app to "
+                 "move it to another folder or a new one. Apps are sorted into folders by themselves.",
+                 self.button("Reset folders", lambda: C.reset_folders(), False), "folder")
 
     def set_size(self, key, val):
         C.save(**{key: val})
@@ -510,8 +540,13 @@ class Settings(More, Gtk.Window):
         cr.clip()
         wall, icons = self.swatch_parts(t)
         rgba = Gdk.RGBA()
-        if wall:
-            Gdk.cairo_set_source_pixbuf(cr, wall, 0, 0)
+        if wall:   # cover the whole card at whatever width the grid gives it (it used to stop at 168 px)
+            k = max(W / wall.get_width(), H / wall.get_height())
+            if abs(k - 1) > 0.01:
+                from gi.repository import GdkPixbuf
+                wall = wall.scale_simple(max(1, round(wall.get_width() * k)), max(1, round(wall.get_height() * k)),
+                                         GdkPixbuf.InterpType.BILINEAR)
+            Gdk.cairo_set_source_pixbuf(cr, wall, (W - wall.get_width()) / 2, (H - wall.get_height()) / 2)
             cr.paint()
         else:
             rgba.parse(t["bg"])
@@ -575,7 +610,7 @@ class Settings(More, Gtk.Window):
             v.get_style_context().add_class("st-swatch")
             if code == cur:
                 v.get_style_context().add_class("on")
-            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Launchpad", 26, t["accent"] if code == "theme" else code)), False, False, 0)
+            v.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("AllApps", 26, t["accent"] if code == "theme" else code)), False, False, 0)
             lab = Gtk.Label(label=name)
             lab.get_style_context().add_class("st-sub")
             v.pack_start(lab, False, False, 0)
@@ -586,7 +621,7 @@ class Settings(More, Gtk.Window):
         self.h2("Behaviour")
         self.row("Grow icons under the pointer", None, self.switch(s["dock_magnify"], lambda v: C.save(dock_magnify=v)), "zoom-fit-best")
         self.row("Hide the Dock automatically", "More room for apps on this small screen", self.switch(s["dock_autohide"], lambda v: C.save(dock_autohide=v)), "view-fullscreen")
-        self.row("Add or remove apps", "Right-click an app in Launchpad or the Dock", None, "list-add")
+        self.row("Add or remove apps", "Right-click an app in All Apps or the Dock", None, "list-add")
 
     def p_android(self):
         self.clear("Android apps")
@@ -595,7 +630,7 @@ class Settings(More, Gtk.Window):
             self.row("Android apps are off", "Turn them on once (needs internet, about 1 GB). Then double-click any APK to install it.",
                      self.button("Turn on", lambda: C.run("velthon-android")), "android")
             return
-        self.row("Android apps are on", "Android apps appear in Launchpad in the Android folder.", None, "android")
+        self.row("Android apps are on", "Android apps appear in All Apps in the Android folder.", None, "android")
         self.row("Install an APK", "Or just double-click an .apk file", self.button("Choose APK…", self.pick_apk), "package-x-generic")
         self.row("Android settings", "Accounts, storage, app permissions", self.button("Open", lambda: C.run("waydroid", "app", "launch", "com.android.settings"), False), "preferences-system")
         self.row("Restart Android", None, self.button("Restart", lambda: C.run("velthon-android", "restart"), False), "view-refresh")
@@ -621,7 +656,7 @@ class Settings(More, Gtk.Window):
         ar = "ara" in txt
         self.row("English + العربية", "Switch languages with Alt+Shift", self.switch(ar, self.arabic), "preferences-desktop-locale")
         self.h2("Chromebook keys")
-        for k, v in [("← → ⟳", "Back, Forward, Reload"), ("Full-screen key", "Full screen"), ("Overview key", "All open windows (Mission Control)"),
+        for k, v in [("← → ⟳", "Back, Forward, Reload"), ("Full-screen key", "Full screen"), ("Overview key", "All open windows (Overview)"),
                      ("☀ keys", "Screen brightness"), ("🔇 🔉 🔊", "Sound"), ("Search key", "VELTHON key (Search: Search+Space)"),
                      ("Search + top row", "F1–F10"), ("Search + Backspace", "Delete"), ("Alt + Up / Down", "Page Up / Page Down")]:
             self.row(k, v)
@@ -684,7 +719,7 @@ class Settings(More, Gtk.Window):
         cr.set_source_rgb(0.42, 0.40, 0.36)
         cr.set_font_size(13 * C.text_scale())
         cr.move_to(176, H / 2 + 18)
-        cr.show_text("Version 1.0  ·  © 2026 VELTHON")
+        cr.show_text("Version 0.1 Preview  ·  © 2026 VELTHON")
         return False
 
     def p_about(self):
@@ -703,7 +738,7 @@ class Settings(More, Gtk.Window):
             if l.startswith("VERSION="):
                 ver = l.split("=", 1)[1].strip().strip('"')
         self.row("VELTHON OS", f"Version {ver}", None, "start-here")
-        self.row("This laptop", model or "Unknown", None, "computer")
+        self.row("This computer", model or "Unknown", self.button("Details", lambda: self.show_panel("thispc"), False), "computer")
         self.row("Processor", cpu, None, "cpu")
         self.row("Memory", f"{mem / 1024:.1f} GB", None, "media-flash")
         self.row("Storage", f"{st.f_bavail * st.f_frsize / 1e9:.1f} GB free of {st.f_blocks * st.f_frsize / 1e9:.1f} GB", None, "drive-harddisk")
@@ -723,21 +758,45 @@ class Settings(More, Gtk.Window):
         box.set_border_width(16)
         box.get_style_context().add_class("st-main")
         win.add(box)
+        lic = {}
+        try:   # written when the image is built: package, version, licences
+            for line in open("/usr/share/velthon/legal/licences.tsv"):
+                p, v, l = (line.rstrip("\n").split("\t") + ["", ""])[:3]
+                lic[p] = (v, l)
+        except OSError:
+            pass
         pk = sorted(d for d in os.listdir("/usr/share/doc") if os.path.exists(f"/usr/share/doc/{d}/copyright"))
-        head = Gtk.Label(label=f"{len(pk)} open-source packages. Select one to read its licence.", xalign=0)
+        head = Gtk.Label(label=f"{len(pk)} packages from Debian and other open-source projects, each under its own licence. "
+                               "Select one to read it.", xalign=0)
+        head.set_line_wrap(True)
         head.get_style_context().add_class("st-sub")
         box.pack_start(head, False, False, 0)
+        credits = Gtk.Label(xalign=0)
+        credits.set_line_wrap(True)
+        credits.set_text("Icons: VELTHON line icons are VELTHON's own. App icons come from the Papirus (GPL-3.0), "
+                         "elementary (GPL-3.0), Numix Circle (GPL-3.0) and Adwaita (LGPL-3.0 / CC-BY-SA-3.0) icon themes, "
+                         "each by its own authors. Fonts: Inter, Sofia Sans and Roboto Condensed (SIL Open Font License 1.1), Noto (OFL 1.1), "
+                         "DejaVu, Font Awesome 4 (OFL 1.1). App logos belong to their owners.")
+        credits.get_style_context().add_class("st-sub")
+        box.pack_start(credits, False, False, 0)
         ent = Gtk.SearchEntry(placeholder_text="Search packages")
         box.pack_start(ent, False, False, 0)
         lb = Gtk.ListBox()
         for d in pk:
             r = Gtk.ListBoxRow()
             r.pkg = d
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             l = Gtk.Label(label=d, xalign=0)
             l.get_style_context().add_class("st-txt")
-            r.add(l)
+            v.pack_start(l, False, False, 0)
+            if d in lic:
+                sub = Gtk.Label(label=f"{lic[d][1]}  ·  {lic[d][0]}", xalign=0)
+                sub.set_ellipsize(Pango.EllipsizeMode.END)
+                sub.get_style_context().add_class("st-sub")
+                v.pack_start(sub, False, False, 0)
+            r.add(v)
             lb.add(r)
-        lb.set_filter_func(lambda r: ent.get_text().lower() in r.pkg)
+        lb.set_filter_func(lambda r: ent.get_text().lower() in (r.pkg + " " + lic.get(r.pkg, ("", ""))[1]).lower())
         ent.connect("search-changed", lambda *_: lb.invalidate_filter())
         lb.connect("row-activated", lambda _l, r: C.run("mousepad", f"/usr/share/doc/{r.pkg}/copyright"))
         sc = Gtk.ScrolledWindow()

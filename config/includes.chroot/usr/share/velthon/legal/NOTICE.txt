@@ -1,8 +1,8 @@
-VELTHON OS 1.0
+VELTHON OS 0.1 Preview
 © 2026 VELTHON. All rights reserved.  velthon.tech
 
 1. VELTHON's own work
-The VELTHON name and V mark, the VELTHON interface (menu bar, Dock, Launchpad, Search,
+The VELTHON name and V mark, the VELTHON interface (menu bar, Dock, All Apps, Search,
 Settings, Control Center look), the VELTHON icons, boot intro, wallpapers and skies,
 themes, and the VELTHON apps (Notes, Calendar, Clock, Android apps, Settings) are owned by
 VELTHON. They may not be copied, rebranded or sold without written
@@ -14,7 +14,22 @@ the Linux kernel, labwc, Firefox ESR, Thunar, Waydroid and LibreOffice component
 them is licensed by its own authors under its own licence (GPL, LGPL, MIT, MPL, Apache and
 others). Nothing in this notice limits the rights those licences give you. The full licence
 of every package is in /usr/share/doc/<package>/copyright and in Settings › About › Licences.
-Source code for these packages is available from Debian (https://www.debian.org).
+Each VELTHON OS image is published together with a source image of the same version
+(VELTHON-OS-<version>-source.iso). It holds the complete source code of every open-source
+package in the image, at the exact version shipped, and the list of those packages.
+
+2a. What VELTHON does not include
+VELTHON OS includes no Google apps or Google Play, no Microsoft software or fonts and no ARM translation
+add-ons, and no app whose licence forbids passing it on. Apps in the App Center are made by others; each
+shows its maker and licence, and Flathub apps (such as Steam) are downloaded from Flathub only when you
+choose them, under their makers' terms. Settings › About › Licences lists every package with its licence.
+The non-free firmware included for Wi-Fi, Bluetooth and graphics comes from Debian under its makers'
+redistribution licences, listed there too.
+
+2b. Icons and fonts
+VELTHON's line icons are VELTHON's own. App icons come from the Papirus, elementary, Numix Circle and
+Adwaita icon themes (GPL-3.0, LGPL-3.0 and CC-BY-SA-3.0), each by its own authors; app logos belong to
+their owners. Fonts: Inter, Sofia Sans, Roboto Condensed, Noto and Font Awesome 4 (SIL Open Font License 1.1) and DejaVu.
 
 3. Android apps
 Android apps run through Waydroid. Each app is covered by its own developer's terms.

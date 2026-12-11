@@ -1,6 +1,6 @@
 """VELTHON Dock — the launcher's bottom bar for the laptop.
 
-Gold VELTHON icons on dark glass tiles, the gold V in the middle opens Launchpad (all apps),
+Gold VELTHON icons on dark glass tiles, the gold V in the middle opens All Apps,
 icons grow under the pointer, a gold dot marks open apps, right-click to keep or remove.
 """
 import os
@@ -18,6 +18,7 @@ from velthon import common as C  # noqa: E402
 GLib.set_prgname("velthon-dock")
 
 PAD = 8
+SHADOW = 18  # room around the Dock for its shadow
 
 
 class Item:
@@ -108,6 +109,7 @@ class Dock(Gtk.Window):
     def __init__(self):
         super().__init__()
         self.s = C.settings()
+        self.reduced = C.reduced_effects()
         self.size = int(self.s["dock_size"])
         self.items = []
         self.mouse_x = None
@@ -119,7 +121,7 @@ class Dock(Gtk.Window):
         GtkLayerShell.set_namespace(self, "velthon-dock")
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
-        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 6)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 0)
 
         self.outer = Gtk.EventBox()
         self.outer.set_visible_window(False)
@@ -153,11 +155,15 @@ class Dock(Gtk.Window):
         glass = dict((k, v) for k, _n, v in C.DOCK_GLASS).get(s.get("dock_glass", "theme")) or t['glass']
         tile, ring = C.tile_style(t)
         edge = "transparent" if s.get("dock_glass") == "clear" else t['edge']
-        shadow = "none" if s.get("dock_glass") == "clear" else "0 10px 30px rgba(0,0,0,0.35)"
+        if s.get("dock_glass", "theme") == "theme" and not t["dark"]:
+            glass = C.with_alpha(t['glass'], 0.90)  # light themes: a more solid Dock, so it stands out on light wallpapers
+            edge = C.with_alpha(t['text'], 0.16)
+        shadow = "none" if s.get("dock_glass") == "clear" or C.reduced_effects() else (
+            "0 6px 16px rgba(0,0,0,0.30)" if t["dark"] else "0 6px 16px rgba(0,0,0,0.20)")
         extra = f"""
         window, window.background, .background {{ background-color: transparent; background-image: none; box-shadow: none; }}
         .v-dock {{ background: {glass}; border: 1px solid {edge}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
-                   box-shadow: {shadow}; }}
+                   box-shadow: {shadow}; margin: 0 {SHADOW}px {SHADOW}px {SHADOW}px; }}
         .v-tile {{ background: {tile}; border: {ring}; border-radius: 30%; }}
         .v-gold-v {{ background: {t['accent']}; border-radius: 999px; box-shadow: 0 0 18px alpha({t['accent']}, 0.45); }}
         .v-dot {{ border-radius: 3px; background: transparent; }}
@@ -220,10 +226,11 @@ class Dock(Gtk.Window):
         if self.s["dock_autohide"]:
             GtkLayerShell.set_exclusive_zone(self, 0)
         else:
-            GtkLayerShell.set_exclusive_zone(self, self.size + PAD + 18)
+            GtkLayerShell.set_exclusive_zone(self, self.size + PAD + 6 + SHADOW)
 
     def reload(self):
         self.s = C.settings()
+        self.reduced = C.reduced_effects()
         self.size = int(self.s["dock_size"])
         self.build()
         return False
@@ -256,7 +263,7 @@ class Dock(Gtk.Window):
 
     # ---------------------------------------------------------- magnification
     def on_motion(self, _w, ev):
-        if not self.s["dock_magnify"]:
+        if not self.s["dock_magnify"] or self.reduced:
             return False
         self.mouse_x = ev.x
         self.relayout()
@@ -289,7 +296,7 @@ class Dock(Gtk.Window):
     def reveal(self, show):
         if not self.s["dock_autohide"]:
             return False
-        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 6 if show else -(self.size + 18))
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 0 if show else -(self.size + 18 + SHADOW))
         return False
 
     # ---------------------------------------------------------- right-click menu

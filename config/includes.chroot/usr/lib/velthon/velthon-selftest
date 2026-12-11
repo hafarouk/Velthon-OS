@@ -2,24 +2,132 @@
 # Automatic test, only when the laptop is started with "velthon.test" (used by the VELTHON build robot).
 grep -q velthon.test /proc/cmdline || exit 0
 O=/tmp/vt; mkdir -p $O; cd $O
+T0=$(cut -d' ' -f1 /proc/uptime)   # the desktop has just started: seconds since the kernel started
 log() { echo "$(date +%T) $*" >> $O/report.txt; }
 shot() { sleep ${2:-4}; grim "$O/$1.png" && log "SHOT $1" || log "NOSHOT $1"; }
+# share of processor time in use over $1 seconds, all cores (from /proc/stat)
+cpu_busy() {
+  read -r _ a b c d e f g _ < /proc/stat; t1=$((a + b + c + d + e + f + g)); i1=$((d + e))
+  sleep "$1"
+  read -r _ a b c d e f g _ < /proc/stat; t2=$((a + b + c + d + e + f + g)); i2=$((d + e))
+  echo $(( 100 * ((t2 - t1) - (i2 - i1)) / (t2 - t1) ))
+}
+vset() { python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; C.save($1)"; }
 alive() { pgrep -f "$1" >/dev/null && log "OK running: $1" || log "FAIL not running: $1"; }
+# copy the results to the test's results disk and switch off
+finish() {
+  D=$(sudo blkid -t TYPE=vfat -o device | grep -E '/dev/(vd|sd)' | head -1); log "results disk $D"
+  sudo mkdir -p /mnt/r && sudo mount "$D" /mnt/r && sudo cp -r $O/. /mnt/r/ && sync && sudo umount /mnt/r
+  sudo poweroff
+}
 sleep 25
 log "== VELTHON self-test"; uname -a >> $O/report.txt
 # the intro, frame by frame
 velthon-intro --force >$O/intro.log 2>&1 &
 for f in a b c d e f g h i j k l m n; do sleep 0.25; grim "$O/00_intro_$f.png"; done
 sleep 3
-for p in labwc waybar swaync velthon/dock.py velthon/home.py nm-applet lxpolkit; do alive "$p"; done
+for p in labwc waybar swaync velthon/dock.py velthon/home.py lxpolkit; do alive "$p"; done
+# hardware detection: ran at start-up, wrote its report, and kept the Chromebook keyboard map off this (non-Chromebook) PC
+[ -s /var/lib/velthon/hardware.json ] && log "OK hardware detected: $(python3 -c 'import json;h=json.load(open("/var/lib/velthon/hardware.json"));print(h["model"],h["memory_gb"],"GB",h["tier"])')" || log "FAIL no hardware report"
+systemctl is-failed -q velthon-hwdetect.service && log "FAIL velthon-hwdetect.service failed" || true
+if grep -qi google /sys/class/dmi/id/sys_vendor 2>/dev/null; then :; elif [ -e /etc/keyd/default.conf ]; then log "FAIL Chromebook keyboard map active on a non-Chromebook"; else log "OK keyboard map left alone"; fi
+/usr/lib/velthon/velthon-hwdetect --report > $O/hardware-report.txt 2>&1 && log "OK hardware report" || log "FAIL hardware report"
+command -v flatpak >/dev/null && log "OK flatpak present" || log "FAIL flatpak missing"
+for d in velthon-appimage velthon-apk velthon-exe; do [ -f /usr/share/applications/$d.desktop ] && log "OK handler $d" || log "FAIL handler $d missing"; done
 shot 01_first_login 2
+log "PERF desktop ready $(awk -v t="$T0" 'BEGIN { printf "%.0f", t }') s after the kernel started (virtual laptop, 2 cores)"
+systemd-analyze 2>/dev/null | head -1 >> $O/report.txt
+# "velthon.test=boot": the start-up check of the boot test (BIOS, UEFI, Secure Boot): desktop up, then stop
+if grep -q "velthon.test=boot" /proc/cmdline; then
+  if [ -d /sys/firmware/efi ]; then
+    sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}')
+    [ "$sb" = 1 ] && log "OK boot mode: UEFI secure boot on" || log "OK boot mode: UEFI secure boot off"
+  else
+    log "OK boot mode: BIOS"
+  fi
+  log "== done"
+  finish
+  exit 0
+fi
+# the VELTHON desktop clock with a calendar event (shows "Tomorrow 09:30 | Design review")
+mkdir -p "$HOME/.local/share/velthon"
+[ -f "$HOME/.local/share/velthon/events.json" ] || echo "{\"$(date -d tomorrow +%F)\": [[\"09:30\", \"Design review\"]]}" > "$HOME/.local/share/velthon/events.json"
+pkill -f velthon/settings.py; shot 01b_desktop_clock 17
+fc-list : family style | grep -i "roboto condensed" >> $O/report.txt || log "FAIL clock font Roboto Condensed not installed"
+# the clock on VELTHON Navy with the Royal theme (the owner's lock-screen colours)
+vset 'theme="royal-blue", wallpaper="#1B2747"'; sleep 6; shot 01c_clock_navy 1
+vset 'theme="gold-night", wallpaper="dusk"'; sleep 4
+# performance at idle: memory, processor, the heaviest programs, the slowest start-up services
+sleep 10
+log "PERF memory in use at idle: $(free -m | awk '/Mem:/ {print $3}') MB of $(free -m | awk '/Mem:/ {print $2}') MB"
+log "PERF processor busy at idle: $(cpu_busy 10)% (effects: $(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; print('reduced' if C.reduced_effects() else 'full')"))"
+{ echo "-- biggest programs (memory KB, processor %)"; ps -eo rss,pcpu,args --sort=-rss | head -12 | cut -c1-120
+  echo "-- slowest start-up services"; systemd-analyze blame 2>/dev/null | head -12; } >> $O/report.txt
+# the living sky with full effects and in light mode
+WP=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; print(C.settings().get('wallpaper'))")
+vset 'wallpaper="sky", effects="full"'; sleep 8
+log "PERF processor busy, living sky, full effects: $(cpu_busy 10)%"
+vset 'effects="reduced"'; sleep 8
+log "PERF processor busy, living sky, light mode: $(cpu_busy 10)%"
+vset "wallpaper='$WP', effects='auto'"; sleep 4
+# your own folders: a colour, a renamed folder and an app moved into a new folder
+python3 - <<'PY' >> $O/report.txt 2>&1
+import sys; sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C
+apps = C.all_apps()
+C.save(folder_colors={"Internet": "#2F6BFF", "Media": "#E36E9A"})
+C.rename_folder("Office", "Work")
+term = [a for a in apps if C.app_id(a) == "foot"]
+if term:
+    C.move_app_to_folder(term[0], "Favourites")
+names = sorted({C.folder_for(a) for a in apps})
+import time
+print(time.strftime("%H:%M:%S ") + ("OK folders: " if "Work" in names and (not term or "Favourites" in names) else "FAIL folders: ") + ", ".join(names))
+PY
+velthon-launchpad >/dev/null 2>&1 & shot 03b_folders_custom 6; pkill -f velthon/launchpad.py
+velthon-launchpad --folder Media >/dev/null 2>&1 & shot 03c_folder_open 6; pkill -f velthon/launchpad.py
+# the second icon design, VELTHON Tiles, on the Dock and in All Apps
+vset 'icon_style="tiles"'; sleep 4; shot 03d_tiles_desktop 2
+velthon-launchpad >/dev/null 2>&1 & shot 03e_tiles_all_apps 6; pkill -f velthon/launchpad.py
+vset 'icon_style="line"'; sleep 3
+python3 -c 'import sys; sys.path.insert(0, "/usr/lib/velthon"); from velthon import common as C; C.reset_folders()'
+# VELTHON Installer: an AppImage, a website as an app and a .deb, each added to All Apps and removed again
+T=$(mktemp -d)
+printf '#!/bin/sh\nexit 0\n' > "$T/Hello-Test-1.0-x86_64.AppImage"
+r=$(velthon-install-app --yes "$T/Hello-Test-1.0-x86_64.AppImage" 2>&1 | tail -1)
+[ -f "$HOME/.local/share/applications/appimage-hello-test-1-0-x86-64-appimage.desktop" ] && log "OK installer AppImage: $r" || log "FAIL installer AppImage: $r"
+velthon-install-app --webapp "Test Site" example.com >/dev/null 2>&1
+[ -f "$HOME/.local/share/applications/velthon-web-test-site.desktop" ] && log "OK installer web app" || log "FAIL installer web app"
+mkdir -p "$T/deb/DEBIAN" "$T/deb/usr/share/applications"
+printf 'Package: velthon-hello\nVersion: 1.0\nArchitecture: all\nMaintainer: VELTHON test <test@velthon.tech>\nDescription: Test package\n' > "$T/deb/DEBIAN/control"
+printf '[Desktop Entry]\nType=Application\nName=Hello Deb\nExec=true\n' > "$T/deb/usr/share/applications/velthon-hello.desktop"
+dpkg-deb --build "$T/deb" "$T/velthon-hello.deb" >/dev/null 2>&1
+sudo /usr/lib/velthon/velthon-admin deb-install "$T/velthon-hello.deb" >> $O/report.txt 2>&1
+dpkg -s velthon-hello >/dev/null 2>&1 && log "OK installer .deb installed" || log "FAIL installer .deb not installed"
+sudo /usr/lib/velthon/velthon-admin deb-remove velthon-hello >/dev/null 2>&1
+dpkg -s velthon-hello >/dev/null 2>&1 && log "FAIL installer .deb not removed" || log "OK installer .deb removed"
+velthon-store "Added by you" >/dev/null 2>&1 &
+sleep 5; grim "$O/25_store_added.png" && log "SHOT 25_store_added" || log "NOSHOT 25_store_added"; pkill -f velthon/store.py
+for k in "appimage:hello-test-1-0-x86-64-appimage" "web:test-site"; do velthon-install-app --remove "$k" >/dev/null 2>&1; done
+[ -f "$HOME/.local/share/applications/velthon-web-test-site.desktop" ] && log "FAIL installer remove" || log "OK installer remove"
+rm -rf "$T"
+# VELTHON Store search across Debian, Flathub and F-Droid (the internet sources are noted, not failed, if unreachable)
+python3 /usr/lib/velthon/velthon/catalog.py editor > $O/store-search.txt 2>&1
+for src in Debian Flathub F-Droid Windows; do
+  n=$(grep -c "^$src	" $O/store-search.txt)
+  if [ "$n" -gt 0 ]; then log "OK store search $src: $n results"
+  elif [ "$src" = Debian ]; then log "FAIL store search Debian: no results"
+  else log "INFO store search $src: no results ($(grep "^ERROR	$src" $O/store-search.txt | cut -f2))"; fi
+done
+velthon-store "search:editor" >/dev/null 2>&1 &
+sleep 20; grim "$O/26_store_search.png" && log "SHOT 26_store_search" || log "NOSHOT 26_store_search"; pkill -f velthon/store.py
 pkill -f velthon/settings.py; shot 02_home_dock 3
 velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon/launchpad.py
 velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3; wtype -k Escape; pkill -f velthon/search.py
 velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
-for p in setup wifi appearance dock android keyboard about mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
+for p in setup wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
 velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
 velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
 for a in notes calendar clock; do velthon-$a >$O/app-$a.log 2>&1 & shot 19_app_$a 5; pkill -f "velthon/apps.py $a"; done
@@ -77,6 +185,4 @@ for f in $O/*.log; do [ -s "$f" ] && { echo "--- $f"; tail -20 "$f"; } >> $O/rep
 journalctl -b -p err --no-pager | tail -60 >> $O/report.txt
 journalctl --user -b --no-pager | grep -iE "error|traceback|exception" | tail -60 >> $O/report.txt
 log "== done"
-D=$(sudo blkid -t TYPE=vfat -o device | grep -E '/dev/(vd|sd)' | head -1); log "results disk $D"
-sudo mkdir -p /mnt/r && sudo mount "$D" /mnt/r && sudo cp -r $O/. /mnt/r/ && sync && sudo umount /mnt/r
-sudo poweroff
+finish

@@ -1,4 +1,4 @@
-"""VELTHON Mission Control — every open window as a card. Click to switch, × to close, Esc to go back.
+"""VELTHON Overview — every open window as a card. Click to switch, × to close, Esc to go back.
 Opened with the Chromebook Overview key (or Search+W)."""
 import os
 import subprocess

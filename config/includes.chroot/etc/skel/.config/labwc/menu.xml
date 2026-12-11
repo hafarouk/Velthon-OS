@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <openbox_menu>
   <menu id="root-menu" label="">
-    <item label="Launchpad"><action name="Execute" command="velthon-launchpad"/></item>
+    <item label="All Apps"><action name="Execute" command="velthon-launchpad"/></item>
     <item label="Search"><action name="Execute" command="velthon-search"/></item>
     <separator/>
     <item label="New folder window"><action name="Execute" command="thunar"/></item>

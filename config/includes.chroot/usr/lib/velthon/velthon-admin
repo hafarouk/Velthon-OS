@@ -32,9 +32,20 @@ case "$1" in
               gimp)        pk="gimp" ;;
               inkscape)    pk="inkscape" ;;
               shotcut)     pk="shotcut" ;;
+              passwords)   pk="keepassxc" ;;
+              disks)       pk="gnome-disk-utility" ;;
+              backup)      pk="timeshift" ;;
+              steam)       fp="com.valvesoftware.Steam" ;;
+              heroic)      fp="com.heroicgameslauncher.hgl" ;;
+              signal)      fp="org.signal.Signal" ;;
               *) echo "unknown app"; exit 2 ;;
             esac
             if [ -n "$pk" ]; then apt-get update -qq || true; apt-get install -y --no-install-recommends $pk; fi
+            if [ -n "$fp" ]; then
+              command -v flatpak >/dev/null || apt-get install -y --no-install-recommends flatpak
+              flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+              flatpak install --system -y --noninteractive flathub "$fp"
+            fi
             apt-get clean ;;
   audiodriver)  # sof | sst | auto  — which Intel audio driver the kernel uses (takes effect after a restart)
             case "$2" in
@@ -44,5 +55,43 @@ case "$1" in
             esac
             update-initramfs -u >/dev/null 2>&1 || true ;;
   deluser)  [ "$2" != "$PKEXEC_UID" ] && deluser --remove-home "$2" ;;
-  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver"; exit 1 ;;
+  firmware) # install firmware packages for hardware that reported missing firmware (needs the internet)
+            apt-get update -qq || true
+            apt-get install -y --no-install-recommends isenkram-cli >/dev/null 2>&1 || true
+            isenkram-autoinstall-firmware
+            /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true ;;
+  nvidia)   # NVIDIA's own driver, the version nvidia-detect recommends for this card (installed systems only)
+            grep -q "boot=live" /proc/cmdline && { echo "install VELTHON first"; exit 2; }
+            apt-get update -qq || true
+            apt-get install -y --no-install-recommends nvidia-detect
+            pkg=$(nvidia-detect 2>/dev/null | grep -oE "nvidia-(tesla-[0-9]+-|legacy-[0-9]+xx-)?driver" | head -1)
+            [ -n "$pkg" ] || { echo "no NVIDIA driver recommended for this card"; exit 3; }
+            apt-get install -y linux-headers-amd64 "$pkg" firmware-misc-nonfree
+            if mokutil --sb-state 2>/dev/null | grep -qi "enabled"; then
+              echo "SECUREBOOT: the driver is signed with this PC's own key (/var/lib/dkms/mok.pub), which must be enrolled once"
+            fi
+            /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true ;;
+  deb-install)  # a .deb the user chose in the VELTHON Installer: copy it where only root can change it, check it, install it
+            [ -f "$2" ] || { echo "no such file"; exit 2; }
+            case "$2" in *.deb|*.DEB) ;; *) echo "not a .deb"; exit 2 ;; esac
+            mkdir -p /var/cache/velthon && chmod 700 /var/cache/velthon
+            tmp=/var/cache/velthon/install.deb; cp "$2" "$tmp"
+            pkg=$(dpkg-deb -f "$tmp" Package) || { echo "not a valid package"; exit 3; }
+            [ "$(dpkg-deb -f "$tmp" Essential)" = yes ] && { echo "refused: essential system package"; exit 3; }
+            apt-get update -qq || true
+            apt-get install -y "$tmp"
+            mkdir -p /var/lib/velthon; echo "$pkg" >> /var/lib/velthon/user-debs; sort -u -o /var/lib/velthon/user-debs /var/lib/velthon/user-debs
+            rm -f "$tmp"; echo "INSTALLED $pkg" ;;
+  apt-install)  # one package from Debian's archive, chosen in the VELTHON Store search
+            echo "$2" | grep -Eq '^[a-z0-9][a-z0-9+.-]+$' || { echo "bad name"; exit 2; }
+            apt-get update -qq || true
+            apt-get install -y --no-install-recommends "$2"
+            mkdir -p /var/lib/velthon; echo "$2" >> /var/lib/velthon/user-debs; sort -u -o /var/lib/velthon/user-debs /var/lib/velthon/user-debs
+            apt-get clean ;;
+  deb-remove)   # only packages that were added through the VELTHON Installer or Store search
+            echo "$2" | grep -Eq '^[a-z0-9][a-z0-9+.-]+$' || { echo "bad name"; exit 2; }
+            grep -qx "$2" /var/lib/velthon/user-debs 2>/dev/null || { echo "refused: not added through the VELTHON Installer"; exit 3; }
+            apt-get remove -y "$2"; apt-get -y autoremove
+            sed -i "/^$2\$/d" /var/lib/velthon/user-debs ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove|apt-install"; exit 1 ;;
 esac

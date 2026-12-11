@@ -1,3 +1,5 @@
 #!/bin/sh
-# Double-click an .apk → install it as an Android app
+# Double-click an .apk → warn once, then install it as an Android app
+[ -f "$1" ] || exit 0
+python3 /usr/lib/velthon/velthon/trust.py android "$1" || exit 0
 exec python3 /usr/lib/velthon/velthon/android.py apk "$1"

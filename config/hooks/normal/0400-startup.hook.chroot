@@ -1,0 +1,11 @@
+#!/bin/sh
+# Faster start-up (issue #14): services the test measured that start at boot but are only needed later.
+# - lxc-net: LXC's own network bridge; Waydroid makes its own (waydroid0), so nothing here uses lxcbr0
+# - blueman-mechanism: started by D-Bus the moment the Bluetooth app needs it
+for s in lxc-net.service blueman-mechanism.service; do
+  systemctl disable "$s" 2>/dev/null && echo "VELTHON: $s starts on demand only" || true
+done
+# App file types for the VELTHON Installer (.xapk, .snap)
+update-mime-database /usr/share/mime >/dev/null 2>&1 || true
+# VELTHON's bundled fonts (Roboto Condensed for the desktop clock, Sofia Sans)
+fc-cache -f /usr/share/fonts/truetype/velthon >/dev/null 2>&1 || true

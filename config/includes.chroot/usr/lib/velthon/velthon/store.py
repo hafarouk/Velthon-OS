@@ -1,6 +1,7 @@
 """VELTHON App Center — curated laptop apps installed with one click.
 The base system stays light; bigger apps (Office, Mail & Calendar, Windows apps…) are added only when wanted.
 Installs run through /usr/lib/velthon/velthon-admin install <id>, which only accepts the ids listed in CATALOG."""
+import json
 import os
 import shutil
 import subprocess
@@ -32,10 +33,46 @@ CATALOG = [
     ("gimp", "Photo editor", "Edit and retouch photos (GIMP).", "Media", "≈ 200 MB", "Gallery", "gimp", "gimp"),
     ("inkscape", "Drawing", "Vector drawing and logos (Inkscape).", "Media", "≈ 150 MB", "Edit", "inkscape", "inkscape"),
     ("shotcut", "Video editor", "Simple video editing (Shotcut).", "Media", "≈ 250 MB", "Play", "shotcut", "shotcut"),
+    ("steam", "Steam", "Games from Steam. Proton runs many Windows games; games with anti-cheat may not run.", "Games", "≈ 1 GB", "Play",
+     "flatpak:com.valvesoftware.Steam", "flatpak run com.valvesoftware.Steam"),
+    ("heroic", "Heroic Games", "Games from Epic and GOG.", "Games", "≈ 500 MB", "Play", "flatpak:com.heroicgameslauncher.hgl", "flatpak run com.heroicgameslauncher.hgl"),
+    ("signal", "Signal", "Private messaging, linked to Signal on your phone.", "Internet", "≈ 400 MB", "Messages", "flatpak:org.signal.Signal", "flatpak run org.signal.Signal"),
+    ("passwords", "Passwords", "Keep your passwords in an encrypted vault (KeePassXC).", "Work", "≈ 30 MB", "Vault", "keepassxc", "keepassxc"),
+    ("disks", "Disks", "Format USB sticks and drives, check drive health (GNOME Disks).", "Essentials", "≈ 10 MB", "Files", "gnome-disks", "gnome-disks"),
+    ("backup", "System restore points", "Snapshots of the system you can go back to after a bad change (Timeshift).", "Essentials", "≈ 10 MB",
+     "Recents", "timeshift-launcher", "timeshift-launcher"),
 ]
+
+# Every app is shown with its real name, its maker and its licence; none of them is a VELTHON app.
+# id: (app, maker, licence, where it comes from)
+ORIGIN = {
+    "windows": ("Wine", "the Wine project (WineHQ)", "LGPL-2.1+", "Debian"),
+    "android": ("Waydroid", "the Waydroid project", "GPL-3.0", "Debian; the Android system image is downloaded from Waydroid when you set it up"),
+    "office": ("LibreOffice", "The Document Foundation", "MPL-2.0", "Debian"),
+    "office-lite": ("AbiWord and Gnumeric", "the AbiWord and GNOME projects", "GPL-2.0+", "Debian"),
+    "mail": ("Evolution", "the GNOME project", "LGPL-2.1+", "Debian"),
+    "thunderbird": ("Thunderbird", "MZLA Technologies (Mozilla)", "MPL-2.0", "Debian"),
+    "remote": ("Remmina", "the Remmina project", "GPL-2.0+", "Debian"),
+    "chromium": ("Chromium", "The Chromium Authors", "BSD-3-Clause and others", "Debian"),
+    "telegram": ("Telegram Desktop", "the Telegram Desktop project", "GPL-3.0", "Debian"),
+    "vlc": ("VLC", "VideoLAN", "GPL-2.0+", "Debian"),
+    "gimp": ("GIMP", "the GIMP team", "GPL-3.0+", "Debian"),
+    "inkscape": ("Inkscape", "the Inkscape project", "GPL-2.0+", "Debian"),
+    "shotcut": ("Shotcut", "Meltytech", "GPL-3.0+", "Debian"),
+    "steam": ("Steam", "Valve", "Proprietary, free to download; Valve's terms apply", "Flathub, downloaded when you choose it"),
+    "heroic": ("Heroic Games Launcher", "the Heroic project", "GPL-3.0", "Flathub, downloaded when you choose it"),
+    "signal": ("Signal", "Signal Messenger", "AGPL-3.0", "Flathub, downloaded when you choose it"),
+    "passwords": ("KeePassXC", "the KeePassXC team", "GPL-2.0 or GPL-3.0", "Debian"),
+    "disks": ("GNOME Disks", "the GNOME project", "GPL-2.0+", "Debian"),
+    "backup": ("Timeshift", "Linux Mint", "GPL-2.0+", "Debian"),
+}
 
 
 def installed(cmd):
+    """An app is installed when its command exists, or for Flathub apps (flatpak:<id>) when Flatpak knows it."""
+    if cmd and cmd.startswith("flatpak:"):
+        return bool(shutil.which("flatpak")) and subprocess.run(["flatpak", "info", "--system", cmd[8:]],
+                                                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     return bool(cmd and shutil.which(cmd))
 
 
@@ -51,12 +88,12 @@ class Store(Gtk.Window):
         .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
         .ap-cat {{ color: {t['muted']}; font-size: 13px; background: transparent; border: none; box-shadow: none; padding: 6px 12px; border-radius: 8px; }}
         .ap-cat.on {{ color: {t['text']}; background: alpha({t['accent']}, 0.16); }}
-        .ap-row {{ padding: 12px 4px; border-bottom: 1px solid {t['edge']}; }}
+        .ap-row {{ padding: 14px 6px; border-bottom: 1px solid {t['edge']}; }}
         .ap-name {{ color: {t['text']}; font-size: 14px; font-weight: 600; }}
         .ap-desc {{ color: {t['muted']}; font-size: 12px; }}
         .ap-size {{ color: {t['muted']}; font-size: 11px; }}
-        .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 14px; padding: 3px 16px; font-weight: 600; box-shadow: none; }}
-        .ap-open {{ background: alpha({t['text']}, 0.08); color: {t['text']}; border: none; border-radius: 14px; padding: 3px 16px; box-shadow: none; }}
+        .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; font-weight: 600; box-shadow: none; }}
+        .ap-open {{ background: alpha({t['text']}, 0.08); color: {t['text']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; box-shadow: none; }}
         .ap-note {{ color: {t['muted']}; font-size: 12px; }}
         """)
         self.connect("destroy", Gtk.main_quit)
@@ -73,13 +110,18 @@ class Store(Gtk.Window):
         h.pack_start(title, False, False, 0)
         side.pack_start(h, False, False, 10)
         self.cats = {}
-        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Installed"):
+        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Games", "Installed", "Added by you"):
             b = Gtk.Button(label=cat)
             b.get_style_context().add_class("ap-cat")
             b.get_child().set_xalign(0)
             b.connect("clicked", lambda _b, c=cat: self.show_cat(c))
             side.pack_start(b, False, False, 0)
             self.cats[cat] = b
+        web = Gtk.Button(label="+  Website as an app")
+        web.get_style_context().add_class("ap-cat")
+        web.get_child().set_xalign(0)
+        web.connect("clicked", lambda *_: self.add_web_app())
+        side.pack_end(web, False, False, 0)
         root.pack_start(side, False, False, 0)
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         right.set_border_width(18)
@@ -89,6 +131,11 @@ class Store(Gtk.Window):
         if "boot=live" in open("/proc/cmdline").read():
             self.note.set_text("You're running VELTHON from the USB stick: apps you add here are removed when you restart. Install VELTHON to keep them.")
         right.pack_start(self.note, False, False, 0)
+        # one search across the App Center, Debian, Flathub and F-Droid
+        self.search = Gtk.SearchEntry(placeholder_text="Search every app: Debian, Flathub, F-Droid (Android) and Windows programs")
+        self.search.connect("activate", lambda e: self.do_search(e.get_text().strip()))
+        self.search.set_margin_bottom(10)
+        right.pack_start(self.search, False, False, 0)
         sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         sc.add(self.list)
@@ -97,7 +144,12 @@ class Store(Gtk.Window):
         self.busy = set()
         self.show_all()
         self.show_cat("All apps")
-        if focus:
+        if focus in self.cats:          # velthon-store "Added by you" opens that list
+            self.show_cat(focus)
+        elif focus and focus.startswith("search:"):   # velthon-store search:<words>
+            self.search.set_text(focus[7:])
+            self.do_search(focus[7:])
+        elif focus:
             for it in CATALOG:
                 if it[0] == focus and not installed(it[6]):
                     self.get(it)
@@ -108,6 +160,9 @@ class Store(Gtk.Window):
             (b.get_style_context().add_class if c == cat else b.get_style_context().remove_class)("on")
         for ch in self.list.get_children():
             self.list.remove(ch)
+        if cat == "Added by you":
+            self.show_added()
+            return
         for it in CATALOG:
             if cat == "Installed" and not installed(it[6]):
                 continue
@@ -116,11 +171,158 @@ class Store(Gtk.Window):
             self.list.pack_start(self.row(it), False, False, 0)
         self.list.show_all()
 
+    # ---------------------------------------------------------- search everywhere
+    def do_search(self, q):
+        if not q:
+            self.show_cat(self.cat)
+            return
+        for ch in self.list.get_children():
+            self.list.remove(ch)
+        for c, b in self.cats.items():
+            b.get_style_context().remove_class("on")
+        ql = q.lower()
+        mine = [it for it in CATALOG if ql in (it[1] + " " + it[2] + " " + ORIGIN.get(it[0], ("",))[0]).lower()]
+        for it in mine:
+            self.list.pack_start(self.row(it), False, False, 0)
+        wait = Gtk.Label(label=f"Searching Debian, Flathub, F-Droid and Windows programs for “{q}”…", xalign=0)
+        wait.get_style_context().add_class("ap-note")
+        self.list.pack_start(wait, False, False, 10)
+        self.list.show_all()
+
+        def work():
+            from velthon import catalog
+            res, err = catalog.search(q)
+            GLib.idle_add(self.show_results, q, res, err, wait)
+        threading.Thread(target=work, daemon=True).start()
+
+    def show_results(self, q, res, err, wait):
+        if self.search.get_text().strip() != q:
+            return False
+        wait.set_text(f"{len(res)} more from Debian, Flathub, F-Droid and Windows programs" + (f"  ·  couldn't reach {', '.join(e.split(':')[0] for e in err)}" if err else ""))
+        for r in res:
+            self.list.pack_start(self.result_row(r), False, False, 0)
+        self.list.show_all()
+        return False
+
+    def result_row(self, r):
+        row = Gtk.Box(spacing=14)
+        row.get_style_context().add_class("ap-row")
+        vicon = {"Debian": "Install", "Flathub": "Store", "F-Droid": "Android", "Windows": "Spaces"}.get(r["source"], "Store")
+        ic = Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color()))
+        ic.set_valign(Gtk.Align.START)
+        row.pack_start(ic, False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        n = Gtk.Label(label=r["name"], xalign=0)
+        n.get_style_context().add_class("ap-name")
+        d = Gtk.Label(label=r.get("summary", ""), xalign=0)
+        d.set_line_wrap(True)
+        d.set_max_width_chars(60)
+        d.get_style_context().add_class("ap-desc")
+        o = Gtk.Label(label=f"{r['source']}  ·  by {r['maker']}  ·  {r['licence']}", xalign=0)
+        o.set_ellipsize(Pango.EllipsizeMode.END)
+        o.get_style_context().add_class("ap-size")
+        for w in (n, d, o):
+            v.pack_start(w, False, False, 0)
+        row.pack_start(v, True, True, 0)
+        b = Gtk.Button(label="Get")
+        b.get_style_context().add_class("ap-get")
+        b.set_valign(Gtk.Align.CENTER)
+        b.connect("clicked", lambda btn: self.get_result(r, btn))
+        row.pack_end(b, False, False, 0)
+        return row
+
+    def get_result(self, r, btn):
+        btn.set_sensitive(False)
+        btn.set_label("Getting…")
+
+        def work():
+            from velthon import catalog
+            try:
+                ok, msg = catalog.install(r["source"], r["id"])
+            except Exception as e:
+                ok, msg = False, str(e)
+            GLib.idle_add(done, ok, msg)
+
+        def done(ok, msg):
+            btn.set_label("Added" if ok else "Try again")
+            btn.set_sensitive(not ok)
+            subprocess.Popen(["notify-send", "-a", "App Center", r["name"] + (" is ready" if ok else " didn't install"),
+                              "Find it in All Apps." if ok else msg])
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---------------------------------------------------------- apps added from files and websites
+    def show_added(self):
+        try:
+            items = json.loads(subprocess.run(["velthon-install-app", "--list"], capture_output=True, text=True).stdout or "[]")
+        except Exception:
+            items = []
+        if not items:
+            lab = Gtk.Label(label="Apps you install by double-clicking a file (.exe, .apk, .deb, Flatpak, AppImage) and websites "
+                                  "you add as apps show up here, so you can remove them again.", xalign=0)
+            lab.set_line_wrap(True)
+            lab.get_style_context().add_class("ap-note")
+            self.list.pack_start(lab, False, False, 12)
+        kinds = {"windows": ("Windows program", "Spaces"), "android": ("Android app", "Android"), "deb": ("Linux package", "Install"),
+                 "flatpak": ("Flatpak app", "Store"), "appimage": ("AppImage app", "Store"), "web": ("Website app", "Browser")}
+        for e in items:
+            what, vicon = kinds.get(e.get("kind"), ("App", "Store"))
+            r = Gtk.Box(spacing=14)
+            r.get_style_context().add_class("ap-row")
+            r.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon if vicon in C.VICONS else "Store", 32, C.icon_color())), False, False, 0)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            n = Gtk.Label(label=e.get("name", "App"), xalign=0)
+            n.get_style_context().add_class("ap-name")
+            d = Gtk.Label(label=f"{what}  ·  added {e.get('added', '')}", xalign=0)
+            d.get_style_context().add_class("ap-desc")
+            v.pack_start(n, False, False, 0)
+            v.pack_start(d, False, False, 0)
+            r.pack_start(v, True, True, 0)
+            if e.get("kind") in ("windows", "android"):
+                hint = Gtk.Label(label="Uninstall from All Apps" if e["kind"] == "android" else "Use its own uninstaller")
+                hint.get_style_context().add_class("ap-size")
+                r.pack_end(hint, False, False, 0)
+            else:
+                b = Gtk.Button(label="Remove")
+                b.get_style_context().add_class("ap-open")
+                b.set_valign(Gtk.Align.CENTER)
+                b.connect("clicked", lambda *_, k=e["key"]: self.remove_added(k))
+                r.pack_end(b, False, False, 0)
+            self.list.pack_start(r, False, False, 0)
+        self.list.show_all()
+
+    def remove_added(self, key):
+        subprocess.run(["velthon-install-app", "--remove", key])
+        self.show_cat("Added by you")
+
+    def add_web_app(self):
+        d = Gtk.Dialog(title="Website as an app", transient_for=self, modal=True)
+        d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        d.add_button("Add", Gtk.ResponseType.OK)
+        box = d.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(14)
+        name, url = Gtk.Entry(placeholder_text="Name, for example Outlook"), Gtk.Entry(placeholder_text="Address, for example outlook.office.com")
+        tip = Gtk.Label(label="It opens in its own window and shows up in All Apps and the Dock.", xalign=0)
+        tip.get_style_context().add_class("ap-note")
+        for w in (name, url, tip):
+            box.pack_start(w, False, False, 0)
+        d.show_all()
+        ok = d.run() == Gtk.ResponseType.OK
+        n, u = name.get_text().strip(), url.get_text().strip()
+        d.destroy()
+        if ok and n and u:
+            p = subprocess.run(["velthon-install-app", "--webapp", n, u], capture_output=True, text=True)
+            subprocess.Popen(["notify-send", "-a", "App Center", n, (p.stdout.strip() or "Added to All Apps.")])
+            self.show_cat("Added by you")
+
     def row(self, it):
         aid, name, desc, _cat, size, vicon, cmd, run = it
         r = Gtk.Box(spacing=14)
         r.get_style_context().add_class("ap-row")
-        r.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color())), False, False, 0)
+        ic = Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color()))
+        ic.set_valign(Gtk.Align.START)
+        r.pack_start(ic, False, False, 0)
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         n = Gtk.Label(label=name, xalign=0)
         n.get_style_context().add_class("ap-name")
@@ -128,9 +330,15 @@ class Store(Gtk.Window):
         d.set_line_wrap(True)
         d.set_max_width_chars(60)
         d.get_style_context().add_class("ap-desc")
-        z = Gtk.Label(label=size, xalign=0)
+        app, maker, lic, src = ORIGIN.get(aid, (name, "its authors", "see its licence", "Debian"))
+        o = Gtk.Label(label=f"{app} by {maker}  ·  {lic}", xalign=0)
+        o.set_line_wrap(True)
+        o.set_max_width_chars(70)
+        o.set_tooltip_text(f"From {src}. Not made by VELTHON.")
+        o.get_style_context().add_class("ap-size")
+        z = Gtk.Label(label=f"{size}  ·  from {src.split(',')[0].split(';')[0]}", xalign=0)
         z.get_style_context().add_class("ap-size")
-        for w in (n, d, z):
+        for w in (n, d, o, z):
             v.pack_start(w, False, False, 0)
         r.pack_start(v, True, True, 0)
         if aid in self.busy:
@@ -140,11 +348,13 @@ class Store(Gtk.Window):
         elif aid == "android" or installed(cmd):
             b = Gtk.Button(label="Open")
             b.get_style_context().add_class("ap-open")
+            b.set_valign(Gtk.Align.CENTER)
             b.connect("clicked", lambda *_: subprocess.Popen(run, shell=True))
             r.pack_end(b, False, False, 0)
         else:
             b = Gtk.Button(label="Get")
             b.get_style_context().add_class("ap-get")
+            b.set_valign(Gtk.Align.CENTER)
             b.connect("clicked", lambda *_: self.get(it))
             r.pack_end(b, False, False, 0)
         return r
@@ -166,7 +376,7 @@ class Store(Gtk.Window):
     def done(self, aid, name, ok, out):
         self.busy.discard(aid)
         subprocess.Popen(["notify-send", "-a", "App Center", name + (" is ready" if ok else " didn't install"),
-                          "Find it in Launchpad." if ok else (out.strip().splitlines() or ["Check the internet connection."])[-1]])
+                          "Find it in All Apps." if ok else (out.strip().splitlines() or ["Check the internet connection."])[-1]])
         self.show_cat(self.cat)
         return False
 

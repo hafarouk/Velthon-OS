@@ -17,7 +17,7 @@ lb config \
   --security true --updates true \
   --apt-recommends false \
   --debian-installer none \
-  --binary-images iso-hybrid --bootloaders grub-efi,syslinux --uefi-secure-boot disable \
+  --binary-images iso-hybrid --bootloaders grub-efi,syslinux --uefi-secure-boot enable \
   --iso-volume "VELTHON" --iso-application "VELTHON OS" --iso-publisher "VELTHON - velthon.tech" \
   --bootappend-live "boot=live components quiet splash username=velthon user-fullname=VELTHON hostname=velthon locales=en_US.UTF-8" \
   --firmware-binary false --firmware-chroot false \
@@ -28,5 +28,10 @@ lb build 2>&1 | tee /w/build.log | grep -E "^P:|^E:|Err:|error|Unable|unmet|VELT
 ls -la
 iso=$(ls *.iso | head -1)
 [ -n "$iso" ] || { echo "NO ISO"; tail -80 /w/build.log; exit 1; }
-mv "$iso" /w/VELTHON-OS-1.0-amd64.iso
-ls -la /w/VELTHON-OS-1.0-amd64.iso
+V=$(cat /w/VERSION)
+mv "$iso" "/w/VELTHON-OS-$V-amd64.iso"
+ls -la "/w/VELTHON-OS-$V-amd64.iso"
+# Every source package in the image with its exact version, for the GPL source image (see .github/workflows/iso.yml)
+dpkg-query --admindir=chroot/var/lib/dpkg -W -f='${source:Package} ${source:Version}\n' | sort -u > /w/source-packages.txt
+echo "source packages: $(wc -l < /w/source-packages.txt)"
+cp chroot/usr/share/velthon/legal/licences.tsv /w/licences.tsv 2>/dev/null || echo "no licences.tsv"

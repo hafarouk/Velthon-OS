@@ -1,4 +1,4 @@
-"""VELTHON Launchpad — every app, sorted into automatic folders (same classification as the phone), or A–Z.
+"""VELTHON All Apps — every app, sorted into automatic folders (same classification as the phone), or A–Z.
 
 Opens from the gold V in the Dock, the F4/overview key or Super+A. Type to search. Esc or click empty space to close.
 """
@@ -20,7 +20,7 @@ GLib.set_prgname("velthon-launchpad")
 ICON = 48  # scaled by Settings › Icon size inside C.icon
 
 
-class Launchpad(Gtk.Window):
+class AllApps(Gtk.Window):
     def __init__(self, sock):
         super().__init__()
         self.set_app_paintable(True)
@@ -37,19 +37,19 @@ class Launchpad(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; }}
-        .lp-title {{ color: {t['text']}; font-size: 12px; }}
+        .lp-title {{ color: {t['text']}; font-size: 12px; font-weight: 500; }}
         .lp-tab {{ color: {t['muted']}; font-size: 13px; padding: 6px 4px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
-        .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 30%; padding: 8px; }}
+        .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 24px; padding: 9px; }}
         .lp-head {{ color: {t['text']}; font-size: 21px; }}
-        flowboxchild {{ border-radius: 18px; padding: 8px; }}
+        flowboxchild {{ border-radius: 18px; padding: 8px 6px; min-width: 96px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)
-        self.dim = (0, 0, 0, 0.82) if t["dark"] else (0.965, 0.945, 0.902, 0.93)
+        self.dim = C.rgb01(t["bg"]) + (1.0,)   # solid: nothing behind All Apps shows through
         self.connect("draw", self.paint_bg)
         self.apps = C.all_apps()
         self.mode = "folders"
-        self.folder = None
+        self.folder = sys.argv[sys.argv.index("--folder") + 1] if "--folder" in sys.argv[:-1] else None   # open one folder
         self.connect("key-press-event", self.on_key)
         root = Gtk.EventBox()
         root.set_visible_window(False)
@@ -83,6 +83,25 @@ class Launchpad(Gtk.Window):
             self.tab_btns[key] = b
         col.pack_start(tabs, False, False, 0)
 
+        # a small inline question (folder name), because a separate window would open behind All Apps
+        self.prompt = Gtk.Box(spacing=8)
+        self.prompt.set_halign(Gtk.Align.CENTER)
+        self.prompt_label = Gtk.Label()
+        self.prompt_label.get_style_context().add_class("lp-title")
+        self.prompt_entry = Gtk.Entry()
+        self.prompt_entry.get_style_context().add_class("v-entry")
+        self.prompt_entry.set_size_request(240, -1)
+        self.prompt_entry.connect("activate", lambda *_: self.prompt_done(True))
+        ok, cancel = Gtk.Button(label="Done"), Gtk.Button(label="Cancel")
+        ok.get_style_context().add_class("v-btn")
+        ok.connect("clicked", lambda *_: self.prompt_done(True))
+        cancel.connect("clicked", lambda *_: self.prompt_done(False))
+        for w in (self.prompt_label, self.prompt_entry, ok, cancel):
+            self.prompt.pack_start(w, False, False, 0)
+        self.prompt.set_no_show_all(True)
+        self.prompt_fn = None
+        col.pack_start(self.prompt, False, False, 0)
+
         self.head = Gtk.Label(xalign=0.5)
         self.head.get_style_context().add_class("lp-head")
         col.pack_start(self.head, False, False, 0)
@@ -90,12 +109,15 @@ class Launchpad(Gtk.Window):
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self.grid = Gtk.FlowBox()
+        # a centred grid of laptop-sized cells (like the phone's folders), not cells stretched across the screen
         self.grid.set_valign(Gtk.Align.START)
+        self.grid.set_halign(Gtk.Align.CENTER)
         self.grid.set_homogeneous(True)
-        self.grid.set_max_children_per_line(8)
-        self.grid.set_min_children_per_line(4)
-        self.grid.set_row_spacing(10)
-        self.grid.set_column_spacing(10)
+        self.grid.set_max_children_per_line(7)
+        self.grid.set_min_children_per_line(3)
+        self.grid.set_row_spacing(22)
+        self.grid.set_column_spacing(26)
+        self.grid.set_margin_top(18)
         self.grid.set_selection_mode(Gtk.SelectionMode.NONE)
         scroll.add(self.grid)
         col.pack_start(scroll, True, True, 0)
@@ -146,6 +168,7 @@ class Launchpad(Gtk.Window):
         return ev
 
     def folder_cell(self, name, apps):
+        color = C.folder_color(name)
         ev = Gtk.EventBox()
         ev.set_visible_window(False)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -153,6 +176,10 @@ class Launchpad(Gtk.Window):
         side = round(ICON * C.icon_scale()) + 22
         frame = Gtk.Grid(row_spacing=3, column_spacing=3, row_homogeneous=True, column_homogeneous=True)
         frame.get_style_context().add_class("lp-folder")
+        if color != "theme":
+            css = Gtk.CssProvider()
+            css.load_from_data(f".lp-folder {{ background: {C.with_alpha(color, 0.26)}; border-color: {C.with_alpha(color, 0.60)}; }}".encode())
+            frame.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)  # above the theme's own folder style
         frame.set_size_request(side, side)
         frame.set_halign(Gtk.Align.CENTER)
         mini = max(14, (side - 22) // 2)
@@ -164,7 +191,7 @@ class Launchpad(Gtk.Window):
         box.pack_start(frame, False, False, 0)
         box.pack_start(lab, False, False, 0)
         ev.add(box)
-        ev.connect("button-release-event", lambda *_: self.open_folder(name))
+        ev.connect("button-release-event", lambda _w, e: self.folder_menu(name, e) if e.button == 3 else self.open_folder(name))
         return ev
 
     def open_folder(self, name):
@@ -175,6 +202,7 @@ class Launchpad(Gtk.Window):
     def render(self):
         for c in self.grid.get_children():
             self.grid.remove(c)
+        self.grid.set_max_children_per_line(7)
         for k, b in self.tab_btns.items():
             ctx = b.get_child().get_style_context()
             (ctx.add_class if k == self.mode and not self.search.get_text() else ctx.remove_class)("on")
@@ -196,9 +224,11 @@ class Launchpad(Gtk.Window):
             for a in self.apps:
                 groups.setdefault(C.folder_for(a), []).append(a)
             self.shown = []
-            for name in C.FOLDER_ORDER:
-                if groups.get(name):
-                    self.grid.add(self.folder_cell(name, groups[name]))
+            self.order = C.folder_order(list(groups))
+            for name in self.order:
+                self.grid.add(self.folder_cell(name, groups[name]))
+        n = len(self.grid.get_children())
+        self.grid.set_max_children_per_line(max(1, min(7, n)))   # a short row is centred, not pushed to the left
         self.grid.show_all()
 
     # ---------------------------------------------------------- actions
@@ -224,15 +254,108 @@ class Launchpad(Gtk.Window):
             add("Remove from Dock", lambda: C.save(dock_pins=[p for p in pins if p != aid]))
         else:
             add("Add to Dock", lambda: C.save(dock_pins=pins + [aid]))
-        if C.folder_for(a) == "Android":
+        here = C.folder_for(a)
+        sub = Gtk.Menu()
+        names = C.folder_order({C.folder_for(x) for x in self.apps})
+        for n in names:
+            if n != here:
+                mi = Gtk.MenuItem(label=n)
+                mi.connect("activate", lambda *_, n=n: self.move_app(a, n))
+                sub.append(mi)
+        sub.append(Gtk.SeparatorMenuItem())
+        mi = Gtk.MenuItem(label="New folder…")
+        mi.connect("activate", lambda *_: self.ask("New folder for " + a.get_display_name(), "", lambda v: self.move_app(a, v)))
+        sub.append(mi)
+        mv = Gtk.MenuItem(label="Move to folder")
+        mv.set_submenu(sub)
+        m.append(mv)
+        if C.auto_folder(a) == "Android":
             pkg = aid.split(".", 1)[1] if "." in aid else aid
             add("Uninstall", lambda: (subprocess.Popen(["waydroid", "app", "remove", pkg]), Gtk.main_quit()))
         m.show_all()
         m.popup_at_pointer(e)
 
+    # ---------------------------------------------------------- your own folders
+    def move_app(self, a, folder):
+        folder = folder.strip()
+        if folder:
+            C.move_app_to_folder(a, folder)
+            self.render()
+
+    def folder_menu(self, name, e):
+        m = Gtk.Menu()
+
+        def add(label, fn, markup=False):
+            mi = Gtk.MenuItem(label="")
+            (mi.get_child().set_markup if markup else mi.get_child().set_text)(label)
+            mi.connect("activate", lambda *_: fn())
+            m.append(mi)
+            return mi
+        add("Open", lambda: self.open_folder(name))
+        add("Rename…", lambda: self.ask("Rename " + name, name, lambda v: (C.rename_folder(name, v), self.render())))
+        colours = Gtk.Menu()
+        cur = C.folder_color(name)
+        for code, label in C.FOLDER_COLORS:
+            dot = C.theme()["accent"] if code == "theme" else code
+            mi = Gtk.MenuItem(label="")
+            mi.get_child().set_markup(f"<span foreground='{dot}'>●</span>  {label}{'  ✓' if code == cur else ''}")
+            mi.connect("activate", lambda *_, c=code: self.set_colour(name, c))
+            colours.append(mi)
+        ci = Gtk.MenuItem(label="Colour")
+        ci.set_submenu(colours)
+        m.append(ci)
+        i = self.order.index(name) if name in self.order else -1
+        if i > 0:
+            add("Move left", lambda: self.reorder(name, -1))
+        if 0 <= i < len(self.order) - 1:
+            add("Move right", lambda: self.reorder(name, 1))
+        m.append(Gtk.SeparatorMenuItem())
+        if name in C.FOLDER_ORDER:
+            add("Reset to how VELTHON sorts it", lambda: (C.remove_folder(name), self.render()))
+        else:
+            add("Remove folder (apps go back to their own folders)", lambda: (C.remove_folder(name), self.render()))
+        m.show_all()
+        m.popup_at_pointer(e)
+        return True
+
+    def set_colour(self, name, code):
+        colours = dict(C.settings().get("folder_colors", {}))
+        if code == "theme":
+            colours.pop(name, None)
+        else:
+            colours[name] = code
+        C.save(folder_colors=colours)
+        self.render()
+
+    def reorder(self, name, step):
+        order = list(self.order)
+        i = order.index(name)
+        j = max(0, min(len(order) - 1, i + step))
+        order[i], order[j] = order[j], order[i]
+        C.save(folder_order=order)
+        self.render()
+
+    def ask(self, question, initial, fn):
+        self.prompt_label.set_text(question)
+        self.prompt_entry.set_text(initial)
+        self.prompt_fn = fn
+        self.prompt.set_no_show_all(False)
+        self.prompt.show_all()
+        self.prompt_entry.grab_focus()
+
+    def prompt_done(self, ok):
+        fn, self.prompt_fn = self.prompt_fn, None
+        value = self.prompt_entry.get_text().strip()
+        self.prompt.hide()
+        self.search.grab_focus()
+        if ok and fn and value:
+            fn(value)
+
     def on_key(self, _w, e):
         if e.keyval == Gdk.KEY_Escape:
-            if self.search.get_text():
+            if self.prompt.get_visible():
+                self.prompt_done(False)
+            elif self.search.get_text():
                 self.search.set_text("")
             elif self.folder:
                 self.folder = None
@@ -256,7 +379,7 @@ def main():
     sock = C.single_instance("launchpad")
     if sock is None:       # already open → the running copy closes itself
         return
-    Launchpad(sock)
+    AllApps(sock)
     Gtk.main()
 
 
