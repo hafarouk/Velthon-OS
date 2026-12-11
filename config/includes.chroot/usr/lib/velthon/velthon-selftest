@@ -115,10 +115,13 @@ US
   for step in 2_location 3_keyboard 4_partitions 5_users 6_summary; do key n; sleep 6; shot "30_install_$step" 1; done
   key i; sleep 4; shot 30_install_7_confirm 1
   key i; sleep 10; shot 30_install_8_progress 1
-  L=/root/.cache/calamares/session.log; state=running
+  # the installer's log: under root's home, or the user's home when it was started with sudo -E
+  L=/root/.cache/calamares/session.log; [ -f "$HOME/.cache/calamares/session.log" ] && L=$HOME/.cache/calamares/session.log; state=running
   for m in $(seq 1 100); do
     sleep 30
+    [ -f "$HOME/.cache/calamares/session.log" ] && L=$HOME/.cache/calamares/session.log
     sudo tail -400 $L 2>/dev/null | grep -qE "Installation failed|installation failed|JobResult.*error" && { state=failed; break; }
+    grep -q "ERROR: Installation failed" $O/installer.log 2>/dev/null && { state=failed; grep -A2 "Installation failed" $O/installer.log >> $O/report.txt; break; }
     sudo grep -qE "ViewModule.*finished|finished@finished|Installation finished|All done" $L 2>/dev/null && \
       ! pgrep -f "unsquashfs|rsync|grub-install|update-initramfs|apt-get" >/dev/null && { state=done; break; }
     [ $((m % 4)) = 0 ] && shot "30_install_9_${m}" 0
@@ -126,6 +129,7 @@ US
   done
   sleep 5; shot 30_install_10_end 1
   sudo cp $L $O/calamares-session.log 2>/dev/null; sudo chmod a+r $O/calamares-session.log 2>/dev/null
+  for t in unsquashfs mkfs.fat mkfs.ext4 sfdisk grub-install efibootmgr update-initramfs; do sudo sh -c "command -v $t" >/dev/null || log "FAIL the installer needs $t, which is missing"; done
   log "PERF install took $(( $(date +%s) - t1 )) s"
   grep -iE "error|failed|warning" $O/calamares-session.log 2>/dev/null | grep -viE "qml|qt\\.|font" | tail -25 >> $O/report.txt
   sudo pkill -x calamares; sleep 4
