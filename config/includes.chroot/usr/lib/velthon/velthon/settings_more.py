@@ -788,6 +788,73 @@ class More:
         for a in shown:
             self.row(a.get_display_name(), "Hidden from All Apps", self.button("Show", lambda a=a: (C.hide_app(a, False), self.show_panel("launcher")), False), None)
 
+    # ------------------------------------------------------------------ AI (any provider you choose)
+    def p_ai(self):
+        from velthon import ai
+        self.clear("AI")
+        cfg = ai.load()
+        prov = Gtk.ComboBoxText()
+        for pid, name, *_ in ai.PROVIDERS:
+            prov.append(pid, name)
+        prov.set_active_id(cfg.get("provider") or "")
+
+        def pick(c):
+            cfg["provider"] = c.get_active_id()
+            ai.save(cfg)
+            self.show_panel("ai")
+        prov.connect("changed", pick)
+        self.row("AI service", "Ask from the desktop's Ask AI box or the VELTHON AI app. Your key stays on this laptop "
+                 "and is only sent to the service you pick.", prov, "AI")
+        p = ai.provider_info(cfg.get("provider", ""))
+        if not p:
+            self.h2("Good to know")
+            self.row("Free and private", "Ollama runs AI models on this laptop itself (install it from ollama.com). "
+                     "Small models work on 4 GB; bigger ones need more memory.", None, "Vault")
+            return
+        pid, name, default_model, needs_key, where = p
+        if needs_key:
+            key = Gtk.Entry(visibility=False, placeholder_text="Paste your key", text=cfg.get("keys", {}).get(pid, ""))
+            key.set_width_chars(26)
+
+            def keep(e):
+                cfg.setdefault("keys", {})[pid] = e.get_text().strip()
+                ai.save(cfg)
+                self.toast("Key saved.")
+            key.connect("activate", keep)
+            key.connect("focus-out-event", lambda e, *_: (keep(e), False)[1])
+            self.row(f"{name} key", f"Get one at {where}, paste it here and press Enter.", key, "Vault")
+        model = Gtk.Entry(text=cfg.get("models", {}).get(pid, default_model))
+        model.set_width_chars(22)
+
+        def keep_model(e):
+            cfg.setdefault("models", {})[pid] = e.get_text().strip() or default_model
+            ai.save(cfg)
+        model.connect("activate", keep_model)
+        model.connect("focus-out-event", lambda e, *_: (keep_model(e), False)[1])
+        self.row("Model", f"The model to ask (for example {default_model}).", model, "Spaces")
+        self.test_btn = self.button("Try it", self.ai_test, False)
+        self.row("Check", "Asks a one-line question to make sure everything works.", self.test_btn, "Help")
+
+    def ai_test(self):
+        from velthon import ai
+        self.test_btn.set_sensitive(False)
+        self.test_btn.set_label("Asking…")
+
+        def work():
+            try:
+                a = ai.ask([{"role": "user", "content": "Say hello to a new VELTHON user in one short sentence."}])
+                msg = "It works: " + a[:120]
+            except Exception as e:
+                msg = f"It didn't work: {e}"
+            GLib.idle_add(done, msg)
+
+        def done(msg):
+            self.test_btn.set_sensitive(True)
+            self.test_btn.set_label("Try it")
+            self.toast(msg)
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
     # ------------------------------------------------------------------ Weather (launcher: city, units, forecast)
     def p_weather(self):
         import datetime

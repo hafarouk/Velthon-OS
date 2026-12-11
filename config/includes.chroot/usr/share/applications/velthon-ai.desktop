@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=VELTHON AI
+Comment=Ask the AI service you choose (Claude, ChatGPT, Gemini, Mistral, OpenRouter or Ollama)
+Exec=velthon-ai
+Icon=velthon-ai
+Categories=Utility;
+Keywords=ai;assistant;chat;claude;chatgpt;gemini;ask;

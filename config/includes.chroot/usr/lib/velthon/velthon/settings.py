@@ -22,7 +22,7 @@ PANELS = [
     ("wifi", "Wi‑Fi", "network-wireless", "Network"), ("bluetooth", "Bluetooth", "bluetooth", "Network"),
     ("modes", "Modes", "Spaces", "Personal"), ("launcher", "VIP & quiet hours", "AllApps", "Personal"),
     ("wellbeing", "Wellbeing", "Weather", "Personal"),
-    ("weather", "Weather", "Weather", "Personal"),
+    ("weather", "Weather", "Weather", "Personal"), ("ai", "AI", "AI", "Personal"),
     ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock & taskbar", "user-desktop", "Personal"),
     ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),
     ("display", "Display", "video-display", "Personal"), ("access", "Accessibility", "preferences-desktop-accessibility", "Personal"),
@@ -513,6 +513,8 @@ class Settings(More, Gtk.Window):
         self.row("Status and next event", "Date, Wi-Fi and battery above the clock; greeting, weather and your next "
                  "calendar event under it. No place names.",
                  self.switch(s.get("desktop_details", True), lambda v: C.save(desktop_details=v)), "x-office-calendar")
+        self.row("Today page", "Cards beside the clock: weather, up next, an important note, indicators and Ask AI.",
+                 self.switch(s.get("desktop_today", True), lambda v: C.save(desktop_today=v)), "Calendar")
         self.row("Weather", "Shows your town's weather on the desktop. To find it, VELTHON asks get.geojs.io for the town "
                  "of your internet address and Open-Meteo for its weather. Off: neither is asked.",
                  self.switch(s.get("weather", True), lambda v: C.save(weather=v)), "weather-few-clouds")

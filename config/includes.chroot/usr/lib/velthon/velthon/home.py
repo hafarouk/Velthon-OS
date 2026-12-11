@@ -23,6 +23,7 @@ sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 from velthon import clockface  # noqa: E402
 from velthon import desktop_items  # noqa: E402
+from velthon import today  # noqa: E402
 
 GLib.set_prgname("velthon-home")
 
@@ -68,6 +69,7 @@ class Home(Gtk.Window):
         .vc-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 15px; }}
         .vc-sep {{ color: {accent}; font-size: 18px; font-weight: 300; margin: 0 12px; }}
         .vc-greet {{ color: {muted}; font-size: 15px; text-shadow: {shade}; }}
+        .vc-hi {{ color: {ink}; font-size: 20px; font-weight: 400; text-shadow: {shade}; }}
         .vc-when {{ color: {accent}; font-size: 16px; font-weight: 600; }}
         .vc-what {{ color: {ink}; font-size: 16px; text-shadow: {shade}; }}
         .vc-bar {{ color: {muted}; margin: 0 12px; font-size: 18px; font-weight: 300; }}
@@ -120,6 +122,14 @@ class Home(Gtk.Window):
             sh = 768
         self.items = desktop_items.DesktopItems(sh)
         overlay.add_overlay(self.items)
+        # the Today page: weather, up next, an important note, indicators and Ask AI (Settings › Appearance)
+        self.today = None
+        if C.settings().get("desktop_today", True) and self.style_name == "velthon":
+            self.today = today.Today(sh)
+            overlay.add_overlay(self.today)
+            self.items.set_margin_end(today.WIDTH + 36 + 16)      # desktop folders sit just left of the cards
+            self.vc_event.set_no_show_all(True)
+            self.vc_event.hide()
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect("button-press-event", self.on_desktop_click)
         self.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
@@ -200,8 +210,10 @@ class Home(Gtk.Window):
         self.vc_greet = Gtk.Label(xalign=0)
         self.vc_greet.set_halign(Gtk.Align.START)
         self.vc_greet.get_style_context().add_class("vc-greet")
-        self.vc_greet.set_margin_top(10)
         box.pack_start(self.vc_greet, False, False, 0)
+        box.reorder_child(self.vc_greet, 0)          # "Hi, Hany · Good afternoon" above the clock
+        self.vc_greet.set_margin_bottom(6)
+        self.vc_greet.get_style_context().add_class("vc-hi")
         self.vc_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)  # the search pill and setup button move here
         self.vc_holder.set_halign(Gtk.Align.START)
         self.vc_holder.set_margin_top(28)
@@ -223,8 +235,9 @@ class Home(Gtk.Window):
                 w.set_halign(Gtk.Align.START)
             self.vc_holder.show_all()
             for w in (self.vc_greet, self.vc_event):
-                w.set_no_show_all(not details)
-                w.set_visible(details)
+                on = details and not (w is self.vc_event and getattr(self, "today", None))
+                w.set_no_show_all(not on)
+                w.set_visible(on)
         else:
             self.vc.hide()
             self.vc.set_no_show_all(True)
@@ -299,8 +312,8 @@ class Home(Gtk.Window):
             self.vc_bat_icon.set_text("\uf1e6" if charging else ("\uf240" if pct > 85 else "\uf241" if pct > 60 else
                                                                  "\uf242" if pct > 35 else "\uf243" if pct > 12 else "\uf244"))
         self.vc_clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
-        self.vc_greet.set_text(f"{part}{', ' + name if name else ''}")
-        if C.settings().get("desktop_details", True):
+        self.vc_greet.set_text(f"Hi, {name}  \u00b7  {part}" if name else part)
+        if C.settings().get("desktop_details", True) and not getattr(self, "today", None):   # the Today page lists them
             ev = self.next_event()
             self.vc_event.set_visible(ev is not None)
             if ev:
@@ -310,6 +323,8 @@ class Home(Gtk.Window):
     def got_weather(self, w):
         if w or not C.settings().get("weather", True):
             self.weather = w
+        if getattr(self, "today", None):
+            self.today.refresh(w)
         self.tick()
         return False
 

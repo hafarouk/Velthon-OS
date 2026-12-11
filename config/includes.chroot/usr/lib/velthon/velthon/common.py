@@ -516,6 +516,8 @@ VICONS = {'Phone': ('M6 3h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-
 
 # VELTHON's own drawings for websites added as apps, so each web app has its own icon instead of the same globe.
 VICONS.update({
+    'AI': ('M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z', 'M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z'),
+    'Note': ('M5 4h14v12l-4 4H5z', 'M15 20v-4h4M8 9h8M8 13h5'),
     'Video': ('M3 6h18v12H3z', 'M10 9.5v5l4.5-2.5z'),
     'Chat': ('M12 3a9 9 0 1 1-4.5 16.8L3 21l1.3-4.3A9 9 0 0 1 12 3z', 'M9 9.5c.6 2.4 2.6 4.4 5 5'),
     'Team': ('M9 4a3 3 0 1 1 0 6a3 3 0 1 1 0-6M3 20a6 6 0 0 1 12 0', 'M16 5a2.5 2.5 0 1 1 0 5M17 14a5 5 0 0 1 4 5'),
@@ -549,7 +551,7 @@ APP_ICONS = {
     "thunar": "Files", "foot": "Terminal",
     "mousepad": "Edit", "ristretto": "Gallery", "celluloid": "Play", "evince": "Document", "galculator": "Calc",
     "velthon-settings": "Settings", "velthon-android": "Android", "velthon-install": "Install", "velthon-launchpad": "AllApps",
-    "velthon-search": "Search", "velthon-notes": "Notes", "velthon-calendar": "Calendar", "velthon-clock": "Clock",
+    "velthon-search": "Search", "velthon-ai": "AI", "velthon-notes": "Notes", "velthon-calendar": "Calendar", "velthon-clock": "Clock",
     "velthon-calculator": "Calc", "velthon-recorder": "Record", "velthon-help": "Help", "help-browser": "Help", "preferences-desktop-accessibility": "Access", "audio-speakers": "Speaker",
     "guvcview": "Camera", "audacious": "Music", "lxtask": "Spaces", "xsane": "Copy", "simple-scan": "Copy",
     "abiword": "Notes", "gnumeric": "Calc", "org.xfce.screenshooter": "Gallery", "gnome-disks": "Files",

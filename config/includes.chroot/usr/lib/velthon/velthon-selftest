@@ -253,7 +253,7 @@ velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3
 velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
-for p in setup modes launcher wellbeing weather wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
+for p in setup modes launcher wellbeing weather ai wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
 velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
 velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
 for a in notes calendar clock; do velthon-$a >$O/app-$a.log 2>&1 & shot 19_app_$a 5; pkill -f "velthon/apps.py $a"; done
@@ -442,7 +442,8 @@ else
 fi
 log "== desktop folders, All Apps, Dock names"
 D=$(xdg-user-dir DESKTOP 2>/dev/null); [ -n "$D" ] && [ "$D" != "$HOME" ] || D="$HOME/Desktop"
-mkdir -p "$D/School" "$D/Photos 2026"; echo "notes" > "$D/Shopping list.txt"; sleep 3
+mkdir -p "$D/School" "$D/Photos 2026"; echo "notes" > "$D/Shopping list.txt"
+vset "today_note='Pick up the passport photos before Friday'"; sleep 6
 shot 44_desktop_folders 2
 pgrep -f velthon/home.py >/dev/null && log "OK desktop: folders shown, Home still running" || log "FAIL desktop: Home stopped after adding folders"
 vset "vip=['org.xfce.mousepad', 'velthon-calendar', 'firefox-esr']"
@@ -452,6 +453,7 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+velthon-ai >/dev/null 2>&1 & shot 50_ai_window 6; pkill -f velthon/ai.py
 # one browser window = one Dock entry (web apps that open in Firefox must not all show as open)
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import installer;installer.add_web_app('YouTube','https://www.youtube.com');installer.add_web_app('Gmail','https://mail.google.com')" >/dev/null 2>&1
 firefox-esr about:blank >/dev/null 2>&1 & sleep 10
