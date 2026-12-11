@@ -53,6 +53,9 @@ fi
 mkdir -p "$HOME/.local/share/velthon"
 [ -f "$HOME/.local/share/velthon/events.json" ] || echo "{\"$(date -d tomorrow +%F)\": [[\"09:30\", \"Design review\"]]}" > "$HOME/.local/share/velthon/events.json"
 pkill -f velthon/settings.py; shot 01b_desktop_clock 17
+# the clock on VELTHON Navy with the Royal theme (the owner's lock-screen colours)
+vset 'theme="royal-blue", wallpaper="#1B2747"'; sleep 6; shot 01c_clock_navy 1
+vset 'theme="gold-night", wallpaper="dusk"'; sleep 4
 # performance at idle: memory, processor, the heaviest programs, the slowest start-up services
 sleep 10
 log "PERF memory in use at idle: $(free -m | awk '/Mem:/ {print $3}') MB of $(free -m | awk '/Mem:/ {print $2}') MB"

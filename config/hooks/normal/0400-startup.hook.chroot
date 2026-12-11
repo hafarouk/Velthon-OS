@@ -7,3 +7,5 @@ for s in lxc-net.service blueman-mechanism.service; do
 done
 # App file types for the VELTHON Installer (.xapk, .snap)
 update-mime-database /usr/share/mime >/dev/null 2>&1 || true
+# VELTHON's bundled fonts (Roboto Condensed for the desktop clock, Sofia Sans)
+fc-cache -f /usr/share/fonts/truetype/velthon >/dev/null 2>&1 || true

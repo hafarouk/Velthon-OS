@@ -145,7 +145,7 @@ ICON_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#C9CDD3", "Silver"), (
 
 WALLPAPERS = [("sky", "Living sky"), ("dusk", "Dusk"), ("daylight", "Daylight"), ("ocean", "Ocean"), ("gold-silk", "Gold silk"), ("midnight", "Midnight"), ("royal", "Royal"),
               ("aurora", "Aurora"), ("dunes", "Dunes"), ("graphite", "Graphite"), ("ivory", "Ivory")]
-SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#14213D", "Navy"), ("#1F3B2D", "Forest"), ("#3B1F3A", "Plum"),
+SOLIDS = [("#0B0B0B", "Black"), ("#2B2D31", "Graphite"), ("#1B2747", "VELTHON Navy"), ("#14213D", "Navy"), ("#1F3B2D", "Forest"), ("#3B1F3A", "Plum"),
           ("#6B4E16", "Bronze"), ("#F4EFE2", "Ivory"), ("#C9CDD3", "Silver")]
 
 

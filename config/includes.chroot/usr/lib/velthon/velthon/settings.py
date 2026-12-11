@@ -775,7 +775,7 @@ class Settings(More, Gtk.Window):
         credits.set_line_wrap(True)
         credits.set_text("Icons: VELTHON line icons are VELTHON's own. App icons come from the Papirus (GPL-3.0), "
                          "elementary (GPL-3.0), Numix Circle (GPL-3.0) and Adwaita (LGPL-3.0 / CC-BY-SA-3.0) icon themes, "
-                         "each by its own authors. Fonts: Inter and Sofia Sans (SIL Open Font License 1.1), Noto (OFL 1.1), "
+                         "each by its own authors. Fonts: Inter, Sofia Sans and Roboto Condensed (SIL Open Font License 1.1), Noto (OFL 1.1), "
                          "DejaVu, Font Awesome 4 (OFL 1.1). App logos belong to their owners.")
         credits.get_style_context().add_class("st-sub")
         box.pack_start(credits, False, False, 0)

@@ -26,24 +26,27 @@ GLib.set_prgname("velthon-home")
 
 
 class BigClock(Gtk.DrawingArea):
-    """The VELTHON clock: very large heavy digits with a thin line in the theme colour right under them,
-    exactly as wide as the time (drawn by hand so the line sits on the digits, not under the font's descent)."""
+    """The VELTHON clock, after the owner's phone lock screen: very large, heavy, narrow digits set tight, standing on a
+    thick gold line that starts under the first digit and runs on to the right. The line only touches the base of the
+    digits, so every digit stays easy to read. Font: Roboto Condensed Bold (SIL Open Font License), narrowed a little."""
+    NARROW = 0.86        # horizontal scale of the digits, for the tall narrow look
+    TRACK = -0.05        # letter spacing, in ems
 
     def __init__(self, px, ink, accent, shadow):
         super().__init__()
         self.px, self.ink, self.accent, self.shadow = px, ink, accent, shadow
         self.text = ""
-        self.gap = max(6, px // 18)
+        self.line = max(6, round(px / 40))          # line thickness
         self.connect("draw", self.on_draw)
 
     def layout(self, cr=None):
         lay = PangoCairo.create_layout(cr) if cr else self.create_pango_layout("")
-        fd = Pango.FontDescription.from_string("Inter")
-        fd.set_weight(Pango.Weight.ULTRABOLD)
-        fd.set_absolute_size(self.px * Pango.SCALE)
+        fd = Pango.FontDescription.from_string("Roboto Condensed")
+        fd.set_weight(Pango.Weight.BOLD)
+        fd.set_absolute_size(self.px / 0.73 * Pango.SCALE)     # digit height = px
         lay.set_font_description(fd)
         attrs = Pango.AttrList()
-        attrs.insert(Pango.attr_letter_spacing_new(int(-self.px / 22 * Pango.SCALE)))
+        attrs.insert(Pango.attr_letter_spacing_new(int(self.TRACK * self.px / 0.73 * Pango.SCALE)))
         lay.set_attributes(attrs)
         lay.set_text(self.text, -1)
         return lay
@@ -53,27 +56,31 @@ class BigClock(Gtk.DrawingArea):
             return
         self.text = text
         ink, _log = self.layout().get_pixel_extents()
-        self.set_size_request(ink.width + 8, ink.height + self.gap + 5 + 8)
+        self.set_size_request(round(ink.width * self.NARROW) + 4, ink.height + self.line + 2)
         self.queue_draw()
 
-    def on_draw(self, _w, cr):
+    def on_draw(self, w, cr):
+        a = w.get_allocation()
         lay = self.layout(cr)
         ink, _log = lay.get_pixel_extents()
-        x, y = 4 - ink.x, 4 - ink.y
+        cr.save()
+        cr.scale(self.NARROW, 1)
+        x, y = -ink.x / self.NARROW + 0, -ink.y
         if self.shadow:
-            cr.set_source_rgba(0, 0, 0, 0.28)
+            cr.set_source_rgba(0, 0, 0, 0.25)
             cr.move_to(x + 1, y + 3)
             PangoCairo.show_layout(cr, lay)
         cr.set_source_rgb(*self.ink)
         cr.move_to(x, y)
         PangoCairo.show_layout(cr, lay)
-        # the line: as wide as the digits, a few pixels under them, rounded ends
-        top, h, w = 4 + ink.height + self.gap, 5, ink.width
+        cr.restore()
+        # the line: from the first digit to the right end of the space, overlapping the digits' base by a sliver
+        top, h, right = ink.height - 2, self.line, a.width
         r = h / 2
         cr.set_source_rgb(*self.accent)
         cr.new_sub_path()
-        cr.arc(4 + r, top + r, r, 1.5708, 4.7124)
-        cr.arc(4 + w - r, top + r, r, 4.7124, 1.5708)
+        cr.arc(r, top + r, r, 1.5708, 4.7124)
+        cr.arc(right - r, top + r, r, 4.7124, 1.5708)
         cr.close_path()
         cr.fill()
         return False
@@ -108,17 +115,21 @@ class Home(Gtk.Window):
         .h-pill { background: rgba(255,255,255,0.55); border-color: rgba(0,0,0,0.08); color: rgba(21,19,15,0.7); }
         """ % ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else ""))
         ink = "#15130F" if self.light else "#F3F4F6"
-        accent = ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else t["accent"]
+        accent = ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else \
+            ("#E8B33A" if t["accent"].upper() == "#F8C400" else t["accent"])     # the phone's warm gold
+        info = "#1F6FD1" if self.light else "#9CCBF5"                            # Wi-Fi and battery, light blue
+        muted = "rgba(21,19,15,0.62)" if self.light else "rgba(243,244,246,0.66)"
         shade = "none" if self.light else "0 2px 14px rgba(0,0,0,0.45)"
         self.vc_colors = (C.rgb01(ink), C.rgb01(accent), not self.light)
         C.apply_css(f"""
-        .vc-status {{ color: {ink}; font-size: 17px; text-shadow: {shade}; }}
-        .vc-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 16px; }}
-        .vc-sep {{ color: {accent}; font-size: 20px; font-weight: 300; margin: 0 14px; }}
-        .vc-greet {{ color: {ink}; font-size: 18px; text-shadow: {shade}; }}
-        .vc-when {{ color: {accent}; font-size: 17px; font-weight: 600; }}
-        .vc-what {{ color: {ink}; font-size: 17px; text-shadow: {shade}; }}
-        .vc-bar {{ color: {accent}; margin: 0 10px; font-size: 18px; font-weight: 300; }}
+        .vc-status {{ color: {ink}; font-size: 16px; text-shadow: {shade}; }}
+        .vc-info {{ color: {info}; }}
+        .vc-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 15px; }}
+        .vc-sep {{ color: {accent}; font-size: 18px; font-weight: 300; margin: 0 12px; }}
+        .vc-greet {{ color: {muted}; font-size: 15px; text-shadow: {shade}; }}
+        .vc-when {{ color: {accent}; font-size: 16px; font-weight: 600; }}
+        .vc-what {{ color: {ink}; font-size: 16px; text-shadow: {shade}; }}
+        .vc-bar {{ color: {muted}; margin: 0 12px; font-size: 18px; font-weight: 300; }}
         """)
         area = Gtk.DrawingArea()
         area.connect("draw", self.paint)
@@ -183,15 +194,26 @@ class Home(Gtk.Window):
             h = mon.get_geometry().height
         except Exception:
             h = 768
-        return int(max(110, min(260, h * 0.20)) * C.text_scale())
+        return int(max(150, min(420, h * 0.33)) * C.text_scale())     # digit height: a third of the screen
 
     def build_velthon_clock(self):
+        try:
+            hgt = Gdk.Display.get_default().get_monitor(0).get_geometry().height
+        except Exception:
+            hgt = 768
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        box.set_halign(Gtk.Align.CENTER)
+        box.set_halign(Gtk.Align.FILL)
         box.set_valign(Gtk.Align.START)
-        box.set_margin_top(70)
+        box.set_margin_top(int(hgt * 0.13))
+        box.set_margin_start(80)
+        box.set_margin_end(80)
+        self.vc_clock = BigClock(self.clock_px(), *self.vc_colors)
+        self.vc_clock.set_halign(Gtk.Align.FILL)
+        box.pack_start(self.vc_clock, False, False, 0)
+        # under the line, from the left: status row, next event, greeting (small text)
         status = Gtk.Box(spacing=0)
-        status.set_halign(Gtk.Align.CENTER)
+        status.set_halign(Gtk.Align.START)
+        status.set_margin_top(22)
         self.vc_date = Gtk.Label()
         self.vc_net_icon, self.vc_net = Gtk.Label(), Gtk.Label()
         self.vc_bat, self.vc_bat_icon = Gtk.Label(), Gtk.Label()
@@ -199,36 +221,36 @@ class Home(Gtk.Window):
         for w, cls in ((self.vc_date, "vc-status"), (Gtk.Label(label="|"), "vc-sep"), (self.vc_net_icon, "vc-icon"),
                        (self.vc_net, "vc-status"), (self.vc_sep2, "vc-sep"), (self.vc_bat, "vc-status"), (self.vc_bat_icon, "vc-icon")):
             w.get_style_context().add_class(cls)
-            if cls == "vc-icon":
+            if w in (self.vc_net_icon, self.vc_net, self.vc_bat, self.vc_bat_icon):
                 w.get_style_context().add_class("vc-status")
-                w.set_margin_end(8) if w is self.vc_net_icon else w.set_margin_start(8)
+                w.get_style_context().add_class("vc-info")
+            if w is self.vc_net_icon:
+                w.set_margin_end(8)
+            if w is self.vc_bat_icon:
+                w.set_margin_start(8)
             status.pack_start(w, False, False, 0)
         self.vc_bat_parts = (self.vc_sep2, self.vc_bat, self.vc_bat_icon)
         box.pack_start(status, False, False, 0)
-        # the clock and its line share one width, so the line is exactly as wide as the time
-        self.vc_clock = BigClock(self.clock_px(), *self.vc_colors)
-        self.vc_clock.set_halign(Gtk.Align.CENTER)
-        self.vc_clock.set_margin_top(14)
-        box.pack_start(self.vc_clock, False, False, 0)
-        self.vc_greet = Gtk.Label()
-        self.vc_greet.get_style_context().add_class("vc-greet")
-        self.vc_greet.set_margin_top(18)
-        box.pack_start(self.vc_greet, False, False, 0)
         ev = Gtk.Box()
-        ev.set_halign(Gtk.Align.CENTER)
-        ev.set_margin_top(8)
+        ev.set_halign(Gtk.Align.START)
+        ev.set_margin_top(10)
         self.vc_when, self.vc_what = Gtk.Label(), Gtk.Label()
         self.vc_what.set_ellipsize(3)  # Pango.EllipsizeMode.END
-        self.vc_what.set_max_width_chars(42)
+        self.vc_what.set_max_width_chars(48)
         bar = Gtk.Label(label="|")
         for w, cls in ((self.vc_when, "vc-when"), (bar, "vc-bar"), (self.vc_what, "vc-what")):
             w.get_style_context().add_class(cls)
             ev.pack_start(w, False, False, 0)
         self.vc_event = ev
         box.pack_start(ev, False, False, 0)
+        self.vc_greet = Gtk.Label(xalign=0)
+        self.vc_greet.set_halign(Gtk.Align.START)
+        self.vc_greet.get_style_context().add_class("vc-greet")
+        self.vc_greet.set_margin_top(10)
+        box.pack_start(self.vc_greet, False, False, 0)
         self.vc_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)  # the search pill and setup button move here
-        self.vc_holder.set_halign(Gtk.Align.CENTER)
-        self.vc_holder.set_margin_top(26)
+        self.vc_holder.set_halign(Gtk.Align.START)
+        self.vc_holder.set_margin_top(28)
         box.pack_start(self.vc_holder, False, False, 0)
         return box
 
@@ -244,7 +266,7 @@ class Home(Gtk.Window):
                 self.vc_holder.pack_start(w, False, False, 0)
             pill.set_margin_top(0)
             for w in (pill, self.setup):
-                w.set_halign(Gtk.Align.CENTER)
+                w.set_halign(Gtk.Align.START)
             self.vc_holder.show_all()
             for w in (self.vc_greet, self.vc_event):
                 w.set_no_show_all(not details)
@@ -309,8 +331,8 @@ class Home(Gtk.Window):
 
     def tick_velthon(self, name, part):
         w = self.weather
-        temp = f"{w['temp']}°" if w else ""
-        self.vc_date.set_text(time.strftime("%a, %b %-d") + (f"  ·  {temp}" if temp else ""))
+        wx = f"{w['temp']}°  {C.weather_label(w['code'])}" if w else ""
+        self.vc_date.set_text(time.strftime("%a, %b %-d") + (f"  ·  {wx}" if wx else ""))
         net, icon = self.network()
         self.vc_net.set_text(net)
         self.vc_net_icon.set_text(icon)
@@ -323,10 +345,7 @@ class Home(Gtk.Window):
             self.vc_bat_icon.set_text("\uf1e6" if charging else ("\uf240" if pct > 85 else "\uf241" if pct > 60 else
                                                                  "\uf242" if pct > 35 else "\uf243" if pct > 12 else "\uf244"))
         self.vc_clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
-        greet = f"{part}{', ' + name if name else ''}"
-        if w:
-            greet += f"   ·   {w['temp']}°  {C.weather_label(w['code'])}"
-        self.vc_greet.set_text(greet)
+        self.vc_greet.set_text(f"{part}{', ' + name if name else ''}")
         if C.settings().get("desktop_details", True):
             ev = self.next_event()
             self.vc_event.set_visible(ev is not None)

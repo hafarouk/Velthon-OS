@@ -37,6 +37,9 @@
   time, memory and processor use.
 - All Apps folders like the VELTHON phone: give a folder a colour, rename it, move it, make your own folders and move
   apps between them (right-click); apps are still sorted into folders by themselves. Icon and folder size in Settings.
+- Desktop clock redone after the owner's lock screen: very large, heavy, narrow digits on the left, standing on a thick
+  gold line that runs on to the right; date, weather, Wi-Fi and battery, the next event and a greeting in small text
+  under the line. New VELTHON Navy background colour.
 - Desktop clock in the VELTHON phone's style: date, Wi-Fi and battery above a very large clock with a line in the theme
   colour; a greeting with the weather and the next calendar event under it. Settings › Appearance › Desktop picks
   VELTHON, Classic or Off. No place names on the desktop.
