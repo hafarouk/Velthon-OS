@@ -73,6 +73,23 @@ case "$1" in
               echo "SECUREBOOT: the driver is signed with this PC's own key (/var/lib/dkms/mok.pub), which must be enrolled once"
             fi
             /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true ;;
+  update-file)  # a VELTHON update downloaded as a file (the build's velthon-apt-repo .zip, a folder, or .debs):
+            # only VELTHON's own packages are taken from it, and they are installed over the running system
+            [ -e "$2" ] || { echo "no such file"; exit 2; }
+            W=/var/cache/velthon/update; rm -rf "$W"; mkdir -p "$W" && chmod 700 /var/cache/velthon "$W"
+            case "$2" in
+              *.zip|*.ZIP) python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$2" "$W/x" ;;
+              *.deb) cp "$2" "$W/" ;;
+              *) [ -d "$2" ] && cp -r "$2" "$W/x" || { echo "not an update file"; exit 2; } ;;
+            esac
+            n=0
+            for d in $(find "$W" -name '*.deb'); do
+              pkg=$(dpkg-deb -f "$d" Package 2>/dev/null) || continue
+              case "$pkg" in velthon-*) cp "$d" "$W/$pkg.deb"; n=$((n + 1)) ;; *) echo "skipped (not VELTHON's): $pkg" ;; esac
+            done
+            [ "$n" -gt 0 ] || { echo "no VELTHON packages in this file"; exit 3; }
+            apt-get install -y -o Dpkg::Options::=--force-confold "$W"/velthon-*.deb
+            rm -rf "$W"; echo "UPDATED $(cat /usr/share/velthon/version)" ;;
   deb-install)  # a .deb the user chose in the VELTHON Installer: copy it where only root can change it, check it, install it
             [ -f "$2" ] || { echo "no such file"; exit 2; }
             case "$2" in *.deb|*.DEB) ;; *) echo "not a .deb"; exit 2 ;; esac

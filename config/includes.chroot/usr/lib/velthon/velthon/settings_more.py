@@ -672,6 +672,8 @@ class More:
         self.upd_btn.set_halign(Gtk.Align.START)
         self.upd_btn.set_no_show_all(True)
         self.body.pack_start(self.upd_btn, False, False, 0)
+        self.row("Install an update file", "A VELTHON update you downloaded (a .zip). It is applied on top of this laptop: "
+                 "your files, apps and settings stay.", self.button("Choose…", self.update_file, False), "Download")
         self.h2("Good to know")
         if os.path.exists("/etc/apt/sources.list.d/velthon.sources"):
             self.row("VELTHON updates are on", "Fixes to the desktop and VELTHON's apps arrive with Debian's security fixes, through this button.")
@@ -707,6 +709,30 @@ class More:
         def done(code, out):
             self.set_upd("Updates installed. Restart when it suits you." if code == 0 else "Some updates didn't install. Try again later.")
         self.admin("upgrade", done=done)
+
+    def update_file(self, *_):
+        d = Gtk.FileChooserDialog(title="Choose the VELTHON update", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Install", Gtk.ResponseType.OK)
+        f = Gtk.FileFilter()
+        f.set_name("VELTHON update (.zip, .deb)")
+        for pat in ("*.zip", "*.ZIP", "*.deb"):
+            f.add_pattern(pat)
+        d.add_filter(f)
+        d.set_current_folder(os.path.expanduser("~/Downloads"))
+        r = d.run()
+        path = d.get_filename()
+        d.destroy()
+        if r != Gtk.ResponseType.OK or not path:
+            return
+        self.set_upd("Installing the update… you can keep working.")
+
+        def done(code, out):
+            if code == 0:
+                v = out.strip().splitlines()[-1].replace("UPDATED", "").strip() if out.strip() else ""
+                self.set_upd(f"Update installed{' — VELTHON ' + v if v else ''}. Sign out and in again (or restart) to see it.")
+            else:
+                self.set_upd("That update didn't install: " + (out.strip().splitlines() or ["unknown error"])[-1])
+        self.admin("update-file", path, done=done)
 
     # ------------------------------------------------------------------ Storage
     def p_storage(self):
