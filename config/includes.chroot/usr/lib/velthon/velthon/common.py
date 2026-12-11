@@ -312,10 +312,13 @@ def apply_css(extra=""):
 FOLDER_ORDER = ["VELTHON", "Internet", "Communication", "Android", "Media", "Photos", "Office", "Tools", "Games", "Learning", "System"]
 
 
-def all_apps():
+def all_apps(include_hidden=False):
     out = []
+    hidden = set() if include_hidden else set(settings().get("hidden_apps", []))
     for a in Gio.AppInfo.get_all():
         if not isinstance(a, Gio.DesktopAppInfo) or not a.should_show():
+            continue
+        if app_id(a) in hidden:
             continue
         out.append(a)
     out.sort(key=lambda a: a.get_display_name().lower())
@@ -324,6 +327,74 @@ def all_apps():
 
 def app_id(a):
     return (a.get_id() or "").removesuffix(".desktop")
+
+
+# ------------------------------------------------------------------ the launcher's VIP, recent apps, quiet hours
+
+def vip_ids():
+    return list(settings().get("vip", []))
+
+
+def is_vip(a):
+    return app_id(a) in vip_ids()
+
+
+def toggle_vip(a):
+    v = vip_ids()
+    aid = app_id(a)
+    save(vip=[x for x in v if x != aid] if aid in v else v + [aid])
+
+
+def vip_apps():
+    by = {app_id(a): a for a in all_apps()}
+    return [by[i] for i in vip_ids() if i in by]
+
+
+def hide_app(a, hidden=True):
+    h = [x for x in settings().get("hidden_apps", []) if x != app_id(a)]
+    save(hidden_apps=h + [app_id(a)] if hidden else h)
+
+
+RECENT_FILE = os.path.join(CONF_DIR, "recent.json")   # its own file: Home restarts when settings.json changes
+
+
+def note_recent(a):
+    try:
+        r = json.load(open(RECENT_FILE))
+    except Exception:
+        r = []
+    aid = app_id(a)
+    r = [aid] + [x for x in r if x != aid]
+    try:
+        os.makedirs(CONF_DIR, exist_ok=True)
+        json.dump(r[:12], open(RECENT_FILE, "w"))
+    except OSError:
+        pass
+
+
+def recent_apps(n=8):
+    try:
+        r = json.load(open(RECENT_FILE))
+    except Exception:
+        return []
+    by = {app_id(a): a for a in all_apps()}
+    return [by[i] for i in r if i in by][:n]
+
+
+QUIET_HOURS = [("off", "Off"), ("21", "9 PM – 7 AM"), ("22", "10 PM – 6 AM"), ("sun", "Sundays")]
+
+
+def quiet_now():
+    """The launcher's quiet hours: only your VIP apps in the Dock, notifications kept quiet."""
+    q = settings().get("quiet_hours", "off")
+    t = time.localtime()
+    if q == "21":
+        return t.tm_hour >= 21 or t.tm_hour < 7
+    if q == "22":
+        return t.tm_hour >= 22 or t.tm_hour < 6
+    if q == "sun":
+        return t.tm_wday == 6
+    return False
 
 
 def folder_for(a):
@@ -459,14 +530,14 @@ def web_vicon(key):
 
 APP_ICONS = {
     "folder": "Files", "inode-directory": "Files", "user-desktop-folder": "Files",
-    "firefox-esr": "Browser", "firefox": "Browser", "chromium": "Browser", "thunar": "Files", "foot": "Terminal",
+    "thunar": "Files", "foot": "Terminal",
     "mousepad": "Edit", "ristretto": "Gallery", "celluloid": "Play", "evince": "Document", "galculator": "Calc",
     "velthon-settings": "Settings", "velthon-android": "Android", "velthon-install": "Install", "velthon-launchpad": "AllApps",
     "velthon-search": "Search", "velthon-notes": "Notes", "velthon-calendar": "Calendar", "velthon-clock": "Clock",
     "velthon-calculator": "Calc", "velthon-recorder": "Record", "velthon-help": "Help", "help-browser": "Help", "preferences-desktop-accessibility": "Access", "audio-speakers": "Speaker",
     "guvcview": "Camera", "audacious": "Music", "lxtask": "Spaces", "xsane": "Copy", "simple-scan": "Copy",
     "abiword": "Notes", "gnumeric": "Calc", "org.xfce.screenshooter": "Gallery", "gnome-disks": "Files",
-    "accessories-text-editor": "Notes", "input-mouse": "Spaces", "velthon-store": "Store", "system-software-install": "Store", "wine": "Spaces", "libreoffice-writer": "Document", "libreoffice-calc": "Calc", "libreoffice-impress": "Gallery", "thunderbird": "Mail", "chromium": "Browser", "vlc": "Play", "gimp": "Gallery", "remmina": "Display", "telegram-desktop": "Messages", "org.gnome.evolution": "Mail", "evolution": "Mail", "mail-unread": "Mail", "system-users": "Contacts", "preferences-system-notifications": "Quiet",
+    "accessories-text-editor": "Notes", "input-mouse": "Spaces", "velthon-store": "Store", "system-software-install": "Store", "wine": "Spaces", "mail-unread": "Mail", "system-users": "Contacts", "preferences-system-notifications": "Quiet",
     "software-update-available": "Download", "printer": "Copy", "applications-system": "Settings", "drive-harddisk-system": "Files", "x-office-calendar": "Calendar", "preferences-system-time": "Clock", "calamares": "Install", "blueman-manager": "Bluetooth", "pavucontrol": "Speaker",
     "nm-connection-editor": "Wifi", "xarchiver": "Vault", "wdisplays": "Display", "user-trash": "Trash", "folder-download": "Download",
     "system-search": "Search", "android": "Android", "web-browser": "Browser", "accessories-calculator": "Calc",
@@ -497,10 +568,8 @@ def vicon_for(a_or_name):
             return APP_ICONS[key]
     if aid.startswith("waydroid."):
         return None                     # Android apps keep their own icon, tinted
-    cats = (a_or_name.get_categories() or "").split(";")
-    for c, name in CAT_ICONS:
-        if c in cats:
-            return name
+    # Apps with their own well-known icon (Firefox, Chrome, LibreOffice, VLC, Steam…) keep it, so they don't all
+    # look alike: the VELTHON drawings are only for VELTHON's own apps and the system tools listed above.
     return None
 
 
@@ -532,7 +601,14 @@ def vicon_pixbuf(name, size, color, style=None):
     if name.startswith("Letter:"):
         # a website's first letter, drawn in the VELTHON line style
         ch = name[7:8] or "W"
-        if (style or icon_style()) == "tiles":
+        if (style or icon_style()) in ("glass", "colorglass"):
+            bg = "#141417" if (style or icon_style()) == "glass" else _tile_color(ch)
+            fg = color if (style or icon_style()) == "glass" else "#FFFFFF"
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
+                   f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{bg}"/>'
+                   f'<rect x="2.6" y="2.6" width="42.8" height="42.8" rx="12.4" fill="none" stroke="{fg}" stroke-opacity="0.55" stroke-width="1.1"/>'
+                   f'<text x="24" y="32" text-anchor="middle" font-family="Noto Sans" font-weight="600" font-size="22" fill="{fg}">{ch}</text></svg>')
+        elif (style or icon_style()) == "tiles":
             base = _tile_color(ch)
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
                    f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{base}"/>'
@@ -546,7 +622,32 @@ def vicon_pixbuf(name, size, color, style=None):
         loader.close()
         return loader.get_pixbuf()
     line, accent = VICONS[name]
-    if (style or icon_style()) == "tiles":
+    st = style or icon_style()
+    if st in ("glass", "colorglass"):
+        # the VELTHON launcher's glass icons: a dark glass tile with a thin gold rim and the symbol in gold
+        # ("glass"), or a tile in the app's colour with a glassy highlight and a white symbol ("colorglass")
+        if st == "glass":
+            top, bot, rim, sym = "#2A2A2F", "#0B0B0D", color, color
+        else:
+            base = _tile_color(name)
+            r, g, b = (int(base[i:i + 2], 16) for i in (1, 3, 5))
+            top = "#%02X%02X%02X" % tuple(min(255, int(c + (255 - c) * 0.28)) for c in (r, g, b))
+            bot, rim, sym = base, "#FFFFFF", "#FFFFFF"
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
+               f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
+               f'<stop offset="1" stop-color="{bot}"/></linearGradient>'
+               f'<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>'
+               f'<stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient></defs>'
+               f'<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#g)"/>'
+               f'<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#h)"/>'
+               f'<rect x="2.6" y="2.6" width="42.8" height="42.8" rx="12.4" fill="none" stroke="{rim}" stroke-opacity="0.55" stroke-width="1.1"/>'
+               f'<g transform="translate(10 10) scale(1.1667)" fill="none" stroke="{sym}" stroke-linecap="round" stroke-linejoin="round">'
+               f'<path d="{line}" stroke-width="1.6"/><path d="{accent}" stroke-width="1.9"/></g></svg>')
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.write(svg.encode())
+        loader.close()
+        return loader.get_pixbuf()
+    if st == "tiles":
         base = _tile_color(name)
         r, g, b = (int(base[i:i + 2], 16) for i in (1, 3, 5))
         top = "#%02X%02X%02X" % tuple(min(255, int(c + (255 - c) * 0.18)) for c in (r, g, b))
@@ -687,6 +788,7 @@ def is_running(a, ids):
 
 def launch(a):
     """Focus the app if it is already open, otherwise start it."""
+    note_recent(a)
     ids = running_ids()
     if is_running(a, ids):
         for key in (app_id(a), a.get_string("StartupWMClass"), _own_exe(a)):

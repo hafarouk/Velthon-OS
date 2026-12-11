@@ -761,6 +761,105 @@ class More:
                 self.set_upd("That update didn't install: " + (out.strip().splitlines() or ["unknown error"])[-1])
         self.admin("update-file", path, done=done)
 
+    # ------------------------------------------------------------------ VIP, hidden apps, quiet hours (launcher)
+    def combo(self, key, options, default, after=None):
+        c = Gtk.ComboBoxText()
+        for code, name in options:
+            c.append(code, name)
+        c.set_active_id(str(C.settings().get(key, default)))
+        c.connect("changed", lambda w: (C.save(**{key: w.get_active_id()}), after() if after else None))
+        return c
+
+    def p_launcher(self):
+        self.clear("VIP & quiet hours")
+        self.row("Quiet hours", "During these hours the Dock shows only your VIP apps and notifications stay quiet, "
+                 "as on the VELTHON launcher.", self.combo("quiet_hours", C.QUIET_HOURS, "off"), "Quiet")
+        self.h2("VIP \u2605")
+        vip = C.vip_apps()
+        if not vip:
+            self.row("No VIP apps yet", "Right-click any app in All Apps or the Dock and choose \u201cAdd to VIP \u2605\u201d.", None, "AllApps")
+        for a in vip:
+            self.row(a.get_display_name(), "VIP \u2605", self.button("Remove", lambda a=a: (C.toggle_vip(a), self.show_panel("launcher")), False), None)
+        self.h2("Hidden apps")
+        hidden = set(C.settings().get("hidden_apps", []))
+        shown = [a for a in C.all_apps(include_hidden=True) if C.app_id(a) in hidden]
+        if not shown:
+            self.row("No hidden apps", "Right-click an app in All Apps and choose \u201cHide from All Apps\u201d.", None, "Vault")
+        for a in shown:
+            self.row(a.get_display_name(), "Hidden from All Apps", self.button("Show", lambda a=a: (C.hide_app(a, False), self.show_panel("launcher")), False), None)
+
+    # ------------------------------------------------------------------ Wellbeing (launcher: water, stand up, medicines)
+    def p_wellbeing(self):
+        self.clear("Wellbeing")
+        every = [("off", "Off"), ("60", "Every hour"), ("90", "Every 1½ hours"), ("120", "Every 2 hours")]
+        self.row("Drink water", "A gentle reminder to have a glass of water.", self.combo("well_water", every, "off"), "Weather")
+        self.row("Stand up", "A nudge to stand and stretch after sitting a while.", self.combo("well_stand", every, "off"), "Access")
+        self.row("Reminder hours", "Water and stand-up reminders only come between these times.",
+                 self.combo("well_hours", [("7-20", "7 AM – 8 PM"), ("8-21", "8 AM – 9 PM"), ("9-22", "9 AM – 10 PM")], "8-21"), "Clock")
+        self.h2("Medicines")
+        meds = C.settings().get("medicines", [])
+        for i, m in enumerate(meds):
+            self.row(m.get("name", ""), f"Every day at {m.get('time', '')}",
+                     self.button("Remove", lambda i=i: (C.save(medicines=[x for j, x in enumerate(C.settings().get('medicines', [])) if j != i]),
+                                                        self.show_panel("wellbeing")), False), "Recents")
+        self.row("Add a medicine", "A reminder pops up with the medicine's name at its time.", self.button("Add…", self.add_medicine), "Add")
+
+    def add_medicine(self):
+        v = self.form("Add a medicine", [("Medicine name", False), ("Time (for example 8:00 or 20:30)", False)], "Add")
+        if not v or not v[0].strip():
+            return
+        m = re.match(r"^\s*(\d{1,2})[:.](\d{2})\s*(am|pm)?\s*$", v[1].lower())
+        if not m:
+            self.toast("Write the time like 8:00 or 20:30.")
+            return
+        h, mi, ap = int(m.group(1)), int(m.group(2)), m.group(3)
+        if ap == "pm" and h < 12:
+            h += 12
+        if ap == "am" and h == 12:
+            h = 0
+        if h > 23 or mi > 59:
+            self.toast("Write the time like 8:00 or 20:30.")
+            return
+        C.save(medicines=C.settings().get("medicines", []) + [{"name": v[0].strip()[:60], "time": f"{h:02d}:{mi:02d}"}])
+        self.show_panel("wellbeing")
+
+    # ------------------------------------------------------------------ Back up my set-up (launcher)
+    def backup_setup(self):
+        import json
+        dest = os.path.join(os.path.expanduser("~/Documents"), time.strftime("VELTHON set-up %Y-%m-%d.json"))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        data = {"velthon_setup": 1, "settings": C.settings()}
+        try:
+            data["recent"] = json.load(open(C.RECENT_FILE))
+        except Exception:
+            pass
+        json.dump(data, open(dest, "w"), indent=1)
+        self.toast(f"Saved to Documents: {os.path.basename(dest)}")
+
+    def restore_setup(self):
+        import json
+        d = Gtk.FileChooserDialog(title="Choose a VELTHON set-up file", transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Restore", Gtk.ResponseType.OK)
+        f = Gtk.FileFilter()
+        f.set_name("VELTHON set-up (.json)")
+        f.add_pattern("*.json")
+        d.add_filter(f)
+        d.set_current_folder(os.path.expanduser("~/Documents"))
+        ok = d.run() == Gtk.ResponseType.OK
+        path = d.get_filename()
+        d.destroy()
+        if not ok or not path:
+            return
+        try:
+            data = json.load(open(path))
+            assert data.get("velthon_setup") == 1 and isinstance(data.get("settings"), dict)
+        except Exception:
+            self.toast("That isn't a VELTHON set-up file.")
+            return
+        C.save(**data["settings"])
+        subprocess.Popen(["velthon-session", "apply-theme"])
+        self.toast("Your layout, folders, VIP and choices are back.")
+
     # ------------------------------------------------------------------ Storage
     def p_storage(self):
         self.clear("Storage")
@@ -784,6 +883,10 @@ class More:
                 self.port_btn = self.button("Make portable…", self.make_portable, False)
                 self.row("Keep your changes on this USB stick", "Uses the stick's free space for your files and settings. "
                          "Then start with “VELTHON OS — keep my changes” in the boot menu.", self.port_btn, "Vault")
+        self.row("Back up my set-up", "Your layout, folders, VIP and choices, saved to a file in Documents.",
+                 self.button("Back up", self.backup_setup, False), "Download")
+        self.row("Restore a set-up", "Bring back a set-up you saved, here or on another VELTHON laptop.",
+                 self.button("Restore…", self.restore_setup, False), "Recents")
         self.h2("What's using space")
         self.store_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.body.pack_start(self.store_box, False, False, 0)

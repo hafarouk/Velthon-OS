@@ -53,6 +53,10 @@ class AllApps(Gtk.Window):
         .lp-folder {{ background: linear-gradient(to bottom, {"rgba(255,255,255,0.80)" if not t['dark'] else "#1B1B1F"}, {"rgba(255,255,255,0.62)" if not t['dark'] else "#0B0B0D"});
                       border: 1.5px solid alpha({t['accent']}, 0.55); border-radius: 30px; padding: 14px;
                       box-shadow: 0 6px 18px rgba(0,0,0,0.35); }}
+        .lp-recent {{ color: #8FD0FF; font-size: 14px; font-weight: 500; margin-right: 6px; }}
+        .lp-vip {{ border: 2px solid #F2B640; }}
+        .lp-star-big {{ color: #F2B640; font-size: 42px; }}
+        .lp-badge {{ background: #F2B640; color: #14110A; border-radius: 12px; min-width: 24px; min-height: 24px; font-size: 13px; }}
         .lp-head {{ color: {t['text']}; font-size: 26px; font-weight: 600; }}
         .lp-search {{ font-size: 17px; padding: 10px 18px; border-radius: 16px; min-height: 26px; }}
         flowboxchild {{ border-radius: 22px; padding: 12px 8px; min-width: {FOLDER + 16}px; }}
@@ -120,6 +124,11 @@ class AllApps(Gtk.Window):
         self.head = Gtk.Label(xalign=0.5)
         self.head.get_style_context().add_class("lp-head")
         col.pack_start(self.head, False, False, 0)
+        # the launcher's swipe-down panel: your recent apps, light blue, above the folders
+        self.recent = Gtk.Box(spacing=18)
+        self.recent.set_halign(Gtk.Align.CENTER)
+        self.recent.set_no_show_all(True)
+        col.pack_start(self.recent, False, False, 0)
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -210,6 +219,69 @@ class AllApps(Gtk.Window):
         ev.connect("button-release-event", lambda _w, e: self.folder_menu(name, e) if e.button == 3 else self.open_folder(name))
         return ev
 
+    def fill_recent(self, show):
+        for c in self.recent.get_children():
+            self.recent.remove(c)
+        apps = C.recent_apps(8) if show else []
+        self.recent.set_visible(bool(apps))
+        if not apps:
+            return
+        lab = Gtk.Label(label="Recent")
+        lab.get_style_context().add_class("lp-recent")
+        lab.set_valign(Gtk.Align.CENTER)
+        self.recent.pack_start(lab, False, False, 0)
+        for a in apps:
+            b = Gtk.Button()
+            b.get_style_context().add_class("v-flat")
+            b.add(Gtk.Image.new_from_pixbuf(C.icon(a, 40)))
+            b.set_tooltip_text(None)
+            b.connect("clicked", lambda _b, a=a: self.open(a))
+            self.recent.pack_start(b, False, False, 0)
+        self.recent.show_all()
+
+    def vip_cell(self):
+        """VIP: the launcher's gold folder with a star — your favourite apps."""
+        ev = Gtk.EventBox()
+        ev.set_visible_window(False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        side = round(FOLDER * C.icon_scale())
+        frame = Gtk.Overlay()
+        grid = Gtk.Grid(row_spacing=6, column_spacing=6, row_homogeneous=True, column_homogeneous=True)
+        grid.get_style_context().add_class("lp-folder")
+        grid.get_style_context().add_class("lp-vip")
+        grid.set_size_request(side, side)
+        apps = C.vip_apps()
+        if apps:
+            per = 2 if len(apps) <= 4 else 3
+            mini = max(18, (side - 28 - 6 * (per - 1)) // per)
+            for i, a in enumerate(apps[:per * per]):
+                grid.attach(Gtk.Image.new_from_pixbuf(C.icon(a, round(mini / C.icon_scale()))), i % per, i // per, 1, 1)
+        else:
+            star = Gtk.Label(label="★")
+            star.get_style_context().add_class("lp-star-big")
+            star.set_hexpand(True)
+            star.set_vexpand(True)
+            grid.attach(star, 0, 0, 1, 1)
+        frame.add(grid)
+        badge = Gtk.Label(label="★")
+        badge.get_style_context().add_class("lp-badge")
+        badge.set_halign(Gtk.Align.END)
+        badge.set_valign(Gtk.Align.START)
+        frame.add_overlay(badge)
+        frame.set_halign(Gtk.Align.CENTER)
+        lab = Gtk.Label(label="VIP")
+        lab.get_style_context().add_class("lp-title")
+        box.pack_start(frame, False, False, 0)
+        box.pack_start(lab, False, False, 0)
+        ev.add(box)
+        ev.connect("button-release-event", lambda *_: self.open_folder("VIP") if apps else self.toast_vip())
+        return ev
+
+    def toast_vip(self):
+        self.head.set_text("Right-click any app and choose \u201cAdd to VIP \u2605\u201d")
+        self.head.show()
+        return True
+
     def open_folder(self, name):
         self.folder = name
         self.render()
@@ -225,9 +297,12 @@ class AllApps(Gtk.Window):
         q = self.search.get_text().strip().lower()
         self.head.set_text(self.folder or "")
         self.head.set_visible(bool(self.folder))
+        self.fill_recent(not (q or self.mode == "az" or self.folder))
         if q or self.mode == "az" or self.folder:
             apps = self.apps
-            if self.folder:
+            if self.folder == "VIP":
+                apps = C.vip_apps()
+            elif self.folder:
                 apps = [a for a in apps if C.folder_for(a) == self.folder]
             if q:
                 apps = [a for a in apps if q in a.get_display_name().lower() or q in (a.get_keywords() and " ".join(a.get_keywords()).lower() or "")
@@ -241,6 +316,7 @@ class AllApps(Gtk.Window):
                 groups.setdefault(C.folder_for(a), []).append(a)
             self.shown = []
             self.order = C.folder_order(list(groups))
+            self.grid.add(self.vip_cell())        # VIP first, as on the launcher
             for name in self.order:
                 self.grid.add(self.folder_cell(name, groups[name]))
         n = len(self.grid.get_children())
@@ -266,6 +342,7 @@ class AllApps(Gtk.Window):
             mi.connect("activate", lambda *_: fn())
             m.append(mi)
         add("Open", lambda: self.open(a))
+        add("Remove from VIP" if C.is_vip(a) else "Add to VIP  \u2605", lambda: (C.toggle_vip(a), self.render()))
         if aid in pins:
             add("Remove from Dock", lambda: C.save(dock_pins=[p for p in pins if p != aid]))
         else:
@@ -285,6 +362,7 @@ class AllApps(Gtk.Window):
         mv = Gtk.MenuItem(label="Move to folder")
         mv.set_submenu(sub)
         m.append(mv)
+        add("Hide from All Apps", lambda: (C.hide_app(a), self.apps.remove(a) if a in self.apps else None, self.render()))
         if C.auto_folder(a) == "Android":
             pkg = aid.split(".", 1)[1] if "." in aid else aid
             add("Uninstall", lambda: (subprocess.Popen(["waydroid", "app", "remove", pkg]), Gtk.main_quit()))

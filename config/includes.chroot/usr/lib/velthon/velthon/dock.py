@@ -137,6 +137,8 @@ class Dock(Gtk.Window):
         self.connect("destroy", Gtk.main_quit)
         self.show_all()
         GLib.timeout_add_seconds(2, self.poll)
+        self.quiet = C.quiet_now()
+        GLib.timeout_add_seconds(120, self.check_quiet)   # quiet hours start or end: only VIP apps, or all of them
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
         mon.connect("changed", lambda *_: GLib.timeout_add(300, self.reload))
         self._mon = mon
@@ -176,7 +178,16 @@ class Dock(Gtk.Window):
         self.css = C.apply_css(extra)
 
     # ---------------------------------------------------------- content
+    def check_quiet(self):
+        q = C.quiet_now()
+        if q != self.quiet:
+            self.quiet = q
+            self.reload()
+        return True
+
     def pinned_apps(self):
+        if C.quiet_now() and C.vip_apps():
+            return C.vip_apps()             # the launcher's quiet hours: just your VIP apps
         apps = C.all_apps()
         out = []
         for p in self.s["dock_pins"]:
@@ -318,6 +329,7 @@ class Dock(Gtk.Window):
             add("Remove from Dock", lambda: C.save(dock_pins=[p for p in pins if p != aid]))
         else:
             add("Keep in Dock", lambda: C.save(dock_pins=pins + [aid]))
+        add("Remove from VIP" if C.is_vip(item.app) else "Add to VIP  \u2605", lambda: C.toggle_vip(item.app))
         if item in self.extras or C.is_running(item.app, C.running_ids()):
             m.append(Gtk.SeparatorMenuItem())
             add("Quit", lambda: C.close_app(item.app))

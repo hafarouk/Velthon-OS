@@ -48,7 +48,8 @@ case "$cmd" in
     [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
     [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
-    /usr/lib/velthon/velthon-update-notify >/dev/null 2>&1 &     # "A VELTHON update is ready" (installed laptops)
+    /usr/lib/velthon/velthon-update-notify >/dev/null 2>&1 &
+    python3 /usr/lib/velthon/velthon/reminders.py >/dev/null 2>&1 &   # water, stand up, medicines, quiet hours     # "A VELTHON update is ready" (installed laptops)
     # portable USB: started with "keep my changes" but the stick has no room set aside yet — offer to set it up
     if grep -qw persistence /proc/cmdline && [ -z "$(ls -A /run/live/persistence 2>/dev/null)" ] && ! grep -q velthon.test /proc/cmdline; then
       ( sleep 20; a=$(notify-send -a VELTHON -i drive-removable-media -t 0 -A storage="Set it up" \

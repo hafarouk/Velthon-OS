@@ -352,6 +352,7 @@ class Bar(Gtk.Window):
             m.append(mi)
         add("Open", lambda: C.launch(a))
         add("Unpin" if aid in pins else "Pin", lambda: C.save(dock_pins=[p for p in pins if p != aid] if aid in pins else pins + [aid]))
+        add("Remove from VIP" if C.is_vip(a) else "Add to VIP  \u2605", lambda: C.toggle_vip(a))
         if C.is_running(a, C.running_ids()):
             add("Close", lambda: C.close_app(a))
         m.show_all()

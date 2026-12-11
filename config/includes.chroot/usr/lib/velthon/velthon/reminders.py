@@ -1,0 +1,58 @@
+"""VELTHON reminders (from the VELTHON launcher): drink water, stand up, medicines, and quiet hours.
+Runs quietly in the session, checks twice a minute, and uses the normal notifications."""
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C  # noqa: E402
+
+
+def notify(title, body, icon, urgent=False):
+    subprocess.run(["notify-send", "-a", "VELTHON", "-i", icon] + (["-u", "critical"] if urgent else []) + [title, body],
+                   capture_output=True)
+
+
+def dnd(on):
+    subprocess.run(["swaync-client", "-dn" if on else "-df"], capture_output=True)
+
+
+def main():
+    if C.single_instance("reminders") is None:
+        return
+    start = time.time()
+    last = {"water": start, "stand": start}
+    given = set()                   # medicines already reminded today: "YYYY-MM-DD HH:MM name"
+    quiet_set = False
+    while True:
+        s = C.settings()
+        now = time.localtime()
+        hhmm = time.strftime("%H:%M", now)
+        try:
+            a, b = (int(x) for x in s.get("well_hours", "8-21").split("-"))
+        except ValueError:
+            a, b = 8, 21
+        awake = a <= now.tm_hour < b
+        for key, title, body, icon in (("water", "Time for some water", "A glass of water keeps you sharp.", "weather-showers"),
+                                       ("stand", "Time to stand up", "Stand and stretch for a minute.", "preferences-desktop-accessibility")):
+            every = s.get("well_" + key, "off")
+            if every != "off" and awake and time.time() - last[key] >= int(every) * 60:
+                notify(title, body, icon)
+                last[key] = time.time()
+            elif every == "off" or not awake:
+                last[key] = time.time()     # the first reminder comes one interval after they start
+        for m in s.get("medicines", []):
+            tag = f"{time.strftime('%Y-%m-%d', now)} {m.get('time')} {m.get('name')}"
+            if m.get("time") == hhmm and tag not in given:
+                notify(f"Medicine: {m.get('name')}", f"It's {hhmm}. Time for {m.get('name')}.", "appointment-soon", urgent=True)
+                given.add(tag)
+        q = C.quiet_now()
+        if q != quiet_set:          # quiet hours: notifications stay quiet (medicines still come: they are urgent)
+            dnd(q)
+            quiet_set = q
+        time.sleep(30)
+
+
+if __name__ == "__main__":
+    main()

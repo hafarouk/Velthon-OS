@@ -20,7 +20,8 @@ PANELS = [
     # key, name, icon, sidebar section
     ("setup", "Set up VELTHON", "emblem-default", ""),
     ("wifi", "Wi‑Fi", "network-wireless", "Network"), ("bluetooth", "Bluetooth", "bluetooth", "Network"),
-    ("modes", "Modes", "Spaces", "Personal"),
+    ("modes", "Modes", "Spaces", "Personal"), ("launcher", "VIP & quiet hours", "AllApps", "Personal"),
+    ("wellbeing", "Wellbeing", "Weather", "Personal"),
     ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock & taskbar", "user-desktop", "Personal"),
     ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),
     ("display", "Display", "video-display", "Personal"), ("access", "Accessibility", "preferences-desktop-accessibility", "Personal"),
@@ -437,12 +438,14 @@ class Settings(More, Gtk.Window):
         self.row("VELTHON line icons", "Use VELTHON's own line icons instead of the theme's colour icons",
                  self.switch(s["gold_icons"], lambda v: (C.save(gold_icons=v), self.refresh_icons())), "applications-graphics")
         design = Gtk.ComboBoxText()
-        for code, name in (("line", "VELTHON Line"), ("tiles", "VELTHON Tiles")):
+        for code, name in (("glass", "Glass (as on the VELTHON launcher)"), ("colorglass", "Colour glass"),
+                           ("line", "VELTHON Line"), ("tiles", "VELTHON Tiles")):
             design.append(code, name)
         design.set_active_id(s.get("icon_style", "line"))
         design.connect("changed", lambda c: (C.save(icon_style=c.get_active_id(), gold_icons=True), self.refresh_icons()))
-        self.row("Icon design", "Line: VELTHON's line drawings in the theme colour. Tiles: the same drawings in white on "
-                 "colourful rounded tiles.", design, "preferences-desktop-icons")
+        self.row("Icon design", "Glass: the launcher's dark glass tiles with the symbol in the theme colour. Colour glass: "
+                 "glassy tiles in each app's colour. Line: the drawings alone. Tiles: white drawings on colour tiles.", design,
+                 "preferences-desktop-icons")
         self.h2("Icon colour")
         row = Gtk.Box(spacing=10)
         cur = s.get("icon_color", "theme")
