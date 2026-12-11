@@ -115,8 +115,7 @@ case "$cmd" in
     # the VELTHON power menu: Lock, Sleep, Log out, Restart, Shut down, Restart to firmware setup
     exec python3 /usr/lib/velthon/velthon/power.py ;;
   confirm)
-    a=$(printf 'Cancel\n%s\n' "$([ "$1" = reboot ] && echo 'Restart now' || echo 'Shut down now')" | fuzzel --dmenu --config "$HOME/.config/velthon/fuzzel.ini" --lines 2 --width 20 --prompt "")
-    case "$a" in "Restart now") systemctl reboot ;; "Shut down now") systemctl poweroff ;; esac ;;
+    exec python3 /usr/lib/velthon/velthon/power.py ;;    # the power menu (closes on Esc or a click outside)
   osd)  # volume / brightness keys with a small on-screen indicator
     case "$1" in
       up) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;; down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;

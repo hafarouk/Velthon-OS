@@ -1,14 +1,3 @@
 #!/bin/sh
-# The VELTHON menu (top-left mark in the menu bar).
-choice=$(printf '%s\n' "About this laptop" "Settings…" "All Apps" "Install VELTHON…" "──────────" "Sleep" "Restart…" "Shut down…" "Power options…" "──────────" "Lock screen" "Log out" \
-  | fuzzel --dmenu --config "$HOME/.config/velthon/fuzzel.ini" --lines 12 --width 22 --prompt "" --anchor top-left --x-margin 8 --y-margin 4)
-case "$choice" in
-  "About this laptop") velthon-settings about ;;
-  "Settings…") velthon-settings ;;
-  "All Apps") velthon-launchpad ;;
-  "Install VELTHON…") velthon-install ;;
-  "Sleep") velthon-session lock & sleep 1; systemctl suspend ;;
-  "Restart…"|"Shut down…"|"Power options…") velthon-session power ;;
-  "Lock screen") velthon-session lock ;;
-  "Log out") labwc --exit ;;
-esac
+# The VELTHON menu (top-left V in the menu bar): VELTHON's own menu, which closes when you click anywhere else.
+exec python3 /usr/lib/velthon/velthon/vmenu.py "$@"

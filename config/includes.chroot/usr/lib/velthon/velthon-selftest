@@ -252,7 +252,8 @@ velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon
 velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3; wtype -k Escape; pkill -f velthon/search.py
 velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
-velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
+velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3
+wtype -k Escape; sleep 1; pgrep -f velthon/vmenu.py >/dev/null && { log "FAIL VELTHON menu stays open after Esc"; pkill -f velthon/vmenu.py; } || log "OK VELTHON menu closes"
 for p in setup modes launcher wellbeing weather ai security battery wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
 velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
 velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
