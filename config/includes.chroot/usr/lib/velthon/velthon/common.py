@@ -563,7 +563,7 @@ WEB_ICONS = [(("youtube", "video", "netflix", "vimeo", "tv"), "Video"), (("gmail
              (("whatsapp", "telegram", "messenger", "signal", "chat", "discord", "slack"), "Chat"),
              (("teams", "zoom", "meet", "webex"), "Team"), (("classroom", "school", "canvas", "moodle", "brightspace", "d2l", "khan"), "School"),
              (("wikipedia", "wiki", "dictionary", "books"), "Book"), (("drive", "dropbox", "onedrive", "icloud"), "Cloud"),
-             (("docs", "word", "office", "sheets", "slides"), "Document"), (("calendar",), "Calendar"), (("maps",), "Location"),
+             (("docs", "word", "excel", "powerpoint", "office", "sheets", "slides"), "Document"), (("calendar",), "Calendar"), (("maps",), "Location"),
              (("photos",), "Gallery"), (("music", "spotify", "soundcloud"), "Music"), (("news", "cbc", "bbc", "cnn"), "News"),
              (("amazon", "shop", "store", "ebay", "walmart"), "Shop"), (("weather",), "Weather")]
 

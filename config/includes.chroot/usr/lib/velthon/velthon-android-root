@@ -2,6 +2,17 @@
 # Runs as root (through pkexec) from the Android set-up window.
 set -e
 TYPE="${1:-VANILLA}"
+if [ "$TYPE" = ID ]; then
+  # Google Play's device ID, for registering this laptop at google.com/android/uncertified
+  h=$(getent passwd "${PKEXEC_UID:-1000}" | cut -d: -f6)
+  python3 - "$h/.local/share/waydroid/data/data/com.google.android.gsf/databases/gservices.db" <<'PY' 2>/dev/null && exit 0
+import sqlite3, sys
+v = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True).execute("select value from main where name='android_id'").fetchone()
+print(v[0]) if v else sys.exit(1)
+PY
+  waydroid shell -- sh -c "sqlite3 /data/data/com.google.android.gsf/databases/gservices.db \"select value from main where name = 'android_id';\"" 2>/dev/null | tr -dc '0-9'
+  exit 0
+fi
 case "$TYPE" in VANILLA|GAPPS) ;; *) echo "bad type"; exit 2 ;; esac
 modprobe binder_linux devices=binder,hwbinder,vndbinder 2>/dev/null || true
 echo "Downloading Android ($TYPE)…"

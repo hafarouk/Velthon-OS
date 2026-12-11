@@ -217,7 +217,9 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "stop":
         subprocess.run(["waydroid", "session", "stop"], capture_output=True)
         return
-    Wizard()
+    w = Wizard()
+    if "--gapps" in sys.argv and not is_live():      # App Center › Google Play: straight to "with Google Play"
+        GLib.idle_add(lambda: (w.install(True), False)[1])
     Gtk.main()
 
 

@@ -11,7 +11,7 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
@@ -101,6 +101,8 @@ class Store(Gtk.Window):
         .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; font-weight: 600; box-shadow: none; }}
         .ap-open {{ background: alpha({t['text']}, 0.08); color: {t['text']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; box-shadow: none; }}
         .ap-note {{ color: {t['muted']}; font-size: 12px; }}
+        .ap-acc {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 14px; padding: 14px; }}
+        .ap-acc-t {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
         """)
         self.connect("destroy", Gtk.main_quit)
         root = Gtk.Box()
@@ -169,6 +171,8 @@ class Store(Gtk.Window):
         if cat == "Added by you":
             self.show_added()
             return
+        if cat == "All apps":
+            self.list.pack_start(self.accounts(), False, False, 0)
         for it in CATALOG:
             if cat == "Installed" and not installed(it[6]):
                 continue
@@ -301,6 +305,131 @@ class Store(Gtk.Window):
         subprocess.run(["velthon-install-app", "--remove", key])
         self.show_cat("Added by you")
 
+    # ---------------------------------------------------------- Google Play and Microsoft
+    MS_APPS = (("Outlook", "outlook.office.com/mail"), ("Word", "www.office.com/launch/word"),
+               ("Excel", "www.office.com/launch/excel"), ("PowerPoint", "www.office.com/launch/powerpoint"),
+               ("OneDrive", "onedrive.live.com"), ("Teams", "teams.microsoft.com"))
+
+    def gplay_state(self):
+        """'none' (Android not added), 'android' (Android without Google Play) or 'play'."""
+        if not shutil.which("waydroid") or not os.path.isdir("/var/lib/waydroid/images"):
+            return "none"
+        try:
+            cfg = open("/var/lib/waydroid/waydroid.cfg").read().lower()
+        except OSError:
+            cfg = ""
+        return "play" if "gapps" in cfg else "android"
+
+    def accounts(self):
+        box = Gtk.Box(spacing=12, homogeneous=True)
+        box.set_margin_bottom(12)
+        live = "boot=live" in open("/proc/cmdline").read()
+        # Google Play
+        g = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        g.get_style_context().add_class("ap-acc")
+        head = Gtk.Box(spacing=8)
+        head.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Android", 22, C.icon_color())), False, False, 0)
+        lab = Gtk.Label(label="Google Play", xalign=0)
+        lab.get_style_context().add_class("ap-acc-t")
+        head.pack_start(lab, False, False, 0)
+        g.pack_start(head, False, False, 0)
+        st = self.gplay_state()
+        txt = {"none": "Get Android apps from Google Play: VELTHON adds Android with Google Play (about 2 GB), then you "
+                       "sign in with your Google account inside Play.",
+               "android": "Android apps are on, without Google Play. Add Google Play to sign in with your Google account.",
+               "play": "Sign in with your Google account in Google Play. If Play says this device isn't certified, "
+                       "register this laptop once (button below), then restart Android."}[st]
+        d = Gtk.Label(label=txt, xalign=0)
+        d.set_line_wrap(True)
+        d.get_style_context().add_class("ap-desc")
+        g.pack_start(d, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        if live:
+            d.set_text("Install VELTHON on the laptop first: Google Play needs about 2 GB of space.")
+        elif st == "play":
+            row.pack_start(self.pill("Open Google Play", self.open_play, True), False, False, 0)
+            row.pack_start(self.pill("Register this laptop", self.register_play, False), False, False, 0)
+        else:
+            row.pack_start(self.pill("Set up Google Play", self.setup_play, True), False, False, 0)
+        g.pack_start(row, False, False, 0)
+        box.pack_start(g, True, True, 0)
+        # Microsoft
+        m = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        m.get_style_context().add_class("ap-acc")
+        head = Gtk.Box(spacing=8)
+        head.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Document", 22, C.icon_color())), False, False, 0)
+        lab = Gtk.Label(label="Microsoft 365", xalign=0)
+        lab.get_style_context().add_class("ap-acc-t")
+        head.pack_start(lab, False, False, 0)
+        m.pack_start(head, False, False, 0)
+        have = os.path.exists(os.path.expanduser("~/.local/share/applications/velthon-web-outlook.desktop"))
+        d = Gtk.Label(label="Sign in with your Microsoft account to use Outlook, Word, Excel, PowerPoint, OneDrive and Teams "
+                            "as apps. Microsoft Store apps need Windows itself; Windows programs (.exe) from the web run "
+                            "with Windows apps below.", xalign=0)
+        d.set_line_wrap(True)
+        d.get_style_context().add_class("ap-desc")
+        m.pack_start(d, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(self.pill("Open Microsoft 365" if have else "Sign in and add the apps", self.setup_ms, True), False, False, 0)
+        m.pack_start(row, False, False, 0)
+        box.pack_start(m, True, True, 0)
+        return box
+
+    def pill(self, label, fn, primary):
+        b = Gtk.Button(label=label)
+        b.get_style_context().add_class("ap-get" if primary else "ap-open")
+        b.connect("clicked", lambda *_: fn())
+        return b
+
+    def setup_play(self):
+        if not shutil.which("waydroid"):
+            it = next(i for i in CATALOG if i[0] == "android")
+            self.after_android = True
+            self.get(it)
+            return
+        C.run("velthon-android", "--gapps")
+
+    def open_play(self):
+        subprocess.Popen(["sh", "-c", "waydroid status | grep -q 'Session:.*RUNNING' || { waydroid session start & sleep 12; }; "
+                          "waydroid app launch com.android.vending"], start_new_session=True)
+        subprocess.Popen(["notify-send", "-a", "App Center", "Opening Google Play", "The first start takes a minute."])
+
+    def register_play(self):
+        p = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-android-root", "ID"], capture_output=True, text=True)
+        aid = (p.stdout or "").strip()
+        d = Gtk.Dialog(title="Register this laptop with Google", transient_for=self, modal=True)
+        d.add_button("Close", Gtk.ResponseType.CLOSE)
+        box = d.get_content_area()
+        box.set_spacing(10)
+        box.set_border_width(16)
+        if aid:
+            msg = ("1. Copy this number.\n2. Click Open Google's page, sign in with the same Google account, paste the number and "
+                   "click Register.\n3. Wait a few minutes, then restart Android (Settings › Android apps) and open Google Play.")
+            num = Gtk.Entry(text=aid, editable=False)
+            box.pack_start(Gtk.Label(label=msg, xalign=0, wrap=True), False, False, 0)
+            box.pack_start(num, False, False, 0)
+            cp = Gtk.Button(label="Copy the number")
+            cp.connect("clicked", lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(aid, -1))
+            box.pack_start(cp, False, False, 0)
+        else:
+            box.pack_start(Gtk.Label(label="Open Google Play once first (so Android makes its device number), then come back here.",
+                                     xalign=0, wrap=True), False, False, 0)
+        op = Gtk.Button(label="Open Google's page")
+        op.connect("clicked", lambda *_: C.run("xdg-open", "https://www.google.com/android/uncertified"))
+        box.pack_start(op, False, False, 0)
+        d.show_all()
+        d.run()
+        d.destroy()
+
+    def setup_ms(self):
+        for name, url in self.MS_APPS:
+            if not os.path.exists(os.path.expanduser(f"~/.local/share/applications/velthon-web-{name.lower()}.desktop")):
+                subprocess.run(["velthon-install-app", "--webapp", name, url], capture_output=True, text=True)
+        C.run("xdg-open", "https://www.office.com/login")
+        subprocess.Popen(["notify-send", "-a", "App Center", "Microsoft 365 apps added",
+                          "Sign in on the page that opened. Outlook, Word, Excel, PowerPoint, OneDrive and Teams are now in All Apps."])
+        self.show_cat(self.cat)
+
     def add_web_app(self):
         d = Gtk.Dialog(title="Website as an app", transient_for=self, modal=True)
         d.add_button("Cancel", Gtk.ResponseType.CANCEL)
@@ -381,6 +510,9 @@ class Store(Gtk.Window):
 
     def done(self, aid, name, ok, out):
         self.busy.discard(aid)
+        if aid == "android" and ok and getattr(self, "after_android", False):
+            self.after_android = False
+            C.run("velthon-android", "--gapps")          # Google Play straight after Android is added
         subprocess.Popen(["notify-send", "-a", "App Center", name + (" is ready" if ok else " didn't install"),
                           "Find it in All Apps." if ok else (out.strip().splitlines() or ["Check the internet connection."])[-1]])
         self.show_cat(self.cat)
