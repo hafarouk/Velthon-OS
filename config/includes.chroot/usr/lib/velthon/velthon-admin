@@ -95,5 +95,30 @@ case "$1" in
             grep -qx "$2" /var/lib/velthon/user-debs 2>/dev/null || { echo "refused: not added through the VELTHON Installer"; exit 3; }
             apt-get remove -y "$2"; apt-get -y autoremove
             sed -i "/^$2\$/d" /var/lib/velthon/user-debs ;;
-  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove|apt-install"; exit 1 ;;
+  charge-limit) # charge-limit 60..100 | off — stop charging the battery at this level (laptops whose firmware allows it)
+            PS=/sys/class/power_supply; TLPD=/etc/tlp.d
+            # the laptop test has no real battery: it points this at a pretend one
+            grep -q velthon.test /proc/cmdline && [ -n "$VELTHON_TEST_PS" ] && { PS=$VELTHON_TEST_PS; TLPD=$VELTHON_TEST_PS/tlp.d; }
+            if [ "$2" = off ]; then lim=100; else
+              echo "$2" | grep -Eq '^[0-9]+$' && [ "$2" -ge 60 ] && [ "$2" -le 100 ] || { echo "limit must be 60 to 100 or off"; exit 2; }
+              lim=$2; fi
+            n=0; conf="# Settings › Battery › Stop charging at (written by VELTHON)"
+            for b in "$PS"/BAT*; do
+              [ -w "$b/charge_control_end_threshold" ] || continue
+              name=$(basename "$b"); n=$((n + 1))
+              start=$((lim - 5)); [ "$lim" = 100 ] && start=0
+              # lower the start first when there is one, because the start must stay below the end
+              [ -w "$b/charge_control_start_threshold" ] && echo 0 > "$b/charge_control_start_threshold" 2>/dev/null || true
+              echo "$lim" > "$b/charge_control_end_threshold"
+              [ -w "$b/charge_control_start_threshold" ] && [ "$start" -gt 0 ] && echo "$start" > "$b/charge_control_start_threshold" 2>/dev/null || true
+              conf="$conf
+START_CHARGE_THRESH_$name=$start
+STOP_CHARGE_THRESH_$name=$lim"
+            done
+            [ "$n" -gt 0 ] || { echo "this battery has no charge limit"; exit 3; }
+            mkdir -p "$TLPD"
+            # TLP sets the same limit again at every start, so it stays after a restart
+            if [ "$lim" = 100 ]; then rm -f "$TLPD/50-velthon-charge.conf"; else printf '%s\n' "$conf" > "$TLPD/50-velthon-charge.conf"; fi
+            echo "LIMIT $lim on $n battery" ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove|apt-install|charge-limit"; exit 1 ;;
 esac

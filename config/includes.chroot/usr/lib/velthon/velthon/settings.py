@@ -726,6 +726,22 @@ class Settings(More, Gtk.Window):
         except Exception:
             pass
         self.row("Saving power", "VELTHON lowers the screen and pauses background work on battery automatically.", None, "battery-low")
+        # only laptops whose firmware lets the system stop charging early show this (issue #25)
+        if os.path.exists(os.path.join(bat, "charge_control_end_threshold")):
+            cur = rd("charge_control_end_threshold") or "100"
+            lim = Gtk.ComboBoxText()
+            for v, name in (("100", "Full (100%)"), ("90", "90%"), ("85", "85%"), ("80", "80% (best for battery life)"), ("60", "60%")):
+                lim.append(v, name)
+            if not lim.set_active_id(cur):
+                lim.append(cur, cur + "%"); lim.set_active_id(cur)
+
+            def changed(c):
+                v = c.get_active_id()
+                if v and v != cur:
+                    self.admin("charge-limit", "off" if v == "100" else v)
+            lim.connect("changed", changed)
+            self.row("Stop charging at", "Keeping the battery below full when you are mostly plugged in makes it last more years. "
+                     "Stays after a restart.", lim, "battery-good")
 
     def draw_hero(self, w, cr):
         """The real VELTHON logo on a soft light band — never inverted, never boxed."""

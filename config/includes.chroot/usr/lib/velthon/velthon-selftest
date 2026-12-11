@@ -180,6 +180,15 @@ systemctl is-active keyd zramswap earlyoom tlp NetworkManager bluetooth lightdm 
 swapon --show >> $O/report.txt; free -m >> $O/report.txt; df -h / >> $O/report.txt
 cat /etc/os-release >> $O/report.txt; plymouth-set-default-theme >> $O/report.txt 2>&1
 ls /usr/share/themes /usr/share/icons >> $O/report.txt
+log "== battery charge limit (issue #25) on a pretend battery"
+PB=/tmp/vt-battery; mkdir -p $PB/BAT0; echo 100 > $PB/BAT0/charge_control_end_threshold; echo 0 > $PB/BAT0/charge_control_start_threshold
+sudo VELTHON_TEST_PS=$PB /usr/lib/velthon/velthon-admin charge-limit 80 >> $O/report.txt 2>&1
+if [ "$(cat $PB/BAT0/charge_control_end_threshold)" = 80 ] && grep -q '^STOP_CHARGE_THRESH_BAT0=80' $PB/tlp.d/50-velthon-charge.conf 2>/dev/null; then
+  log "OK charge limit: battery stops at 80% now, and TLP sets it again after a restart"
+else log "FAIL charge limit not applied"; fi
+sudo VELTHON_TEST_PS=$PB /usr/lib/velthon/velthon-admin charge-limit off >/dev/null 2>&1
+[ "$(cat $PB/BAT0/charge_control_end_threshold)" = 100 ] && [ ! -f $PB/tlp.d/50-velthon-charge.conf ] && log "OK charge limit off: back to 100%" || log "FAIL charge limit off"
+sudo VELTHON_TEST_PS=$PB /usr/lib/velthon/velthon-admin charge-limit 30 >/dev/null 2>&1 && log "FAIL charge limit accepted 30%" || log "OK charge limit refuses 30%"
 log "== every app in All Apps opens (issue #8)"
 # Every app All Apps lists must put a window on screen within 25 s; the new window is then closed.
 # Left out: the installer to disk, Android (starts a whole Android system) and the ones tested above.
