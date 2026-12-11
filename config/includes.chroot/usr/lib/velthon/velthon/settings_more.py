@@ -373,10 +373,14 @@ class More:
     def draw_style_preview(self, w, cr, key):
         import math
         from gi.repository import Gdk
-        t = C.theme()
+        # a mode is drawn in its own theme's colours and wallpaper, a Dock style in the current theme
+        mode = C.MODES.get(key)
+        t = C.THEMES.get(mode["theme"], C.theme()) if mode else C.theme()
         a = w.get_allocation()
         W, H = a.width, a.height
         rg = Gdk.RGBA()
+        if not hasattr(self, "_prev_walls"):
+            self._prev_walls = {}
 
         def col(c, alpha=None):
             rg.parse(c)
@@ -391,10 +395,35 @@ class More:
             cr.close_path()
         rr(0, 0, W, H, 10)
         cr.clip()
-        col(t["bg"])
-        cr.paint()
-        col(t["surface"], 0.95)                 # a window
-        rr(W * 0.2, 16, W * 0.6, H * 0.42, 4)
+        wall = t.get("wallpaper", "dusk")
+        if wall not in self._prev_walls:
+            from gi.repository import GdkPixbuf
+            try:
+                self._prev_walls[wall] = GdkPixbuf.Pixbuf.new_from_file_at_scale(C.wallpaper_file(wall), W, H, False)
+            except Exception:
+                self._prev_walls[wall] = None
+        pb = self._prev_walls.get(wall)
+        if pb is not None:
+            Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
+            cr.paint()
+        else:
+            col(t["bg"])
+            cr.paint()
+        col("#000000", 0.18)                     # a window with a soft shadow, then its title bar
+        rr(W * 0.2 + 2, 18, W * 0.6, H * 0.44, 4)
+        cr.fill()
+        col(t["surface"], 0.98)
+        rr(W * 0.2, 16, W * 0.6, H * 0.44, 4)
+        cr.fill()
+        col(t["text"], 0.10)
+        cr.rectangle(W * 0.2, 16, W * 0.6, 7)
+        cr.fill()
+        col(t["accent"])
+        cr.rectangle(W * 0.2 + 8, 30, W * 0.22, 4)
+        cr.fill()
+        col(t["text"], 0.25)
+        for i in range(3):
+            cr.rectangle(W * 0.2 + 8, 40 + i * 7, W * (0.42 - i * 0.08), 3)
         cr.fill()
         top = key in ("dock", "side", "everyday", "web")
         if top:
