@@ -19,6 +19,9 @@ plymouth plymouth-label
 firefox-esr thunar thunar-archive-plugin thunar-volman tumbler xarchiver foot mousepad ristretto celluloid evince nwg-look
 # --- installer
 calamares calamares-settings-debian qt6-wayland qtwayland5
+# the installer formats the start-up (EFI) partition as FAT32 with dosfstools; without it every UEFI install fails
+# at "Create file system fat32" (the owner's Acer, Dec 2026). Also used to check that partition at start-up.
+dosfstools e2fsprogs parted
 # --- Android apps (Waydroid itself comes from Debian backports in a hook)
 lxc python3-gbinder
 cracklib-runtime

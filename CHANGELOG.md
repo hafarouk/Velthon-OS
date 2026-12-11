@@ -2,6 +2,10 @@
 
 ## 0.1 Preview (unreleased)
 
+- Fixed: installing on a UEFI PC failed at "Create file system fat32": the image lacked dosfstools, the tool that formats
+  the start-up partition. Fixed too: the installer made a swap partition (8 GB on a 32 GB eMMC); VELTHON's own disk
+  settings now reach it. Every build now installs VELTHON with the installer onto a ChromeOS eMMC disk (4 GB and 2 GB
+  laptops) and starts the installed system.
 - Installer: the Dock leaves while it runs and comes back if you close it; the window opens maximised so Back, Next
   and Install stay on screen; every disk except the USB stick is unmounted and its swap turned off before the installer
   partitions (a busy old partition stops it making new ones); the time zone starts on Toronto instead of a guess.

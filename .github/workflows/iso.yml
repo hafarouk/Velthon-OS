@@ -108,7 +108,7 @@ jobs:
             -drive file="$ISO",media=cdrom,readonly=on \
             -drive file=results.img,format=raw,if=virtio \
             -drive file=emmc.img,format=raw,if=virtio \
-            -device sdhci-pci -drive if=none,id=sd,file=sd.img,format=raw -device sd-card,drive=sd \
+            -device sdhci-pci -drive if=none,id=sd,file=sd.img,format=raw,cache=unsafe -device sd-card,drive=sd \
             -device virtio-vga -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci \
             -monitor unix:mon.sock,server,nowait &
           QPID=$!
@@ -174,7 +174,7 @@ jobs:
     # ChromeOS, then the installed disk has to start alone and bring up the desktop (tools/install-check.sh).
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:

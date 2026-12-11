@@ -30,11 +30,11 @@ FW=(-drive if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_COD
 
 echo "== 1. install from the USB image"
 res r1
-timeout 3000 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m "$MEM" -machine q35 "${FW[@]}" \
+timeout 5400 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m "$MEM" -machine q35 "${FW[@]}" \
   -kernel "$OUT/vmlinuz" -initrd "$OUT/initrd.img" \
   -append "boot=live components quiet splash username=velthon user-fullname=VELTHON hostname=velthon velthon.test=install" \
   -drive file="$ISO",if=none,id=cd,media=cdrom,readonly=on -device ide-cd,drive=cd \
-  -device sdhci-pci -drive if=none,id=sd,file="$OUT/emmc.img",format=raw -device sd-card,drive=sd \
+  -device sdhci-pci -drive if=none,id=sd,file="$OUT/emmc.img",format=raw,cache=unsafe,aio=threads -device sd-card,drive=sd \
   -drive file="$OUT/r1.img",format=raw,if=virtio \
   -device virtio-vga,xres=$X,yres=$Y -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci
 echo "qemu exit $?"; collect r1
