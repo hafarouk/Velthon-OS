@@ -666,18 +666,30 @@ def running_ids():
     return ids
 
 
+def _own_exe(a):
+    """The program's name, only when this entry simply starts that program. A web app or shortcut that opens the
+    browser with an address (firefox-esr --new-window https://…) must not count as open whenever the browser is,
+    or every web app showed up in the Dock as open next to one Firefox window."""
+    if app_id(a).lower().startswith("velthon-web-"):
+        return ""
+    args = [t for t in (a.get_commandline() or "").split()[1:] if not (t.startswith("%") and len(t) == 2)]
+    return "" if args else os.path.basename((a.get_executable() or "")).lower()
+
+
 def is_running(a, ids):
     aid = app_id(a).lower()
     wm = (a.get_string("StartupWMClass") or "").lower()
-    exe = os.path.basename((a.get_executable() or "")).lower()
-    return bool({aid, wm, exe, aid.split(".")[-1]} & ids)
+    keys = {aid, aid.split(".")[-1], wm, _own_exe(a)} - {""}
+    if aid.startswith("velthon-web-"):
+        keys = {wm} - {""}             # a web app is open only when its own window (its class) is
+    return bool(keys & ids)
 
 
 def launch(a):
     """Focus the app if it is already open, otherwise start it."""
     ids = running_ids()
     if is_running(a, ids):
-        for key in (app_id(a), a.get_string("StartupWMClass"), os.path.basename(a.get_executable() or "")):
+        for key in (app_id(a), a.get_string("StartupWMClass"), _own_exe(a)):
             if key and subprocess.run(["wlrctl", "toplevel", "focus", f"app_id:{key}"], capture_output=True).returncode == 0:
                 return
     try:
@@ -687,7 +699,7 @@ def launch(a):
 
 
 def close_app(a):
-    for key in (app_id(a), a.get_string("StartupWMClass"), os.path.basename(a.get_executable() or "")):
+    for key in (app_id(a), a.get_string("StartupWMClass"), _own_exe(a)):
         if key:
             subprocess.run(["wlrctl", "toplevel", "close", f"app_id:{key}"], capture_output=True)
 

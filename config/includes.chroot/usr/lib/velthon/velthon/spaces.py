@@ -34,7 +34,7 @@ def windows():
 
 def app_for(aid):
     for a in C.all_apps():
-        if aid.lower() in (C.app_id(a).lower(), (a.get_string("StartupWMClass") or "").lower(), os.path.basename(a.get_executable() or "").lower()):
+        if aid.lower() in (C.app_id(a).lower(), (a.get_string("StartupWMClass") or "").lower(), C._own_exe(a)):
             return a
     return None
 
