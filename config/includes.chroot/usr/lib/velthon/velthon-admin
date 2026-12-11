@@ -169,6 +169,12 @@ case "$1" in
             command -v vgchange >/dev/null && vgchange -an >/dev/null 2>&1 || true
             udevadm settle 2>/dev/null || true
             echo "RELEASED (live disk: ${live:-none})" ;;
+  firewall) # firewall on | off — VELTHON's firewall (blocks connections the laptop didn't ask for)
+            case "$2" in
+              on)  systemctl enable --now nftables.service && systemctl restart nftables.service ;;
+              off) systemctl disable --now nftables.service; nft flush ruleset 2>/dev/null || true ;;
+              *) echo "firewall on|off"; exit 2 ;;
+            esac ;;
   charge-limit) # charge-limit 60..100 | off — stop charging the battery at this level (laptops whose firmware allows it)
             PS=/sys/class/power_supply; TLPD=/etc/tlp.d
             # the laptop test has no real battery: it points this at a pretend one

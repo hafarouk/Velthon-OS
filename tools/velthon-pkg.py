@@ -38,7 +38,7 @@ PACKAGES = [
      "Starters for Android apps (Waydroid), Windows programs (Wine) and AppImages."),
     ("velthon-defaults",
      ["etc/", "usr/share/applications/mimeapps.list"],
-     "", "VELTHON OS default settings",
+     "nftables, unattended-upgrades, apparmor", "VELTHON OS default settings",
      "System settings VELTHON starts with: sign-in screen, memory and swap, keyboard, apps for each\n"
      "file type and the first-start settings for new people on this PC."),
     ("velthon-desktop", [""],
@@ -52,7 +52,7 @@ META = ("velthon-os", "velthon-desktop, velthon-branding, velthon-defaults, velt
 
 # Settings files that another Debian package also ships: VELTHON's copy wins through dpkg-divert,
 # and Debian's copy is kept next to it as <file>.debian.
-DIVERT = ["etc/lightdm/lightdm-gtk-greeter.conf", "etc/default/earlyoom", "etc/default/zramswap", "etc/dconf/profile/user"]
+DIVERT = ["etc/nftables.conf", "etc/lightdm/lightdm-gtk-greeter.conf", "etc/default/earlyoom", "etc/default/zramswap", "etc/dconf/profile/user"]
 
 POSTINST = {
     "velthon-desktop": """#!/bin/sh
@@ -66,6 +66,18 @@ command -v dconf >/dev/null && dconf update || true
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 systemctl enable velthon-update.timer velthon-cleanup.service >/dev/null 2>&1 || true
 if [ -d /run/systemd/system ]; then systemctl start velthon-update.timer >/dev/null 2>&1 || true; systemctl start --no-block velthon-cleanup.service >/dev/null 2>&1 || true; fi
+# security: firewall on, kernel and network hardening now, private home folders, Debian security fixes daily
+systemctl enable nftables.service apparmor.service >/dev/null 2>&1 || true
+if [ -d /run/systemd/system ]; then
+  systemctl restart nftables.service >/dev/null 2>&1 || true
+  sysctl -q --system >/dev/null 2>&1 || true
+fi
+sed -i 's/^#\\?\\s*HOME_MODE.*/HOME_MODE\\t0700/' /etc/login.defs 2>/dev/null || true
+grep -q '^HOME_MODE' /etc/login.defs 2>/dev/null || printf 'HOME_MODE\\t0700\\n' >> /etc/login.defs
+for h in /home/*; do
+  [ -d "$h" ] || continue
+  u=$(stat -c %u "$h"); [ "$u" -ge 1000 ] 2>/dev/null && chmod 0700 "$h" || true
+done
 """,
     "velthon-hwdetect": """#!/bin/sh
 set -e

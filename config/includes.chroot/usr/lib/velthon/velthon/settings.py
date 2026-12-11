@@ -28,7 +28,7 @@ PANELS = [
     ("display", "Display", "video-display", "Personal"), ("access", "Accessibility", "preferences-desktop-accessibility", "Personal"),
     ("mouse", "Mouse & touchpad", "input-mouse", "Devices"), ("keyboard", "Keyboard", "input-keyboard", "Devices"),
     ("printers", "Printers", "printer", "Devices"), ("battery", "Battery & power", "battery", "Devices"),
-    ("users", "Users & password", "system-users", "People"), ("accounts", "Accounts", "Mail", "People"),
+    ("users", "Users & password", "system-users", "People"), ("security", "Privacy & security", "Vault", "People"), ("accounts", "Accounts", "Mail", "People"),
     ("apps", "App Center", "Store", "Apps"), ("windows", "Windows apps", "Spaces", "Apps"), ("android", "Android apps", "android", "Apps"),
     ("defaults", "Default apps", "applications-system", "Apps"),
     ("datetime", "Date & time", "preferences-system-time", "System"), ("storage", "Storage", "drive-harddisk", "System"),

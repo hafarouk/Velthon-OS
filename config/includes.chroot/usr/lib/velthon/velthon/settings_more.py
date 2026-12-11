@@ -856,6 +856,62 @@ class More:
         threading.Thread(target=work, daemon=True).start()
 
     # ------------------------------------------------------------------ Weather (launcher: city, units, forecast)
+    def p_security(self):
+        self.clear("Privacy & security")
+        live = "boot=live" in open("/proc/cmdline").read()
+        ok, warn = "Vault", "dialog-warning"
+
+        def active(unit):
+            return subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip() == "active"
+        fw = active("nftables.service")
+        sw = Gtk.Switch(active=fw)
+        sw.set_valign(Gtk.Align.CENTER)
+
+        def flip(w, _p):
+            if w.get_active() != fw:
+                self.admin("firewall", "on" if w.get_active() else "off",
+                           done=lambda c, o: (self.toast("Firewall on" if w.get_active() else "Firewall off") if c == 0 else
+                                              self.toast("Nothing changed."), self.show_panel("security")))
+        sw.connect("notify::active", flip)
+        self.row("Firewall", "On: nothing from the network can reach this laptop unless the laptop asked for it. "
+                 "Browsing, Wi-Fi, printers and Android apps keep working." if fw else
+                 "Off: other devices on the network can try to connect to this laptop.", sw, ok if fw else warn)
+        uu = os.path.exists("/etc/apt/apt.conf.d/52velthon-unattended") and os.path.exists("/usr/bin/unattended-upgrade")
+        self.row("Security fixes", "Installed by themselves every day from Debian and VELTHON." if uu and not live else
+                 "The USB version doesn't update itself. Install VELTHON to get security fixes." if live else
+                 "Not set up. Install the latest VELTHON update.", None, ok if uu and not live else warn)
+        try:
+            enc = "crypt" in subprocess.run(["lsblk", "-no", "TYPE"], capture_output=True, text=True).stdout.split()
+        except Exception:
+            enc = False
+        self.row("Disk encryption", "On: your files can't be read if the laptop is lost or stolen." if enc else
+                 "Off. To protect your files if the laptop is lost, reinstall and tick “Encrypt system” "
+                 "(back up first: Settings › Storage › Back up my set-up).", None, ok if enc else "dialog-information")
+        sb = None
+        try:
+            for f in os.listdir("/sys/firmware/efi/efivars"):
+                if f.startswith("SecureBoot-"):
+                    sb = open("/sys/firmware/efi/efivars/" + f, "rb").read()[-1] == 1
+        except OSError:
+            pass
+        self.row("Secure Boot", "On: only signed start-up software can run." if sb else
+                 "Off or not offered by this PC's firmware (normal on Chromebooks)." if sb is False else
+                 "This PC starts in legacy mode, without Secure Boot.", None, ok if sb else "dialog-information")
+        try:
+            mode = os.stat(os.path.expanduser("~")).st_mode & 0o777
+        except OSError:
+            mode = 0
+        self.row("Your home folder", "Private: other people on this PC can't open your files." if mode & 0o077 == 0 else
+                 "Other people on this PC can look inside. It becomes private after the next VELTHON update.", None,
+                 ok if mode & 0o077 == 0 else warn)
+        self.row("Screen lock", "The screen locks after 10 minutes, when the lid closes and before sleep. "
+                 "After 3 wrong passwords it waits longer each time." if not live else
+                 "The USB version doesn't lock (it has no password).", None, ok)
+        self.row("Wi-Fi privacy", "Each Wi-Fi network sees a different address for this laptop, so it can't be followed "
+                 "from place to place.", None, ok)
+        self.row("Browser", "Firefox opens sites over secure connections only, blocks trackers and sends no usage data.", None, ok)
+        self.row("AI keys", "Your AI service key stays on this laptop, readable only by you.", None, ok)
+
     def p_weather(self):
         import datetime
         self.clear("Weather")

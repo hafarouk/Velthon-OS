@@ -30,7 +30,7 @@ done
 # --- boot screen
 plymouth-set-default-theme velthon || true
 # --- services
-for s in keyd zramswap earlyoom tlp lightdm NetworkManager bluetooth velthon-update.timer velthon-cleanup.service; do systemctl enable $s || true; done
+for s in keyd zramswap earlyoom tlp lightdm NetworkManager bluetooth velthon-update.timer velthon-cleanup.service nftables apparmor; do systemctl enable $s || true; done
 systemctl set-default graphical.target
 echo /usr/sbin/lightdm > /etc/X11/default-display-manager 2>/dev/null || true
 for s in ModemManager cups-browsed avahi-daemon; do systemctl disable $s 2>/dev/null || true; done
@@ -49,6 +49,11 @@ for a in nm-connection-editor blueman-adapters blueman-manager pavucontrol wdisp
          install-debian calamares-install-debian; do
   f=/usr/share/applications/$a.desktop; [ -f "$f" ] && ! grep -q '^NoDisplay=true' "$f" && echo 'NoDisplay=true' >> "$f"
 done
+# --- security: private home folders for new people (others on the PC can't open your files)
+sed -i 's/^#\?\s*HOME_MODE.*/HOME_MODE\t0700/' /etc/login.defs
+grep -q '^HOME_MODE' /etc/login.defs || printf 'HOME_MODE\t0700\n' >> /etc/login.defs
+grep -n '^HOME_MODE' /etc/login.defs
+
 # --- installer: VELTHON branding, no swap partition (VELTHON uses compressed memory), EFI fallback for Chromebook firmware
 if [ -f /etc/calamares/settings.conf ]; then
   sed -i 's/^branding:.*/branding: velthon/' /etc/calamares/settings.conf
@@ -123,7 +128,7 @@ sudoersGroup: sudo
 setRootPassword: false
 doReusePassword: true
 passwordRequirements:
-    minLength: 4
+    minLength: 6
     maxLength: -1
 allowWeakPasswords: true
 allowWeakPasswordsDefault: true

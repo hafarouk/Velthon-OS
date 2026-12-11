@@ -253,7 +253,7 @@ velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3
 velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
-for p in setup modes launcher wellbeing weather ai wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
+for p in setup modes launcher wellbeing weather ai security battery wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
 velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
 velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
 for a in notes calendar clock; do velthon-$a >$O/app-$a.log 2>&1 & shot 19_app_$a 5; pkill -f "velthon/apps.py $a"; done
@@ -458,6 +458,10 @@ velthon-ai >/dev/null 2>&1 & shot 50_ai_window 6; pkill -f velthon/ai.py
 velthon-session power >/dev/null 2>$O/power.log & shot 51_power_menu 5
 pgrep -f velthon/power.py >/dev/null && log "OK power menu opens" || { log "FAIL power menu"; cat $O/power.log >> $O/report.txt; }
 pkill -f velthon/power.py
+# security: firewall loaded, kernel hardening applied, home folder private (installed laptops)
+sudo nft list ruleset 2>/dev/null | grep -q "table inet velthon" && log "OK firewall on" || log "FAIL firewall not loaded"
+[ "$(cat /proc/sys/kernel/kptr_restrict)" = 2 ] && [ "$(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null)" = 1 ] && log "OK kernel hardening" || log "FAIL kernel hardening"
+grep -q "boot=live" /proc/cmdline || { [ "$(stat -c %a "$HOME")" = 700 ] && log "OK home folder private" || log "INFO home folder mode $(stat -c %a "$HOME")"; }
 grep -q "velthon-session power" "$HOME/.config/labwc/rc.xml" && log "OK power key opens the power menu" || log "FAIL power key binding"
 # one browser window = one Dock entry (web apps that open in Firefox must not all show as open)
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import installer;installer.add_web_app('YouTube','https://www.youtube.com');installer.add_web_app('Gmail','https://mail.google.com')" >/dev/null 2>&1

@@ -431,13 +431,33 @@ class LockView(Gtk.Overlay):
         print(f"velthon-lock: password {'accepted' if ok else 'not accepted'}", file=sys.stderr, flush=True)
         self.spin.stop()
         if ok:
+            self.fails = 0
             self.on_unlock()
             return False
-        self.entry.set_sensitive(True)
-        self.go.set_sensitive(True)
         self.entry.set_text("")
-        self.msg.set_text("Wrong password — try again. Tick Show password to see what you type.")
-        self.entry.grab_focus()
+        # guessing protection: after 3 wrong tries, wait a little longer each time (up to a minute)
+        self.fails = getattr(self, "fails", 0) + 1
+        wait = 0 if self.fails < 3 else min(60, 10 * (self.fails - 2))
+        if wait == 0:
+            self.entry.set_sensitive(True)
+            self.go.set_sensitive(True)
+            self.msg.set_text("Wrong password — try again. Tick Show password to see what you type.")
+            self.entry.grab_focus()
+            return False
+        self.left = wait
+
+        def tick():
+            if self.left <= 0:
+                self.entry.set_sensitive(True)
+                self.go.set_sensitive(True)
+                self.msg.set_text("Wrong password — try again.")
+                self.entry.grab_focus()
+                return False
+            self.msg.set_text(f"Too many wrong tries. Try again in {self.left} s.")
+            self.left -= 1
+            return True
+        tick()
+        GLib.timeout_add_seconds(1, tick)
         return False
 
 
