@@ -7,6 +7,7 @@ import time
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
+from velthon import church  # noqa: E402
 
 
 def notify(title, body, icon, urgent=False):
@@ -47,6 +48,12 @@ def main():
             if m.get("time") == hhmm and tag not in given:
                 notify(f"Medicine: {m.get('name')}", f"It's {hhmm}. Time for {m.get('name')}.", "appointment-soon", urgent=True)
                 given.add(tag)
+        # the evening before a fast (Settings › Church calendar)
+        fast = church.fast_starts_tomorrow() if s.get("fast_reminders", "on") == "on" else None
+        tag = f"fast {time.strftime('%Y-%m-%d', now)}"
+        if fast and hhmm >= "19:00" and tag not in given:
+            notify(fast + " tomorrow", "A reminder for the fast that begins tomorrow.", "x-office-calendar")
+            given.add(tag)
         q = C.quiet_now()
         if q != quiet_set:          # quiet hours: notifications stay quiet (medicines still come: they are urgent)
             dnd(q)

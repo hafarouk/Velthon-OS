@@ -30,7 +30,7 @@ DEFAULTS = {
     "icon_color": "theme",
     "wallpaper": "dusk",
     "text_scale": 1.0,
-    "dock_glass": "theme",
+    "dock_glass": "milky",      # the launcher's milky glass band
     "dock_tile": "theme",
     "dock_ring": True,
     "icon_scale": 1.0,
@@ -45,7 +45,7 @@ DEFAULTS = {
     "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
     "city": "",
     "desktop_clock": "velthon",
-    "icon_style": "line",
+    "icon_style": "glass",      # the VELTHON launcher's default: frosted glass tiles, white symbols
     "effects": "auto",
     "desktop_details": True,
     "weather": True,
@@ -208,7 +208,9 @@ def rgb01(color):
     return tuple(int(c[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
-ICON_COLORS = [("theme", "Theme"), ("#F8C400", "Gold"), ("#C9CDD3", "Silver"), ("#F4EFE2", "Cream"), ("#5B8CFF", "Royal Blue"), ("#E8A0B4", "Rose")]
+ICON_COLORS = [("theme", "Theme"), ("#FFFFFF", "White"), ("#F8C400", "Gold"), ("#8FD0FF", "Sky blue"), ("#7FE0C0", "Mint"),
+               ("#E8A0B4", "Rose"), ("#C4B5FD", "Lavender"), ("#FF8A7A", "Coral"), ("#C9CDD3", "Silver"), ("#F4EFE2", "Cream"),
+               ("#5B8CFF", "Royal Blue")]
 
 
 WALLPAPERS = [("sky", "Living sky"), ("dusk", "Dusk"), ("daylight", "Daylight"), ("ocean", "Ocean"), ("gold-silk", "Gold silk"), ("midnight", "Midnight"), ("royal", "Royal"),
@@ -227,14 +229,15 @@ def wallpaper_file(name):
 def icon_color():
     c = settings().get("icon_color", "theme")
     if c == "theme":
-        return theme()["accent"]
+        # the launcher's Glass icons have white symbols unless you choose a colour
+        return "#FFFFFF" if icon_style() == "glass" else theme()["accent"]
     if c == "#F4EFE2" and not theme()["dark"]:
         return "#3A362F"          # cream would vanish on light tiles
     return c
 
 
 # Dock looks: the glass bar behind the icons, and the tile behind each icon
-DOCK_GLASS = [("theme", "Theme", None), ("dark", "Dark glass", "rgba(12,12,14,0.62)"), ("light", "Light glass", "rgba(255,255,255,0.55)"),
+DOCK_GLASS = [("milky", "Milky glass (launcher)", "rgba(230,224,214,0.46)"), ("theme", "Theme", None), ("dark", "Dark glass", "rgba(12,12,14,0.62)"), ("light", "Light glass", "rgba(255,255,255,0.55)"),
               ("gold", "Gold glass", "rgba(248,196,0,0.22)"), ("blue", "Blue glass", "rgba(40,80,190,0.38)"),
               ("rose", "Rose glass", "rgba(200,90,130,0.30)"), ("clear", "Clear", "rgba(0,0,0,0)")]
 DOCK_TILES = [("theme", "Theme", None), ("black", "Black", "#0B0B0B"), ("white", "White", "#FFFFFF"), ("glass", "Glass", "rgba(255,255,255,0.10)"),
@@ -271,8 +274,8 @@ def tile_style(t=None):
     """Background and outline of app tiles (Dock and All Apps), from Settings › Dock."""
     t = t or theme()
     s = settings()
-    if s.get("gold_icons", True) and s.get("icon_style", "line") == "tiles":
-        return "rgba(0,0,0,0)", "1px solid transparent"     # VELTHON Tiles icons carry their own tile
+    if s.get("gold_icons", True) and s.get("icon_style", "glass") in ("tiles", "glass", "colorglass", "velthon"):
+        return "rgba(0,0,0,0)", "1px solid transparent"     # these icon designs carry their own tile
     tile = dict((k, v) for k, _n, v in DOCK_TILES).get(s.get("dock_tile", "theme")) or ('#0B0B0B' if t['dark'] else '#FFFFFF')
     if tile == "accent":
         tile = t['accent']
@@ -587,7 +590,7 @@ TILE_COLORS = {
 
 
 def icon_style():
-    return settings().get("icon_style", "line")
+    return settings().get("icon_style", "glass")
 
 
 def _tile_color(name):
@@ -601,11 +604,13 @@ def vicon_pixbuf(name, size, color, style=None):
     if name.startswith("Letter:"):
         # a website's first letter, drawn in the VELTHON line style
         ch = name[7:8] or "W"
-        if (style or icon_style()) in ("glass", "colorglass"):
-            bg = "#141417" if (style or icon_style()) == "glass" else _tile_color(ch)
-            fg = color if (style or icon_style()) == "glass" else "#FFFFFF"
+        if (style or icon_style()) in ("glass", "colorglass", "velthon"):
+            stl = style or icon_style()
+            bg = "#141417" if stl == "velthon" else "#FFFFFF" if stl == "glass" else _tile_color(ch)
+            op = "0.18" if stl == "glass" else "1"
+            fg = color if stl in ("glass", "velthon") else "#FFFFFF"
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
-                   f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{bg}"/>'
+                   f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{bg}" fill-opacity="{op}"/>'
                    f'<rect x="2.6" y="2.6" width="42.8" height="42.8" rx="12.4" fill="none" stroke="{fg}" stroke-opacity="0.55" stroke-width="1.1"/>'
                    f'<text x="24" y="32" text-anchor="middle" font-family="Noto Sans" font-weight="600" font-size="22" fill="{fg}">{ch}</text></svg>')
         elif (style or icon_style()) == "tiles":
@@ -623,19 +628,23 @@ def vicon_pixbuf(name, size, color, style=None):
         return loader.get_pixbuf()
     line, accent = VICONS[name]
     st = style or icon_style()
-    if st in ("glass", "colorglass"):
-        # the VELTHON launcher's glass icons: a dark glass tile with a thin gold rim and the symbol in gold
-        # ("glass"), or a tile in the app's colour with a glassy highlight and a white symbol ("colorglass")
+    if st in ("glass", "colorglass", "velthon"):
+        # the VELTHON launcher's icons: "glass" a frosted tile, lighter at the top, with the symbol in white (or the
+        # colour you pick); "velthon" the dark tile with a thin gold rim and a gold symbol (VELTHON line icons);
+        # "colorglass" a tile in the app's colour with a glassy highlight and a white symbol
         if st == "glass":
+            top, bot, rim, sym = "#FFFFFF", "#FFFFFF", "#FFFFFF", color
+        elif st == "velthon":
             top, bot, rim, sym = "#2A2A2F", "#0B0B0D", color, color
         else:
             base = _tile_color(name)
             r, g, b = (int(base[i:i + 2], 16) for i in (1, 3, 5))
             top = "#%02X%02X%02X" % tuple(min(255, int(c + (255 - c) * 0.28)) for c in (r, g, b))
             bot, rim, sym = base, "#FFFFFF", "#FFFFFF"
+        op_top, op_bot = ("0.30", "0.10") if st == "glass" else ("1", "1")
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
-               f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
-               f'<stop offset="1" stop-color="{bot}"/></linearGradient>'
+               f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}" stop-opacity="{op_top}"/>'
+               f'<stop offset="1" stop-color="{bot}" stop-opacity="{op_bot}"/></linearGradient>'
                f'<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>'
                f'<stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient></defs>'
                f'<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#g)"/>'
@@ -746,6 +755,26 @@ def icon(a_or_name, size, gold=None):
     if pb.get_width() != size:
         pb = pb.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
     # Other projects' icons (app logos) are shown as their makers drew them, never recoloured (issue #27).
+    # With the launcher's tile designs they sit, a little smaller, on the same tile as every other app.
+    if gold and not isinstance(a_or_name, str) and icon_style() in ("glass", "velthon", "colorglass"):
+        try:
+            st = icon_style()
+            fill, op = ("#FFFFFF", "0.20") if st == "glass" else ("#141417", "1") if st == "velthon" else ("#FFFFFF", "0.92")
+            rim = "#FFFFFF" if st != "velthon" else t["accent"]
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
+                   f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{fill}" fill-opacity="{op}"/>'
+                   f'<rect x="2.6" y="2.6" width="42.8" height="42.8" rx="12.4" fill="none" stroke="{rim}" stroke-opacity="0.5" stroke-width="1.1"/></svg>')
+            loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+            loader.write(svg.encode())
+            loader.close()
+            tile = loader.get_pixbuf().copy()
+            inner = max(8, round(size * 0.64))
+            small = pb.scale_simple(inner, inner, GdkPixbuf.InterpType.BILINEAR)
+            off = (size - inner) // 2
+            small.composite(tile, off, off, inner, inner, off, off, 1, 1, GdkPixbuf.InterpType.BILINEAR, 255)
+            pb = tile
+        except Exception:
+            pass
     try:
         pb.savev(cached, "png", [], [])
     except Exception:
