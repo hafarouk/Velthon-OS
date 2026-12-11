@@ -323,6 +323,12 @@ def apply_css(extra=""):
     button.v-flat {{ background: transparent; border: none; box-shadow: none; padding: 0; }}
     button.v-flat:hover {{ background: alpha({t['accent']}, 0.12); }}
     tooltip {{ background: {t['surface']}; color: {t['text']}; border-radius: 8px; border: 1px solid {t['edge']}; }}
+    tooltip label {{ color: {t['text']}; }}
+    menu, .menu, .context-menu, combobox window menu, window.popup menu {{ background-color: {t['surface']}; color: {t['text']};
+        border: 1px solid {t['edge']}; padding: 4px; }}
+    menuitem, menuitem label, combobox window menu menuitem label {{ color: {t['text']}; }}
+    menuitem:hover, menuitem:hover label {{ background-color: alpha({t['accent']}, 0.22); color: {t['text']}; }}
+    menuitem:disabled label {{ color: {t['muted']}; }}
     """ + extra
     css = scale_fonts(css)
     p = Gtk.CssProvider()

@@ -132,7 +132,11 @@ selection, *:selected, row:selected, treeview.view:selected, iconview:selected {
 switch:checked {{ background: {t['accent']}; border-color: {t['accent']}; }}
 scale highlight, progressbar progress, levelbar block.filled {{ background: {t['accent']}; border-color: {t['accent']}; }}
 checkbutton check:checked, radiobutton radio:checked {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; }}
-menu, .menu, .context-menu, popover.background contents {{ border-radius: 10px; }}
+menu, .menu, .context-menu, combobox window menu, window.popup menu {{ background-color: {t['surface']}; color: {t['text']}; border-radius: 10px; }}
+popover.background, popover.background contents {{ background-color: {t['surface']}; color: {t['text']}; border-radius: 10px; }}
+menuitem, menuitem label, menu menuitem label, popover label, popover modelbutton {{ color: {t['text']}; }}
+menuitem:disabled label {{ color: {t['muted']}; }}
+tooltip label, tooltip * {{ color: #FFFFFF; }}
 menuitem:hover {{ background: alpha({t['accent']}, 0.16); color: {t['text']}; }}
 menu, .menu, .context-menu {{ padding: 4px; border: 1px solid @borders; }}
 menuitem {{ padding: 5px 10px; border-radius: 6px; }}

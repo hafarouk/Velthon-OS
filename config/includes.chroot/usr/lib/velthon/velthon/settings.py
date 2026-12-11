@@ -11,7 +11,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
-from velthon import common as C  # noqa: E402
+from velthon import common as C
 from velthon.settings_more import More, velthon_version  # noqa: E402
 
 GLib.set_prgname("velthon-settings")
@@ -116,7 +116,9 @@ class Settings(More, Gtk.Window):
         foot = Gtk.Label(label="© 2026 VELTHON")
         foot.get_style_context().add_class("st-sub")
         foot.set_margin_bottom(10)
+        foot.set_margin_top(8)
         side.pack_end(foot, False, False, 0)
+        side.pack_end(Gtk.Separator(), False, False, 0)     # the list scrolls above the line, never under the ©
         paned.pack_start(side, False, False, 0)
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -759,7 +761,6 @@ class Settings(More, Gtk.Window):
         box = Gtk.Box(spacing=6)
         for key, name, about in C.WINDOW_BUTTONS:
             b = Gtk.Button(label=name)
-            b.set_tooltip_text(about)
             b.get_style_context().add_class("st-btn" if s.get("window_buttons", "velthon") == key else "st-btn2")
             b.connect("clicked", lambda _b, k=key: (C.save(window_buttons=k), subprocess.Popen(["velthon-session", "apply-theme"]),
                                                     GLib.timeout_add(1200, lambda: (self.show_panel("dock"), False)[1])))
