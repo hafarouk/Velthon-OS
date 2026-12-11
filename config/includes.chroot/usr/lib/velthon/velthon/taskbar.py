@@ -56,7 +56,7 @@ class Bar(Gtk.Window):
         self.style_name = style
         self.s = C.settings()
         self.vertical = style == "side"
-        self.icon_px = 28 if style == "taskbar" else (34 if style == "shelf" else 30)
+        self.icon_px = self.px()
         self.items = {}
         self.set_app_paintable(True)
         vis = self.get_screen().get_rgba_visual()
@@ -232,8 +232,14 @@ class Bar(Gtk.Window):
             return pill
         return box
 
+    def px(self):
+        """Icon size: the style's own size, made bigger or smaller by Settings › Dock & taskbar › Icon size."""
+        base = 28 if self.style_name == "taskbar" else (34 if self.style_name == "shelf" else 30)
+        return max(20, min(64, round(base * int(C.settings().get("dock_size", 42)) / 42)))
+
     def build(self):
         self.s = C.settings()
+        self.icon_px = self.px()
         self.prov = getattr(self, "prov", None)
         if self.prov:
             Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), self.prov)

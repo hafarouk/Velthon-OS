@@ -252,6 +252,7 @@ class Dock(Gtk.Window):
         self.reduced = C.reduced_effects()
         self.size = int(self.s["dock_size"])
         self.build()
+        self.resize(1, 1)          # let the Dock window grow or shrink to the new icon size
         return False
 
     # ---------------------------------------------------------- open apps

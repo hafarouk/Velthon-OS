@@ -768,12 +768,13 @@ class Settings(More, Gtk.Window):
         if s.get("dock_style", "dock") == "taskbar":
             self.row("Centre the taskbar apps", "Off: apps sit next to Search on the left",
                      self.switch(s.get("taskbar_center", True), lambda v: C.save(taskbar_center=v)), "Spaces")
+        self.row("Icon size", "Bigger or smaller icons in the Dock or taskbar.",
+                 self.slider(28, 72, int(s.get("dock_size", 42)), lambda v: C.save(dock_size=v)), "zoom-in")
         self.row("Opacity", "How solid the Dock or taskbar looks. 50% lets the wallpaper show through.",
                  self.slider(20, 100, int(s.get("dock_opacity", 50)), lambda v: C.save(dock_opacity=int(v))), "Display")
         if s.get("dock_style", "dock") != "dock":
             return
         self.h2("Dock")
-        self.row("Icon size", None, self.slider(32, 72, s["dock_size"], lambda v: C.save(dock_size=v)), "zoom-in")
         t = C.theme()
         self.h2("Glass")
         self.choice_row("dock_glass", C.DOCK_GLASS, lambda v: t['glass'] if v is None else v)
