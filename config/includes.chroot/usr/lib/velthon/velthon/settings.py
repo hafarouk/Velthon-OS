@@ -11,7 +11,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
-from velthon.settings_more import More  # noqa: E402
+from velthon.settings_more import More, velthon_version  # noqa: E402
 
 GLib.set_prgname("velthon-settings")
 
@@ -719,7 +719,7 @@ class Settings(More, Gtk.Window):
         cr.set_source_rgb(0.42, 0.40, 0.36)
         cr.set_font_size(13 * C.text_scale())
         cr.move_to(176, H / 2 + 18)
-        cr.show_text("Version 0.1 Preview  ·  © 2026 VELTHON")
+        cr.show_text(velthon_version().replace("VELTHON OS ", "Version ") + "  ·  © 2026 VELTHON")
         return False
 
     def p_about(self):

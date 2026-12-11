@@ -33,4 +33,9 @@ Before publishing an image, run the workflow by hand (Actions › Build VELTHON 
 software, so its complete source has to be offered with it; see
 [Debian's guidance for image distributors](https://www.debian.org/CD/vendors/legal.en.html).
 
+VELTHON's own files (`config/includes.chroot`) are built into Debian packages first, and the image is built from
+them, so an installed PC gets VELTHON's fixes through Settings › Software updates like any other package. Each
+build also tests that update from one build to the next. Turning it on for real PCs needs a signing key and a
+place to publish the repository: see [docs/updates.md](docs/updates.md).
+
 Designed by Hany Salama · velthon.tech

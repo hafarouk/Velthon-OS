@@ -40,6 +40,21 @@ def du(path):
     return total
 
 
+
+def velthon_version():
+    """VELTHON's version as the installed packages give it (velthon-desktop writes /usr/share/velthon/version),
+    e.g. 0.1~preview+b231 -> 'VELTHON OS 0.1 Preview (build 231)'."""
+    try:
+        v = open("/usr/share/velthon/version").read().strip()
+    except OSError:
+        return "VELTHON OS 0.1 Preview"
+    base, _, build = v.partition("+")
+    num, _, tag = base.partition("~")
+    text = f"VELTHON OS {num}" + (f" {tag.capitalize()}" if tag else "")
+    if build:
+        text += f" (build {build.lstrip('b')})"
+    return text
+
 class More:
     # ------------------------------------------------------------------ Mouse & touchpad
     RC = os.path.expanduser("~/.config/labwc/rc.xml")
@@ -481,14 +496,18 @@ class More:
         self.upd_label = Gtk.Label(label=C.settings().get("updates_status", "Check for VELTHON and app updates."), xalign=0)
         self.upd_label.set_line_wrap(True)
         self.upd_label.get_style_context().add_class("st-sub")
-        self.row("VELTHON OS 0.1 Preview", None, self.button("Check now", self.check_updates), "Recents")
+        self.row(velthon_version(), None, self.button("Check now", self.check_updates), "Recents")
         self.body.pack_start(self.upd_label, False, False, 0)
         self.upd_btn = self.button("Install updates", self.install_updates)
         self.upd_btn.set_halign(Gtk.Align.START)
         self.upd_btn.set_no_show_all(True)
         self.body.pack_start(self.upd_btn, False, False, 0)
         self.h2("Good to know")
-        self.row("Updates come from VELTHON's Debian base", "Security fixes arrive here first. Android apps update in their own store.")
+        if os.path.exists("/etc/apt/sources.list.d/velthon.sources"):
+            self.row("VELTHON updates are on", "Fixes to the desktop and VELTHON's apps arrive with Debian's security fixes, through this button.")
+        else:
+            self.row("Updates come from VELTHON's Debian base", "Security fixes arrive here. This preview gets VELTHON's own fixes with the next image.")
+        self.row("Apps you added", "Android apps update in their own store, Flathub apps in the Store.")
         self.row("Keep the laptop plugged in", "Large updates can take a while on this laptop.")
 
     def set_upd(self, text, show_install=False):

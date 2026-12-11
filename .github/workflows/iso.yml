@@ -25,7 +25,7 @@ jobs:
       - name: Build the ISO
         run: |
           mkdir work && cp -r config work/
-          docker run --rm --privileged -v $PWD:/w debian:trixie bash /w/build.sh
+          docker run --rm --privileged -e GITHUB_RUN_NUMBER -v $PWD:/w debian:trixie bash /w/build.sh
       - name: Build log (last lines)
         if: always()
         run: tail -60 build.log || true
@@ -34,6 +34,18 @@ jobs:
           name: VELTHON-OS-USB
           path: VELTHON-OS-*-amd64.iso
           compression-level: 0
+      - name: VELTHON update repository (issue #5)
+        env:
+          VELTHON_REPO_SIGNING_KEY: ${{ secrets.VELTHON_REPO_SIGNING_KEY }}
+        run: |
+          # The same packages the image was built from, as an apt repository ready to publish (docs/updates.md).
+          # It is signed only when the VELTHON_REPO_SIGNING_KEY secret exists; an unsigned one must not be published.
+          python3 tools/velthon-pkg.py repo velthon-debs velthon-repo
+          tools/sign-repo.sh velthon-repo || echo "::notice::VELTHON update repository built unsigned (no signing key set up yet)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: velthon-apt-repo
+          path: velthon-repo/
       - uses: actions/upload-artifact@v4
         with:
           name: source-packages
@@ -48,6 +60,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: VELTHON-OS-USB }
       - name: Tools
@@ -55,8 +68,22 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: The next build's packages, for the update test (issue #5)
+        run: |
+          # Same files, one version newer, signed with a throw-away test key. The self-test points the virtual
+          # laptop at them and installs them with Settings' own update step.
+          NV="$(sed 's/-/~/' VERSION)+b${GITHUB_RUN_NUMBER}.1"
+          cp -r config/includes.chroot upd-src
+          python3 tools/velthon-pkg.py debs upd-src upd-debs "$NV"
+          python3 tools/velthon-pkg.py repo upd-debs upd-repo
+          export GNUPGHOME=$(mktemp -d)
+          gpg --batch --quiet --passphrase '' --quick-gen-key "VELTHON update test <test@velthon.tech>" ed25519 sign 1d
+          VELTHON_REPO_SIGNING_KEY="$(gpg --armor --export-secret-keys)" tools/sign-repo.sh upd-repo
+          gpg --export > upd-repo/velthon-test.pgp; echo "$NV" > upd-repo/version
       - name: Boot VELTHON in a virtual laptop and run the self-test
         run: |
+          # the update test's server: the virtual laptop reaches it at 10.0.2.2:8080
+          python3 -m http.server -d upd-repo 8080 > update-server.log 2>&1 &
           ISO=$(ls VELTHON-OS-*-amd64.iso | head -1); echo "testing $ISO"
           7z e -y "$ISO" live/vmlinuz live/initrd.img >/dev/null
           7z e -y -oisoboot "$ISO" boot/grub/grub.cfg boot/grub/theme.cfg boot/grub/live-theme/theme.txt isolinux/live.cfg >/dev/null || true; echo "== boot menu"; grep -h "menuentry\|submenu\|label\|loadfont" isoboot/* || true; ls -la isoboot

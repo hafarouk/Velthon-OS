@@ -2,6 +2,10 @@
 
 ## 0.1 Preview (unreleased)
 
+- VELTHON ships as Debian packages (velthon-desktop, -branding, -defaults, -hwdetect, -app-layers and the velthon-os
+  metapackage), and the image is built from them. Settings › Software updates and About show the real version and build.
+  Every build tests updating a PC from one build to the next through Settings. Signing and publishing the update
+  repository are documented in docs/updates.md. Commands moved from /usr/local/bin to /usr/bin.
 - Runs on any 64-bit PC: `velthon-hwdetect` detects the hardware at every start, applies per-model fixes and sizes
   compressed memory. The Chromebook keyboard map is now used on Chromebooks only (it used to remap F1–F10 on every PC).
 - Settings › This PC: hardware, drivers, missing firmware (one-click install), NVIDIA driver install with Secure Boot steps,

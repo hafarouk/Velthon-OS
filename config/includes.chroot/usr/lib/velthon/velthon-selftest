@@ -180,6 +180,40 @@ systemctl is-active keyd zramswap earlyoom tlp NetworkManager bluetooth lightdm 
 swapon --show >> $O/report.txt; free -m >> $O/report.txt; df -h / >> $O/report.txt
 cat /etc/os-release >> $O/report.txt; plymouth-set-default-theme >> $O/report.txt 2>&1
 ls /usr/share/themes /usr/share/icons >> $O/report.txt
+log "== VELTHON packages and updates (issue #5)"
+dpkg-query -W -f='${Package} ${Version}\n' 'velthon-*' >> $O/report.txt 2>&1
+for pk in velthon-os velthon-desktop velthon-branding velthon-defaults velthon-hwdetect velthon-app-layers; do
+  dpkg-query -W -f='${Status}' "$pk" 2>/dev/null | grep -q "install ok installed" || log "FAIL not installed as a package: $pk"
+done
+own=$(dpkg -S /usr/lib/velthon/velthon/home.py 2>/dev/null | cut -d: -f1)
+[ "$own" = velthon-desktop ] && log "OK image built from packages: $(cat /usr/share/velthon/version)" || log "FAIL home.py belongs to '${own:-no package}'"
+# The CI test serves the next build's packages at 10.0.2.2:8080 (the host as QEMU's network sees it).
+# Settings > Software updates must find them and install them with its own "Install updates" step.
+if python3 -c "import urllib.request as u; open('/tmp/velthon-test.pgp','wb').write(u.urlopen('http://10.0.2.2:8080/velthon-test.pgp', timeout=10).read())" 2>/dev/null; then
+  before=$(cat /usr/share/velthon/version)
+  want=$(python3 -c "import urllib.request as u; print(u.urlopen('http://10.0.2.2:8080/version', timeout=10).read().decode().strip())")
+  sudo install -D -m 644 /tmp/velthon-test.pgp /etc/apt/keyrings/velthon-test.pgp
+  printf 'Types: deb\nURIs: http://10.0.2.2:8080\nSuites: trixie\nComponents: main\nSigned-By: /etc/apt/keyrings/velthon-test.pgp\n' \
+    | sudo tee /etc/apt/sources.list.d/velthon-test.sources >/dev/null
+  n=$(sudo /usr/lib/velthon/velthon-admin check | tail -1)
+  log "INFO updates offered by Settings: $n (VELTHON's and Debian's)"
+  velthon-settings updates >/dev/null 2>&1 & shot 27a_settings_before_update 5; pkill -f velthon/settings.py
+  t1=$(date +%s)
+  sudo timeout 1500 /usr/lib/velthon/velthon-admin upgrade > $O/update.txt 2>&1; rc=$?
+  after=$(cat /usr/share/velthon/version)
+  log "PERF update installed in $(( $(date +%s) - t1 )) s (exit $rc)"
+  dpkg-query -W -f='${Package} ${Version}\n' 'velthon-*' >> $O/report.txt 2>&1
+  stale=$(dpkg-query -W -f='${Package} ${Version}\n' 'velthon-*' | awk -v w="$want" '$2 != w {print $1}' | grep -v archive-keyring | tr '\n' ' ')
+  if [ "$rc" = 0 ] && [ "$after" = "$want" ] && [ -z "$stale" ]; then
+    log "OK update: VELTHON $before -> $after through Settings > Software updates"
+  else
+    log "FAIL update: $before -> $after (wanted $want, exit $rc, not updated: ${stale:-none})"; tail -30 $O/update.txt >> $O/report.txt
+  fi
+  velthon-settings updates >/dev/null 2>&1 & shot 27b_settings_after_update 5; pkill -f velthon/settings.py
+  sudo rm -f /etc/apt/sources.list.d/velthon-test.sources /etc/apt/keyrings/velthon-test.pgp
+else
+  log "INFO update test skipped: no test update server at 10.0.2.2:8080"
+fi
 log "== errors"
 for f in $O/*.log; do [ -s "$f" ] && { echo "--- $f"; tail -20 "$f"; } >> $O/report.txt; done
 journalctl -b -p err --no-pager | tail -60 >> $O/report.txt
