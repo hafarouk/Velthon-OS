@@ -788,33 +788,6 @@ class More:
         for a in shown:
             self.row(a.get_display_name(), "Hidden from All Apps", self.button("Show", lambda a=a: (C.hide_app(a, False), self.show_panel("launcher")), False), None)
 
-    # ------------------------------------------------------------------ Church calendar (launcher, no verses)
-    def p_church(self):
-        from velthon import church
-        self.clear("Church calendar")
-        self.row("Calendar", "Feasts, fasts and the saint of the day on the desktop and in Calendar.",
-                 self.combo("church", [("orthodox", "Coptic Orthodox"), ("catholic", "Catholic"), ("off", "Off")], "orthodox",
-                            lambda: self.show_panel("church")), "Calendar")
-        if church.calendar() == "off":
-            return
-        self.row("Fasting reminders", "The evening before a fast begins.",
-                 self.combo("fast_reminders", [("on", "On"), ("off", "Off")], "on"), "Quiet")
-        if church.calendar() == "orthodox":
-            self.row("Agpeya prayer hours", "A gentle reminder at the prayer hours, as on the VELTHON launcher.",
-                     self.combo("agpeya", [("off", "Off"), ("three", "Morning, noon and evening"), ("seven", "All seven hours")], "off"), "Clock")
-        self.h2("Today")
-        if church.calendar() == "orthodox":
-            self.row(church.coptic_date(), church.saint() or "Saint of the day: appears once VELTHON is online", None, "Clock")
-        f, s = church.today(), church.season()
-        if f:
-            self.row("\u2726 " + f[1], "Today's feast", None, "Calendar")
-        if s:
-            self.row(s, "The season or fast we are in", None, "Quiet")
-        self.h2("Coming feasts")
-        for day, _fid, name in church.upcoming(8):
-            n = (day - __import__("datetime").date.today()).days
-            self.row(name, day.strftime("%A, %B %-d") + ("  \u00b7  today" if n == 0 else "  \u00b7  tomorrow" if n == 1 else f"  \u00b7  in {n} days"), None, None)
-
     # ------------------------------------------------------------------ Weather (launcher: city, units, forecast)
     def p_weather(self):
         import datetime

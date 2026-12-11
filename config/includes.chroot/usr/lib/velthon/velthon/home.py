@@ -23,7 +23,6 @@ sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 from velthon import clockface  # noqa: E402
 from velthon import desktop_items  # noqa: E402
-from velthon import church  # noqa: E402
 
 GLib.set_prgname("velthon-home")
 
@@ -135,8 +134,6 @@ class Home(Gtk.Window):
             GLib.timeout_add(250, self.animate)
         C.refresh_weather(self.got_weather)
         GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
-        church.fetch_saint(self.tick)                                   # today's saint, once, then every 6 hours
-        GLib.timeout_add_seconds(6 * 3600, lambda: (church.fetch_saint(self.tick), True)[1])
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
         mon.connect("changed", lambda *_: os.execv(sys.executable, [sys.executable] + sys.argv))
         self._mon = mon
@@ -186,14 +183,6 @@ class Home(Gtk.Window):
             status.pack_start(w, False, False, 0)
         self.vc_bat_parts = (self.vc_sep2, self.vc_bat, self.vc_bat_icon)
         box.pack_start(status, False, False, 0)
-        # the launcher's church line under the date: a feast in gold, or the Coptic date and today's saint
-        self.vc_church = Gtk.Label(xalign=0)
-        self.vc_church.set_halign(Gtk.Align.START)
-        self.vc_church.set_ellipsize(3)
-        self.vc_church.set_max_width_chars(70)
-        self.vc_church.set_margin_top(8)
-        self.vc_church.set_no_show_all(True)
-        box.pack_start(self.vc_church, False, False, 0)
         # the gold line is exactly as wide as the date, weather, Wi-Fi and battery line under it
         status.connect("size-allocate", lambda w, r: GLib.idle_add(self.vc_clock.set_line_width, r.width))
         ev = Gtk.Box()
@@ -311,14 +300,6 @@ class Home(Gtk.Window):
                                                                  "\uf242" if pct > 35 else "\uf243" if pct > 12 else "\uf244"))
         self.vc_clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
         self.vc_greet.set_text(f"{part}{', ' + name if name else ''}")
-        line, feast = church.church_line()
-        self.vc_church.set_visible(bool(line))
-        if line:
-            self.vc_church.set_text(line)
-            ctx = self.vc_church.get_style_context()
-            for c in ("vc-when", "vc-greet"):
-                ctx.remove_class(c)
-            ctx.add_class("vc-when" if feast else "vc-greet")
         if C.settings().get("desktop_details", True):
             ev = self.next_event()
             self.vc_event.set_visible(ev is not None)

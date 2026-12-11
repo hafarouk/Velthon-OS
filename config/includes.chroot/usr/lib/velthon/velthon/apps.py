@@ -19,7 +19,6 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
-from velthon import church  # noqa: E402
 
 DATA = os.path.expanduser("~/.local/share/velthon")
 os.makedirs(DATA, exist_ok=True)
@@ -285,8 +284,6 @@ class Calendar(App):
                 v.pack_start(Gtk.Label(label=str(d.day)), True, True, 0)
                 if self.events.get(d.isoformat()):
                     v.pack_start(self.label("●", "ap-dot"), False, False, 0)
-                elif church.feast_of(d):                      # feasts and commemorations (Settings › Church calendar)
-                    v.pack_start(self.label("\u2726", "ap-dot"), False, False, 0)
                 b.add(v)
                 sc = b.get_style_context()
                 sc.add_class("ap-day")
@@ -302,16 +299,7 @@ class Calendar(App):
         self.day_title.set_text(self.sel.strftime("%A, %B %-d"))
         for c in self.day_list.get_children():
             self.day_list.remove(c)
-        if church.calendar() == "orthodox":
-            self.day_list.pack_start(self.label(church.coptic_date(self.sel), "ap-sub", xalign=0), False, False, 0)
-        f = church.feast_of(self.sel)
-        if f:
-            fr = Gtk.Box(spacing=8)
-            fr.get_style_context().add_class("ap-card")
-            lab = self.label("\u2726  " + f[1], "ap-h2", xalign=0)
-            lab.set_line_wrap(True)
-            fr.pack_start(lab, True, True, 0)
-            self.day_list.pack_start(fr, False, False, 0)
+
         evs = sorted(self.events.get(self.sel.isoformat(), []))
         if not evs:
             self.day_list.pack_start(self.label("No events", "ap-sub", xalign=0), False, False, 0)
