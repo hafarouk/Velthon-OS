@@ -1009,3 +1009,25 @@ def on_message(sock, callback):
 
 def which(cmd):
     return shutil.which(cmd) is not None
+
+
+def velthon_menu(ev):
+    """Right-click on the VELTHON logo (Dock, taskbar): All Apps, Settings and the power actions."""
+    from gi.repository import Gtk as _G
+    m = _G.Menu()
+
+    def add(label, *cmd):
+        mi = _G.MenuItem(label=label)
+        mi.connect("activate", lambda *_: run(*cmd))
+        m.append(mi)
+    add("All Apps", "velthon-launchpad")
+    add("Settings", "velthon-settings")
+    m.append(_G.SeparatorMenuItem())
+    add("Lock", "velthon-session", "lock")
+    add("Sleep", "sh", "-c", "velthon-session lock; systemctl suspend")
+    add("Restart", "systemctl", "reboot")
+    add("Shut down", "systemctl", "poweroff")
+    add("More power options…", "velthon-session", "power")
+    m.show_all()
+    m.popup_at_pointer(ev)
+    return m

@@ -111,7 +111,7 @@ class Bar(Gtk.Window):
         .vb-ind {{ background: transparent; border-radius: 2px; }}
         .vb-ind.open {{ background: {C.with_alpha(t["muted"], 0.9)}; }}
         .vb-ind.focus {{ background: {t["accent"]}; }}
-        .vb-start {{ background: {t["accent"]}; border-radius: 10px; }}
+        .vb-start {{ background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 10px; }}
         .vb-search {{ background: {C.with_alpha(t["text"], 0.07)}; border: 1px solid {t["edge"]}; border-radius: 16px;
                       padding: 4px 14px; color: {t["muted"]}; font-size: 13px; }}
         .vb-tray {{ color: {t["text"]}; font-size: 13px; }}
@@ -137,13 +137,13 @@ class Bar(Gtk.Window):
     def start_button(self):
         b = Gtk.Button()
         b.get_style_context().add_class("vb-btn")
-        hint.attach(b, "Start — all apps")
+        hint.attach(b, "Start — all apps · right-click for Shut down")
         box = Gtk.Box()
         box.get_style_context().add_class("vb-start")
         px = self.icon_px - 2
         box.set_size_request(px + 6, px + 6)
         try:
-            pb = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-mark-ink.svg", px - 6, px - 6)
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-mark-color.svg", px - 4, px - 4)
             im = Gtk.Image.new_from_pixbuf(pb)
         except Exception:
             im = Gtk.Label(label="V")
@@ -151,6 +151,7 @@ class Bar(Gtk.Window):
         box.add(im)
         b.add(box)
         b.connect("clicked", lambda *_: C.run("velthon-launchpad"))
+        b.connect("button-press-event", lambda _b, e: (setattr(self, "_menu", C.velthon_menu(e)), True)[1] if e.button == 3 else False)
         return b
 
     def app_button(self, a):

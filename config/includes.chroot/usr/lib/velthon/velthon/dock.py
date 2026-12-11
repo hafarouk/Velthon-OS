@@ -32,7 +32,7 @@ class Item:
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         col.set_valign(Gtk.Align.END)
         self.tile = Gtk.Box()
-        self.tile.get_style_context().add_class("v-gold-v" if kind == "v" else "v-tile")
+        self.tile.get_style_context().add_class("v-logo" if kind == "v" else "v-tile")
         self.tile.set_halign(Gtk.Align.CENTER)
         self.img = Gtk.Image()
         self.img.set_halign(Gtk.Align.CENTER)
@@ -46,7 +46,7 @@ class Item:
         col.pack_start(self.tile, False, False, 0)
         col.pack_start(self.dot, False, False, 0)
         self.box.add(col)
-        name = {"v": "All apps", "trash": "Trash", "downloads": "Downloads"}.get(kind) or app.get_display_name()
+        name = {"v": "All Apps · right-click for Shut down", "trash": "Trash", "downloads": "Downloads"}.get(kind) or app.get_display_name()
         hint.attach(self.box, name)      # VELTHON's own hover name (GTK tooltips showed as a blank box)
         self.box.connect("button-release-event", self.on_click)
         self.load()
@@ -55,7 +55,7 @@ class Item:
         size = self.dock.size
         big = int(size * 1.55)
         if self.kind == "v":
-            self.base = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-mark-ink.svg", big, big)
+            self.base = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-mark-color.svg", big, big)
         elif self.kind == "trash":
             self.base = C.icon("user-trash", big)
         elif self.kind == "downloads":
@@ -68,7 +68,7 @@ class Item:
         self.scale = scale
         size = self.dock.size
         tile = int(size * scale)
-        inner = int(tile * (0.5 if self.kind == "v" else 0.56))
+        inner = int(tile * (0.66 if self.kind == "v" else 0.56))
         self.tile.set_size_request(tile, tile)
         if self.base is not None:
             self.img.set_from_pixbuf(self.base.scale_simple(max(inner, 8), max(inner, 8), GdkPixbuf.InterpType.BILINEAR))
@@ -80,6 +80,9 @@ class Item:
     def on_click(self, _w, ev):
         if ev.button == 3 and self.kind == "app":
             self.dock.menu(self, ev)
+            return True
+        if ev.button == 3 and self.kind == "v":
+            self._menu = C.velthon_menu(ev)     # keep a reference so the menu stays open
             return True
         if ev.button != 1:
             return False
@@ -168,7 +171,8 @@ class Dock(Gtk.Window):
         .v-dock {{ background: {glass}; border: 1px solid {edge}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
                    box-shadow: {shadow}; margin: 0 {SHADOW}px {SHADOW}px {SHADOW}px; }}
         .v-tile {{ background: {tile}; border: {ring}; border-radius: 30%; }}
-        .v-gold-v {{ background: {t['accent']}; border-radius: 999px; box-shadow: 0 0 18px alpha({t['accent']}, 0.45); }}
+        .v-logo {{ background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 30%;
+                   box-shadow: 0 2px 8px rgba(0,0,0,0.25); }}
         .v-dot {{ border-radius: 3px; background: transparent; }}
         .v-dot.on {{ background: {t['accent']}; }}
         .v-sep {{ background: {t['edge']}; min-width: 1px; margin: 8px 6px 10px 6px; }}
