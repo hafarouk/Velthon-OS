@@ -3,6 +3,7 @@
   Debian    — the system's own package archive (apt), installed with the administrator password
   Flathub   — Linux apps in a sandbox (flathub.org), installed for this user
   F-Droid   — open-source Android apps (f-droid.org), checked against F-Droid's signed list, installed in Android apps
+  Windows   — winget's open catalogue (MIT licence); installers from each publisher's own address, checked, run with Wine
 
 Nothing here signs in anywhere or reads any store's private data. Each source is asked only when you search."""
 import json
@@ -121,7 +122,98 @@ def fdroid_install(pkg):
     return r.returncode == 0, [(r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout + r.stderr).strip() else "installed"]
 
 
-SOURCES = {"Debian": (debian, debian_install), "Flathub": (flathub, flathub_install), "F-Droid": (fdroid, fdroid_install)}
+# ------------------------------------------------------------------ Windows (winget's open catalogue)
+# Microsoft's winget package list is open (MIT licence). VELTHON reads its index for names, publishers and licences;
+# each installer is downloaded from the publisher's own address in the manifest, checked against the manifest's
+# SHA-256, and opened with Windows apps (Wine). Nothing is signed in to and no store account is used.
+WINGET = "https://cdn.winget.microsoft.com/cache"
+
+
+def _winget_db():
+    import sqlite3
+    import zipfile
+    os.makedirs(CACHE, exist_ok=True)
+    db = os.path.join(CACHE, "winget-index.db")
+    if not os.path.exists(db) or time.time() - os.path.getmtime(db) > 86400:
+        msix = os.path.join(CACHE, "winget-source.msix")
+        with open(msix, "wb") as fh:
+            fh.write(_get(WINGET + "/source.msix", timeout=120))
+        with zipfile.ZipFile(msix) as z:
+            with open(db + ".tmp", "wb") as fh:
+                fh.write(z.read("Public/index.db"))
+        os.replace(db + ".tmp", db)
+        os.remove(msix)
+    return sqlite3.connect(db)
+
+
+def _winget_path(con, part):
+    parts = []
+    while part:
+        row = con.execute("SELECT parent, pathpart FROM pathparts WHERE rowid = ?", (part,)).fetchone()
+        if not row:
+            break
+        part, name = row
+        parts.append(name)
+    return "/".join(reversed(parts))
+
+
+def windows(q, limit=12):
+    con = _winget_db()
+    rows = con.execute(
+        "SELECT ids.id, names.name, versions.version, manifest.pathpart FROM manifest "
+        "JOIN ids ON manifest.id = ids.rowid JOIN names ON manifest.name = names.rowid "
+        "JOIN versions ON manifest.version = versions.rowid "
+        "WHERE names.name LIKE ? OR ids.id LIKE ? ORDER BY names.name", (f"%{q}%", f"%{q}%")).fetchall()
+    newest = {}
+    for pid, name, ver, part in rows:      # newest version of each app
+        def key(v):
+            return [int(x) if x.isdigit() else 0 for x in re.split(r"[.-]", v)]
+        if pid not in newest or key(ver) > key(newest[pid][1]):
+            newest[pid] = (name, ver, part)
+    res = []
+    for pid, (name, ver, part) in list(newest.items())[:limit]:
+        res.append({"source": "Windows", "id": pid, "name": name, "summary": f"Windows program, version {ver}, runs with Windows apps (Wine)",
+                    "maker": pid.split(".")[0], "licence": "see the publisher", "manifest": _winget_path(con, part)})
+    return res
+
+
+def windows_install(pid):
+    import hashlib
+    import yaml
+    hit = [r for r in windows(pid, 50) if r["id"] == pid]
+    if not hit:
+        return False, ["not found in the Windows catalogue"]
+    man = yaml.safe_load(_get(WINGET + "/" + hit[0]["manifest"], timeout=60))
+    inst = [i for i in (man.get("Installers") or []) if (i.get("InstallerType") or man.get("InstallerType") or "").lower()
+            in ("exe", "msi", "nullsoft", "inno", "burn", "wix", "portable")]
+    inst.sort(key=lambda i: {"x64": 0, "x86": 1}.get(i.get("Architecture"), 9))
+    if not inst:
+        return False, ["no Windows installer that runs with Wine"]
+    i = inst[0]
+    url = i.get("InstallerUrl", "")
+    if not url.startswith("https://"):
+        return False, ["the installer address isn't a secure https address"]
+    data = _get(url, timeout=900)
+    if hashlib.sha256(data).hexdigest().lower() != str(i.get("InstallerSha256", "")).lower():
+        return False, ["the download didn't match the catalogue's checksum, so it wasn't opened"]
+    name = os.path.basename(urllib.parse.urlparse(url).path) or (pid + ".exe")
+    if not re.search(r"\.(exe|msi)$", name, re.I):
+        name += ".msi" if (i.get("InstallerType") or "").lower() in ("msi", "wix") else ".exe"
+    d = os.path.expanduser("~/Downloads")
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name)
+    with open(path, "wb") as fh:
+        fh.write(data)
+    import sys
+    sys.path.insert(0, "/usr/lib/velthon")
+    from velthon import trust
+    trust.remember(trust.digest(path))    # the user chose it in the Store; checksum matched the catalogue
+    subprocess.Popen(["velthon-exe", path])
+    return True, [f"{man.get('PackageName', pid)} by {man.get('Publisher', 'its publisher')} ({man.get('License', 'see the publisher')}) is opening"]
+
+
+SOURCES = {"Debian": (debian, debian_install), "Flathub": (flathub, flathub_install), "F-Droid": (fdroid, fdroid_install),
+           "Windows": (windows, windows_install)}
 
 
 def search(q, sources=None, limit=8):
@@ -142,8 +234,8 @@ def install(source, app_id):
         import sys
         sys.path.insert(0, sys_path)
         from velthon import installer
-        kind = {"Debian": "deb", "Flathub": "flatpak", "F-Droid": "android"}[source]
-        key = {"deb": "deb:", "flatpak": "flatpak:", "android": "android:"}[kind] + app_id
+        kind = {"Debian": "deb", "Flathub": "flatpak", "F-Droid": "android", "Windows": "windows"}[source]
+        key = kind + ":" + app_id
         installer.record({"key": key, "kind": kind, "name": app_id, "source": source,
                           **({"package": app_id} if kind == "deb" else {"app": app_id} if kind == "flatpak" else {})})
     return ok, msg[0] if msg else ""

@@ -109,7 +109,7 @@ for k in "appimage:hello-test-1-0-x86-64-appimage" "web:test-site"; do velthon-i
 rm -rf "$T"
 # VELTHON Store search across Debian, Flathub and F-Droid (the internet sources are noted, not failed, if unreachable)
 python3 /usr/lib/velthon/velthon/catalog.py gimp > $O/store-search.txt 2>&1
-for src in Debian Flathub F-Droid; do
+for src in Debian Flathub F-Droid Windows; do
   n=$(grep -c "^$src	" $O/store-search.txt)
   if [ "$n" -gt 0 ]; then log "OK store search $src: $n results"
   elif [ "$src" = Debian ]; then log "FAIL store search Debian: no results"
