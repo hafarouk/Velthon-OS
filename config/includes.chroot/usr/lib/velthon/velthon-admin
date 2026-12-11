@@ -98,6 +98,7 @@ case "$1" in
   release-disks) # before the installer starts: free every disk except the USB stick VELTHON started from.
             # A partition that is mounted or used as swap keeps the old partition table busy in the kernel,
             # and then the installer can't create its new partitions on that disk.
+            lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS 2>/dev/null; cat /proc/swaps
             src=$(findmnt -no SOURCE /run/live/medium 2>/dev/null)
             live=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1); [ -n "$live" ] || live=$(basename "$src" 2>/dev/null)
             live=${live:+/dev/${live#/dev/}}

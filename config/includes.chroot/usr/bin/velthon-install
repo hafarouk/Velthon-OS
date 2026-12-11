@@ -9,5 +9,9 @@ pkill -f velthon/dock.py; pkill -f velthon/launchpad.py; pkill -f velthon/search
 sudo /usr/lib/velthon/velthon-admin release-disks >"$HOME/.cache/velthon/release-disks.log" 2>&1
 sudo -E env QT_QPA_PLATFORM="wayland;xcb" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
   DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" calamares
+# keep the installer's own log where you can find it (Documents), so a failed install can be looked into
+mkdir -p "$HOME/Documents"
+sudo cat /root/.cache/calamares/session.log > "$HOME/Documents/VELTHON installer log.txt" 2>/dev/null || true
+cp "$HOME/.cache/velthon/release-disks.log" "$HOME/Documents/VELTHON disks before install.txt" 2>/dev/null || true
 # closed without restarting: the live desktop gets its Dock back
 velthon-dock >/dev/null 2>&1 &
