@@ -5,3 +5,5 @@
 for s in lxc-net.service blueman-mechanism.service; do
   systemctl disable "$s" 2>/dev/null && echo "VELTHON: $s starts on demand only" || true
 done
+# App file types for the VELTHON Installer (.xapk, .snap)
+update-mime-database /usr/share/mime >/dev/null 2>&1 || true

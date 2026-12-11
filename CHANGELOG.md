@@ -18,6 +18,9 @@
   build makes VELTHON-OS-<version>-source.iso to publish next to the image. The licence notice says so.
 - Starts with Secure Boot on: the image uses Debian's signed boot files. Every build starts it through its own boot
   menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot, and fails if the desktop doesn't come up.
+- VELTHON Installer: double-click any app file (.exe, .msi, .apk, .xapk, .deb, Flatpak, AppImage) to see its name,
+  publisher and size with a safety note, then install it into All Apps; .rpm and .snap get a clear explanation.
+  Websites can be added as apps. App Center › Added by you removes them again.
 - Licences: each App Center app shows its maker, licence and where it comes from; Settings › About › Licences lists
   every package with its licence and credits the icon themes and fonts; the build fails if Microsoft fonts, Google
   apps or ARM translation add-ons ever get in.

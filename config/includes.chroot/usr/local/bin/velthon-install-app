@@ -1,0 +1,3 @@
+#!/bin/sh
+# VELTHON Installer: every kind of app file (.exe .msi .apk .xapk .deb .flatpak .flatpakref .AppImage; .rpm and .snap explained)
+exec python3 /usr/lib/velthon/velthon/installer.py "$@"

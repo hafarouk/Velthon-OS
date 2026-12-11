@@ -82,6 +82,26 @@ print(time.strftime("%H:%M:%S ") + ("OK folders: " if "Work" in names and (not t
 PY
 velthon-launchpad >/dev/null 2>&1 & shot 03b_folders_custom 6; pkill -f velthon/launchpad.py
 python3 -c 'import sys; sys.path.insert(0, "/usr/lib/velthon"); from velthon import common as C; C.reset_folders()'
+# VELTHON Installer: an AppImage, a website as an app and a .deb, each added to All Apps and removed again
+T=$(mktemp -d)
+printf '#!/bin/sh\nexit 0\n' > "$T/Hello-Test-1.0-x86_64.AppImage"
+r=$(velthon-install-app --yes "$T/Hello-Test-1.0-x86_64.AppImage" 2>&1 | tail -1)
+[ -f "$HOME/.local/share/applications/appimage-hello-test-1-0-x86-64-appimage.desktop" ] && log "OK installer AppImage: $r" || log "FAIL installer AppImage: $r"
+velthon-install-app --webapp "Test Site" example.com >/dev/null 2>&1
+[ -f "$HOME/.local/share/applications/velthon-web-test-site.desktop" ] && log "OK installer web app" || log "FAIL installer web app"
+mkdir -p "$T/deb/DEBIAN" "$T/deb/usr/share/applications"
+printf 'Package: velthon-hello\nVersion: 1.0\nArchitecture: all\nMaintainer: VELTHON test <test@velthon.tech>\nDescription: Test package\n' > "$T/deb/DEBIAN/control"
+printf '[Desktop Entry]\nType=Application\nName=Hello Deb\nExec=true\n' > "$T/deb/usr/share/applications/velthon-hello.desktop"
+dpkg-deb --build "$T/deb" "$T/velthon-hello.deb" >/dev/null 2>&1
+sudo /usr/lib/velthon/velthon-admin deb-install "$T/velthon-hello.deb" >> $O/report.txt 2>&1
+dpkg -s velthon-hello >/dev/null 2>&1 && log "OK installer .deb installed" || log "FAIL installer .deb not installed"
+sudo /usr/lib/velthon/velthon-admin deb-remove velthon-hello >/dev/null 2>&1
+dpkg -s velthon-hello >/dev/null 2>&1 && log "FAIL installer .deb not removed" || log "OK installer .deb removed"
+velthon-store "Added by you" >/dev/null 2>&1 &
+sleep 5; grim "$O/25_store_added.png" && log "SHOT 25_store_added" || log "NOSHOT 25_store_added"; pkill -f velthon/store.py
+for k in "appimage:hello-test-1-0-x86-64-appimage" "web:test-site"; do velthon-install-app --remove "$k" >/dev/null 2>&1; done
+[ -f "$HOME/.local/share/applications/velthon-web-test-site.desktop" ] && log "FAIL installer remove" || log "OK installer remove"
+rm -rf "$T"
 pkill -f velthon/settings.py; shot 02_home_dock 3
 velthon-launchpad >$O/launchpad.log 2>&1 & shot 03_launchpad 6; pkill -f velthon/launchpad.py
 velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3; wtype -k Escape; pkill -f velthon/search.py

@@ -1,6 +1,7 @@
 """VELTHON App Center — curated laptop apps installed with one click.
 The base system stays light; bigger apps (Office, Mail & Calendar, Windows apps…) are added only when wanted.
 Installs run through /usr/lib/velthon/velthon-admin install <id>, which only accepts the ids listed in CATALOG."""
+import json
 import os
 import shutil
 import subprocess
@@ -109,13 +110,18 @@ class Store(Gtk.Window):
         h.pack_start(title, False, False, 0)
         side.pack_start(h, False, False, 10)
         self.cats = {}
-        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Games", "Installed"):
+        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Games", "Installed", "Added by you"):
             b = Gtk.Button(label=cat)
             b.get_style_context().add_class("ap-cat")
             b.get_child().set_xalign(0)
             b.connect("clicked", lambda _b, c=cat: self.show_cat(c))
             side.pack_start(b, False, False, 0)
             self.cats[cat] = b
+        web = Gtk.Button(label="+  Website as an app")
+        web.get_style_context().add_class("ap-cat")
+        web.get_child().set_xalign(0)
+        web.connect("clicked", lambda *_: self.add_web_app())
+        side.pack_end(web, False, False, 0)
         root.pack_start(side, False, False, 0)
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         right.set_border_width(18)
@@ -133,7 +139,9 @@ class Store(Gtk.Window):
         self.busy = set()
         self.show_all()
         self.show_cat("All apps")
-        if focus:
+        if focus in self.cats:          # velthon-store "Added by you" opens that list
+            self.show_cat(focus)
+        elif focus:
             for it in CATALOG:
                 if it[0] == focus and not installed(it[6]):
                     self.get(it)
@@ -144,6 +152,9 @@ class Store(Gtk.Window):
             (b.get_style_context().add_class if c == cat else b.get_style_context().remove_class)("on")
         for ch in self.list.get_children():
             self.list.remove(ch)
+        if cat == "Added by you":
+            self.show_added()
+            return
         for it in CATALOG:
             if cat == "Installed" and not installed(it[6]):
                 continue
@@ -151,6 +162,70 @@ class Store(Gtk.Window):
                 continue
             self.list.pack_start(self.row(it), False, False, 0)
         self.list.show_all()
+
+    # ---------------------------------------------------------- apps added from files and websites
+    def show_added(self):
+        try:
+            items = json.loads(subprocess.run(["velthon-install-app", "--list"], capture_output=True, text=True).stdout or "[]")
+        except Exception:
+            items = []
+        if not items:
+            lab = Gtk.Label(label="Apps you install by double-clicking a file (.exe, .apk, .deb, Flatpak, AppImage) and websites "
+                                  "you add as apps show up here, so you can remove them again.", xalign=0)
+            lab.set_line_wrap(True)
+            lab.get_style_context().add_class("ap-note")
+            self.list.pack_start(lab, False, False, 12)
+        kinds = {"windows": ("Windows program", "Spaces"), "android": ("Android app", "Android"), "deb": ("Linux package", "Install"),
+                 "flatpak": ("Flatpak app", "Store"), "appimage": ("AppImage app", "Store"), "web": ("Website app", "Browser")}
+        for e in items:
+            what, vicon = kinds.get(e.get("kind"), ("App", "Store"))
+            r = Gtk.Box(spacing=14)
+            r.get_style_context().add_class("ap-row")
+            r.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon if vicon in C.VICONS else "Store", 32, C.icon_color())), False, False, 0)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            n = Gtk.Label(label=e.get("name", "App"), xalign=0)
+            n.get_style_context().add_class("ap-name")
+            d = Gtk.Label(label=f"{what}  ·  added {e.get('added', '')}", xalign=0)
+            d.get_style_context().add_class("ap-desc")
+            v.pack_start(n, False, False, 0)
+            v.pack_start(d, False, False, 0)
+            r.pack_start(v, True, True, 0)
+            if e.get("kind") in ("windows", "android"):
+                hint = Gtk.Label(label="Uninstall from All Apps" if e["kind"] == "android" else "Use its own uninstaller")
+                hint.get_style_context().add_class("ap-size")
+                r.pack_end(hint, False, False, 0)
+            else:
+                b = Gtk.Button(label="Remove")
+                b.get_style_context().add_class("ap-open")
+                b.connect("clicked", lambda *_, k=e["key"]: self.remove_added(k))
+                r.pack_end(b, False, False, 0)
+            self.list.pack_start(r, False, False, 0)
+        self.list.show_all()
+
+    def remove_added(self, key):
+        subprocess.run(["velthon-install-app", "--remove", key])
+        self.show_cat("Added by you")
+
+    def add_web_app(self):
+        d = Gtk.Dialog(title="Website as an app", transient_for=self, modal=True)
+        d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        d.add_button("Add", Gtk.ResponseType.OK)
+        box = d.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(14)
+        name, url = Gtk.Entry(placeholder_text="Name, for example Outlook"), Gtk.Entry(placeholder_text="Address, for example outlook.office.com")
+        tip = Gtk.Label(label="It opens in its own window and shows up in All Apps and the Dock.", xalign=0)
+        tip.get_style_context().add_class("ap-note")
+        for w in (name, url, tip):
+            box.pack_start(w, False, False, 0)
+        d.show_all()
+        ok = d.run() == Gtk.ResponseType.OK
+        n, u = name.get_text().strip(), url.get_text().strip()
+        d.destroy()
+        if ok and n and u:
+            p = subprocess.run(["velthon-install-app", "--webapp", n, u], capture_output=True, text=True)
+            subprocess.Popen(["notify-send", "-a", "App Center", n, (p.stdout.strip() or "Added to All Apps.")])
+            self.show_cat("Added by you")
 
     def row(self, it):
         aid, name, desc, _cat, size, vicon, cmd, run = it
