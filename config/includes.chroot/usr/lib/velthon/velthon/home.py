@@ -81,8 +81,10 @@ class BigClock(Gtk.DrawingArea):
         cr.move_to(x, y)
         PangoCairo.show_layout(cr, lay)
         cr.restore()
-        # the line: from the first digit to the right end of the space, overlapping the digits' base by a sliver
-        top, h, right = ink.height - 2, self.line, a.width
+        # the line: exactly under the time, from the first digit to the last (like the phone lock screen),
+        # overlapping the digits' base by a sliver
+        top, h = ink.height - 2, self.line
+        right = min(a.width, round(ink.width * self.NARROW) + 2)
         r = h / 2
         cr.set_source_rgb(*self.accent)
         cr.new_sub_path()
@@ -209,18 +211,13 @@ class Home(Gtk.Window):
         except Exception:
             hgt = 768
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        box.set_halign(Gtk.Align.FILL)
+        # the phone lock screen, centred: status row, the big clock on its line, then the next event and greeting
+        box.set_halign(Gtk.Align.CENTER)
         box.set_valign(Gtk.Align.START)
-        box.set_margin_top(int(hgt * 0.13))
-        box.set_margin_start(80)
-        box.set_margin_end(80)
-        self.vc_clock = BigClock(self.clock_px(), *self.vc_colors)
-        self.vc_clock.set_halign(Gtk.Align.FILL)
-        box.pack_start(self.vc_clock, False, False, 0)
-        # under the line, from the left: status row, next event, greeting (small text)
+        box.set_margin_top(int(hgt * 0.09))
         status = Gtk.Box(spacing=0)
-        status.set_halign(Gtk.Align.START)
-        status.set_margin_top(22)
+        status.set_halign(Gtk.Align.CENTER)
+        status.set_margin_bottom(int(hgt * 0.05))
         self.vc_date = Gtk.Label()
         self.vc_net_icon, self.vc_net = Gtk.Label(), Gtk.Label()
         self.vc_bat, self.vc_bat_icon = Gtk.Label(), Gtk.Label()
@@ -238,9 +235,12 @@ class Home(Gtk.Window):
             status.pack_start(w, False, False, 0)
         self.vc_bat_parts = (self.vc_sep2, self.vc_bat, self.vc_bat_icon)
         box.pack_start(status, False, False, 0)
+        self.vc_clock = BigClock(self.clock_px(), *self.vc_colors)
+        self.vc_clock.set_halign(Gtk.Align.CENTER)
+        box.pack_start(self.vc_clock, False, False, 0)
         ev = Gtk.Box()
-        ev.set_halign(Gtk.Align.START)
-        ev.set_margin_top(10)
+        ev.set_halign(Gtk.Align.CENTER)
+        ev.set_margin_top(26)
         self.vc_when, self.vc_what = Gtk.Label(), Gtk.Label()
         self.vc_what.set_ellipsize(3)  # Pango.EllipsizeMode.END
         self.vc_what.set_max_width_chars(48)
@@ -250,13 +250,13 @@ class Home(Gtk.Window):
             ev.pack_start(w, False, False, 0)
         self.vc_event = ev
         box.pack_start(ev, False, False, 0)
-        self.vc_greet = Gtk.Label(xalign=0)
-        self.vc_greet.set_halign(Gtk.Align.START)
+        self.vc_greet = Gtk.Label(xalign=0.5)
+        self.vc_greet.set_halign(Gtk.Align.CENTER)
         self.vc_greet.get_style_context().add_class("vc-greet")
         self.vc_greet.set_margin_top(10)
         box.pack_start(self.vc_greet, False, False, 0)
         self.vc_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)  # the search pill and setup button move here
-        self.vc_holder.set_halign(Gtk.Align.START)
+        self.vc_holder.set_halign(Gtk.Align.CENTER)
         self.vc_holder.set_margin_top(28)
         box.pack_start(self.vc_holder, False, False, 0)
         return box
@@ -273,7 +273,7 @@ class Home(Gtk.Window):
                 self.vc_holder.pack_start(w, False, False, 0)
             pill.set_margin_top(0)
             for w in (pill, self.setup):
-                w.set_halign(Gtk.Align.START)
+                w.set_halign(Gtk.Align.CENTER)
             self.vc_holder.show_all()
             for w in (self.vc_greet, self.vc_event):
                 w.set_no_show_all(not details)
