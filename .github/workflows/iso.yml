@@ -11,7 +11,7 @@ on:
         default: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +55,7 @@ jobs:
             VERSION
   test:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 100
     permissions:
       contents: write
@@ -65,7 +65,7 @@ jobs:
         with: { name: VELTHON-OS-USB }
       - name: Tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft*; sudo apt-get update -qq || true; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: The next build's packages, for the update test (issue #5)
@@ -144,7 +144,7 @@ jobs:
     # Start the image through its own boot menu on an older BIOS PC, a UEFI PC and a UEFI PC with Secure Boot on;
     # each must reach the desktop with a clean start-up check (issue #9).
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -156,7 +156,7 @@ jobs:
         with: { name: VELTHON-OS-USB }
       - name: Tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft*; sudo apt-get update -qq || true; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           ls /usr/share/OVMF
@@ -173,7 +173,7 @@ jobs:
     # The whole install, as on the owner's Acer Chromebook: the installer puts VELTHON on an eMMC-style disk that held
     # ChromeOS, then the installed disk has to start alone and bring up the desktop (tools/install-check.sh).
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
       contents: write
@@ -187,7 +187,7 @@ jobs:
         with: { name: VELTHON-OS-USB }
       - name: Tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
+          sudo rm -f /etc/apt/sources.list.d/microsoft*; sudo apt-get update -qq || true; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools dosfstools p7zip-full imagemagick socat >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Install onto an eMMC disk that held ChromeOS, then start the installed system (${{ matrix.laptop }})
@@ -218,7 +218,7 @@ jobs:
     # Run the workflow by hand with "source_image" ticked to get VELTHON-OS-<version>-source.iso,
     # and publish it next to the ISO it belongs to (issue #6).
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
