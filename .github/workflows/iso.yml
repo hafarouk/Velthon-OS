@@ -201,7 +201,7 @@ jobs:
         if: always()
         run: |
           B="shots-$GITHUB_REF_NAME-$N"; mkdir -p pub
-          cp install-*/*.png pub/ 2>/dev/null; cp -r install-*/r1 pub/1-install 2>/dev/null; cp -r install-*/r2 pub/2-installed 2>/dev/null
+          cp install-*/*.png pub/ 2>/dev/null || true; cp -r install-*/r1 pub/1-install 2>/dev/null || true; cp -r install-*/r2 pub/2-installed 2>/dev/null || true
           cd pub && git init -q && git checkout -q -b "$B" && git config user.name "VELTHON test" && git config user.email "test@velthon.tech"
           git add -A && git commit -qm "Install test ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$B" || true
       - uses: actions/upload-artifact@v4

@@ -65,7 +65,8 @@ if grep -q "velthon.test=install" /proc/cmdline; then
   log "== full install onto an eMMC disk that held ChromeOS"
   SD=$(lsblk -dnpo NAME | grep -m1 mmcblk)
   if [ -z "$SD" ]; then log "FAIL no eMMC-style disk"; log "== done"; finish; exit 0; fi
-  for t in mkfs.fat mkfs.ext4 sfdisk; do command -v $t >/dev/null || log "FAIL the installer needs $t, which is missing"; done
+  # the installer runs as administrator, whose PATH has /usr/sbin (a normal user's doesn't)
+  for t in mkfs.fat mkfs.ext4 sfdisk; do sudo sh -c "command -v $t" >/dev/null || log "FAIL the installer needs $t, which is missing"; done
   chromeos
   # like a live system that has ChromeOS's own partition open and uses its swap
   sudo mkdir -p /tmp/vt-state && sudo mount "${SD}p12" /tmp/vt-state && sudo swapon "${SD}p4"
@@ -121,6 +122,7 @@ US
     sudo grep -qE "ViewModule.*finished|finished@finished|Installation finished|All done" $L 2>/dev/null && \
       ! pgrep -f "unsquashfs|rsync|grub-install|update-initramfs|apt-get" >/dev/null && { state=done; break; }
     [ $((m % 4)) = 0 ] && shot "30_install_9_${m}" 0
+    [ $((m % 2)) = 0 ] && { echo "-- install minute $((m / 2)): $(sudo tail -1 $L 2>/dev/null | cut -c1-160)"; } >> $O/report.txt
   done
   sleep 5; shot 30_install_10_end 1
   sudo cp $L $O/calamares-session.log 2>/dev/null; sudo chmod a+r $O/calamares-session.log 2>/dev/null
