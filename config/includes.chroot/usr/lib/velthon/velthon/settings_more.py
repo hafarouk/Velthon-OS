@@ -345,6 +345,147 @@ class More:
                        else "Couldn't create the work profile: " + out.strip()[-120:])
         self.admin("adduser", user, name, stdin=pw + "\n", done=done)
 
+    # ------------------------------------------------------------------ Modes and Dock styles
+    def style_card(self, key, name, about, on, fn):
+        """A small drawn preview of a Dock style (or mode), with its name; the chosen one has the gold ring."""
+        b = Gtk.Button()
+        b.get_style_context().add_class("v-flat")
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        v.get_style_context().add_class("st-swatch")
+        if on:
+            v.get_style_context().add_class("on")
+        da = Gtk.DrawingArea()
+        da.set_size_request(168, 96)
+        da.connect("draw", self.draw_style_preview, key)
+        v.pack_start(da, False, False, 0)
+        l = Gtk.Label(label=name, xalign=0)
+        l.get_style_context().add_class("st-txt")
+        v.pack_start(l, False, False, 0)
+        a = Gtk.Label(label=about, xalign=0)
+        a.set_line_wrap(True)
+        a.set_max_width_chars(26)
+        a.get_style_context().add_class("st-sub")
+        v.pack_start(a, False, False, 0)
+        b.add(v)
+        b.connect("clicked", lambda *_: fn())
+        return b
+
+    def draw_style_preview(self, w, cr, key):
+        import math
+        from gi.repository import Gdk
+        t = C.theme()
+        a = w.get_allocation()
+        W, H = a.width, a.height
+        rg = Gdk.RGBA()
+
+        def col(c, alpha=None):
+            rg.parse(c)
+            cr.set_source_rgba(rg.red, rg.green, rg.blue, rg.alpha if alpha is None else alpha)
+
+        def rr(x, y, w_, h_, r):
+            cr.new_sub_path()
+            cr.arc(x + w_ - r, y + r, r, -math.pi / 2, 0)
+            cr.arc(x + w_ - r, y + h_ - r, r, 0, math.pi / 2)
+            cr.arc(x + r, y + h_ - r, r, math.pi / 2, math.pi)
+            cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+            cr.close_path()
+        rr(0, 0, W, H, 10)
+        cr.clip()
+        col(t["bg"])
+        cr.paint()
+        col(t["surface"], 0.95)                 # a window
+        rr(W * 0.2, 16, W * 0.6, H * 0.42, 4)
+        cr.fill()
+        top = key in ("dock", "side", "everyday", "web")
+        if top:
+            col(t["glass"], 0.9)
+            cr.rectangle(0, 0, W, 8)
+            cr.fill()
+        acc = t["accent"]
+        if key in ("dock", "everyday", "web"):
+            col(t["glass"], 0.95)
+            rr(W * 0.22, H - 22, W * 0.56, 16, 6)
+            cr.fill()
+            for i in range(7):
+                col(acc if i == 3 else t["muted"], 1 if i == 3 else 0.8)
+                cr.arc(W * 0.27 + i * W * 0.077, H - 14, 4.2 if i == 3 else 3.4, 0, 6.3)
+                cr.fill()
+        elif key in ("taskbar", "work"):
+            col(t["surface"])
+            cr.rectangle(0, H - 16, W, 16)
+            cr.fill()
+            col(acc)
+            rr(5, H - 13, 10, 10, 2)
+            cr.fill()
+            col(t["muted"], 0.5)
+            rr(19, H - 12, 30, 8, 4)
+            cr.fill()
+            for i in range(5):
+                col(t["muted"], 0.85)
+                rr(W * 0.38 + i * 12, H - 12, 8, 8, 2)
+                cr.fill()
+            col(t["text"], 0.8)
+            cr.rectangle(W - 26, H - 11, 20, 3)
+            cr.rectangle(W - 26, H - 6, 14, 2)
+            cr.fill()
+        elif key in ("shelf", "student"):
+            col(t["glass"], 0.6)
+            cr.rectangle(0, H - 18, W, 18)
+            cr.fill()
+            col(acc)
+            cr.arc(10, H - 9, 5, 0, 6.3)
+            cr.fill()
+            for i in range(5):
+                col(t["muted"], 0.85)
+                cr.arc(W * 0.36 + i * 11, H - 9, 3.6, 0, 6.3)
+                cr.fill()
+            col(t["glass"], 0.95)
+            rr(W - 42, H - 15, 36, 12, 6)
+            cr.fill()
+        elif key == "side":
+            col(t["glass"], 0.95)
+            rr(4, 14, 14, H - 22, 5)
+            cr.fill()
+            col(acc)
+            cr.arc(11, 22, 4, 0, 6.3)
+            cr.fill()
+            for i in range(5):
+                col(t["muted"], 0.85)
+                cr.arc(11, 34 + i * 10, 3, 0, 6.3)
+                cr.fill()
+        return False
+
+    def p_modes(self):
+        self.clear("Modes")
+        cur = C.settings().get("mode", "everyday")
+        intro = Gtk.Label(label="One choice sets up the whole laptop for what you do: the theme with its icons and wallpaper, "
+                                "the Dock or taskbar, the window buttons, the apps you see first and suggested apps. "
+                                "You can still change any part afterwards.", xalign=0)
+        intro.set_line_wrap(True)
+        intro.set_max_width_chars(70)
+        intro.get_style_context().add_class("st-sub")
+        self.body.pack_start(intro, False, False, 0)
+        flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE,
+                           column_spacing=12, row_spacing=12, homogeneous=True)
+        for key, m in C.MODES.items():
+            flow.add(self.style_card(key, m["name"], m["about"], key == cur, lambda k=key: self.set_mode(k)))
+        self.body.pack_start(flow, False, False, 0)
+        m = C.MODES.get(cur, C.MODES["everyday"])
+        if m.get("suggest"):
+            self.h2(f"Suggested for {m['name']}")
+            names = {"office": "Office", "office-lite": "Office Lite", "mail": "Mail & Calendar", "remote": "Remote desktop",
+                     "vlc": "VLC", "chromium": "Chromium"}
+            for k in m["suggest"]:
+                self.row(names.get(k, k), "From the App Center", self.button("Get", lambda k=k: C.run("velthon-store", k), False), "Store")
+
+    def set_mode(self, key):
+        C.apply_mode(key)
+        import shutil
+        shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
+        subprocess.Popen(["velthon-session", "apply-theme"])
+        self.toast(f"{C.MODES[key]['name']} mode is on.")
+        GLib.timeout_add(1800, lambda: (self.show_panel("modes"), False)[1])
+
     # ------------------------------------------------------------------ App Center and Windows apps
     def p_apps(self):
         self.clear("App Center")

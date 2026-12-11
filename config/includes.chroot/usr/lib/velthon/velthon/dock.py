@@ -229,6 +229,8 @@ class Dock(Gtk.Window):
             GtkLayerShell.set_exclusive_zone(self, self.size + PAD + 6 + SHADOW)
 
     def reload(self):
+        if C.settings().get("dock_style", "dock") != "dock":   # another style chosen: the bar takes over
+            os.execv(sys.executable, [sys.executable] + sys.argv)
         self.s = C.settings()
         self.reduced = C.reduced_effects()
         self.size = int(self.s["dock_size"])
@@ -324,7 +326,12 @@ class Dock(Gtk.Window):
 
 def main():
     sock = C.single_instance("dock")
-    if sock is None:
+    if not sock:
+        return
+    style = C.settings().get("dock_style", "dock")
+    if style in ("taskbar", "shelf", "side"):
+        from velthon import taskbar
+        taskbar.run(style)
         return
     Dock()
     Gtk.main()

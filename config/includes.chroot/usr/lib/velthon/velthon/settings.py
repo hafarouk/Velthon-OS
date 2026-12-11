@@ -20,7 +20,8 @@ PANELS = [
     # key, name, icon, sidebar section
     ("setup", "Set up VELTHON", "emblem-default", ""),
     ("wifi", "Wi‑Fi", "network-wireless", "Network"), ("bluetooth", "Bluetooth", "bluetooth", "Network"),
-    ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock", "user-desktop", "Personal"),
+    ("modes", "Modes", "Spaces", "Personal"),
+    ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock & taskbar", "user-desktop", "Personal"),
     ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),
     ("display", "Display", "video-display", "Personal"), ("access", "Accessibility", "preferences-desktop-accessibility", "Personal"),
     ("mouse", "Mouse & touchpad", "input-mouse", "Devices"), ("keyboard", "Keyboard", "input-keyboard", "Devices"),
@@ -699,8 +700,32 @@ class Settings(More, Gtk.Window):
         os.execv(sys.executable, [sys.executable, sys.argv[0], "appearance"])
 
     def p_dock(self):
-        self.clear("Dock")
+        self.clear("Dock & taskbar")
         s = C.settings()
+        self.h2("Style")
+        flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE,
+                           column_spacing=12, row_spacing=12, homogeneous=True)
+        for key, name, about in C.DOCK_STYLES:
+            flow.add(self.style_card(key, name, about, s.get("dock_style", "dock") == key,
+                                     lambda k=key: (C.save(dock_style=k), subprocess.Popen(["velthon-session", "apply-theme"]),
+                                                    GLib.timeout_add(1500, lambda: (self.show_panel("dock"), False)[1]))))
+        self.body.pack_start(flow, False, False, 0)
+        self.h2("Window buttons")
+        box = Gtk.Box(spacing=6)
+        for key, name, about in C.WINDOW_BUTTONS:
+            b = Gtk.Button(label=name)
+            b.set_tooltip_text(about)
+            b.get_style_context().add_class("st-btn" if s.get("window_buttons", "velthon") == key else "st-btn2")
+            b.connect("clicked", lambda _b, k=key: (C.save(window_buttons=k), subprocess.Popen(["velthon-session", "apply-theme"]),
+                                                    GLib.timeout_add(1200, lambda: (self.show_panel("dock"), False)[1])))
+            box.pack_start(b, False, False, 0)
+        self.row("Title-bar buttons", "Round VELTHON buttons on the left, or classic buttons on the right", box, "Display")
+        if s.get("dock_style", "dock") == "taskbar":
+            self.row("Centre the taskbar apps", "Off: apps sit next to Search on the left",
+                     self.switch(s.get("taskbar_center", True), lambda v: C.save(taskbar_center=v)), "Spaces")
+        if s.get("dock_style", "dock") != "dock":
+            return
+        self.h2("Dock")
         self.row("Icon size", None, self.slider(32, 72, s["dock_size"], lambda v: C.save(dock_size=v)), "zoom-in")
         t = C.theme()
         self.h2("Glass")

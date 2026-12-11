@@ -240,7 +240,7 @@ velthon-search >$O/search.log 2>&1 & sleep 3; wtype "12*7"; shot 04_search_sum 3
 velthon-search >/dev/null 2>&1 & sleep 3; wtype "fi"; shot 05_search_apps 4; pkill -f velthon/search.py
 swaync-client -op; shot 06_control_center 3; swaync-client -cp
 velthon-menu >/dev/null 2>&1 & shot 07_velthon_menu 3; pkill -x fuzzel
-for p in setup wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
+for p in setup modes wifi appearance dock android keyboard about thispc mouse datetime users accounts notifications storage printers defaults updates apps windows; do velthon-settings $p >$O/settings-$p.log 2>&1 & shot 08_settings_$p 5; pkill -f velthon/settings.py; done
 velthon-settings legal >$O/settings-legal.log 2>&1 & shot 08_settings_legal 5; pkill -f velthon/settings.py
 velthon-settings licences >/dev/null 2>&1 & shot 08_settings_licences 7; pkill -f velthon/settings.py
 for a in notes calendar clock; do velthon-$a >$O/app-$a.log 2>&1 & shot 19_app_$a 5; pkill -f "velthon/apps.py $a"; done
@@ -280,6 +280,19 @@ for k in daylight midnight ocean graphite ivory-light; do
 done
 cp "$HOME/.cache/velthon/labwc.log" $O/labwc.log 2>/dev/null
 velthon-store >$O/store.log 2>&1 & shot 25_app_center 7; pkill -f velthon/store.py
+# Modes: each sets theme, icons, wallpaper, Dock style, window buttons and pinned apps (Work = Windows-style taskbar)
+for m in student work web; do
+  python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.apply_mode('$m')" >>$O/modes.log 2>&1
+  velthon-session apply-theme >/dev/null 2>&1; rm -rf "$HOME/.cache/velthon/icons"; sleep 6
+  mousepad >/dev/null 2>&1 & sleep 3
+  shot "26_mode_${m}" 3; pkill -x mousepad
+  { echo "== mode $m"; pgrep -af "waybar|dock.py" ; tail -5 "$HOME/.cache/velthon/dock.log" 2>/dev/null; grep -o "<name>[^<]*</name>\|<layout>[^<]*</layout>" "$HOME/.config/labwc/rc.xml"; } >> $O/modes.log 2>&1
+  pgrep -f velthon/dock.py >/dev/null && log "OK mode $m: Dock or taskbar running" || log "FAIL mode $m: no Dock or taskbar"
+done
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.apply_mode('everyday'); C.save(dock_style='side')"
+velthon-session apply-theme >/dev/null 2>&1; sleep 6; shot 26_dock_side 3
+velthon-settings modes >/dev/null 2>&1 & shot 26_settings_modes 6; pkill -f velthon/settings.py
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(dock_style='dock', mode_chosen=False)"
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.apply_theme_pack("gold-night")'
 velthon-session apply-theme >/dev/null 2>&1; sleep 4
 log "== Android support"

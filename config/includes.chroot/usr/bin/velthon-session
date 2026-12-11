@@ -10,7 +10,13 @@ gtk_theme() {
   gsettings set org.gnome.desktop.interface gtk-theme "$g"
   gsettings set org.gnome.desktop.interface icon-theme "$i"
   gsettings set org.gnome.desktop.interface color-scheme "$s"
-  sed -i "s#<name>VELTHON-[A-Za-z]*</name>#<name>$l</name>#" "$HOME/.config/labwc/rc.xml" 2>/dev/null
+  # window buttons: VELTHON round (left) or Classic (minimise, maximise, close on the right, like Windows)
+  wb=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print(C.settings().get("window_buttons","velthon"))' 2>/dev/null || echo velthon)
+  if [ "$wb" = classic ]; then l=$(echo "$l" | sed 's/VELTHON-/VELTHON-Classic-/'); lay=":iconify,max,close"; else lay="close,iconify,max:"; fi
+  sed -i "s#<name>VELTHON-[A-Za-z-]*</name>#<name>$l</name>#; s#<layout>[^<]*</layout>#<layout>$lay</layout>#" "$HOME/.config/labwc/rc.xml" 2>/dev/null
+}
+top_bar() {   # the menu bar at the top: only with the Dock and Side Dock styles
+  python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;sys.exit(0 if C.top_bar_wanted() else 1)' 2>/dev/null
 }
 case "$cmd" in
   start)
@@ -27,7 +33,7 @@ case "$cmd" in
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
     velthon-home &
-    waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
+    top_bar && waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
     velthon-dock &
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &
     # Wi-Fi and Bluetooth live in the menu bar and Settings; their extra tray apps are left out to save memory
@@ -56,7 +62,7 @@ case "$cmd" in
     labwc --reconfigure
     L="$HOME/.cache/velthon"; mkdir -p "$L"
     pkill -x waybar; sleep 0.3
-    waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" >"$L/waybar.log" 2>&1 &
+    top_bar && waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" >"$L/waybar.log" 2>&1 &
     swaync-client -rs >/dev/null 2>&1
     rm -rf "$HOME/.cache/velthon/icons"; pkill -f velthon/dock.py
     for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -f velthon/dock.py >/dev/null || break; sleep 0.2; done

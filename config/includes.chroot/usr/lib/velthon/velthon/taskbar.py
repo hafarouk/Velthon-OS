@@ -1,0 +1,361 @@
+"""VELTHON bars — the other Dock styles (Settings › Dock › Style):
+
+taskbar  VELTHON Taskbar: a full-width bar like a Windows PC, with the VELTHON button (start) on the left, a search box,
+         pinned and open apps with a line under open ones, and on the right Wi-Fi, sound, battery, the clock and
+         notifications. There is no top menu bar in this style.
+shelf    VELTHON Shelf: a full-width see-through shelf like a Chromebook — the VELTHON button on the left, apps in the
+         middle, a status pill (clock, Wi-Fi, battery) on the right. No top menu bar.
+side     VELTHON Side Dock: a slim column on the left edge of the screen, the menu bar stays at the top.
+"""
+import glob
+import os
+import subprocess
+import sys
+import time
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C  # noqa: E402
+
+
+def network():
+    up = []
+    for d in glob.glob("/sys/class/net/*"):
+        n = os.path.basename(d)
+        if n == "lo" or n.startswith(("docker", "veth", "waydroid", "virbr", "br-")):
+            continue
+        try:
+            if open(os.path.join(d, "operstate")).read().strip() == "up":
+                up.append(os.path.isdir(os.path.join(d, "wireless")))
+        except OSError:
+            pass
+    return ("", "Wi-Fi") if True in up else (("", "Ethernet") if up else ("", "Offline"))
+
+
+def battery():
+    for d in sorted(glob.glob("/sys/class/power_supply/BAT*")):
+        try:
+            pct = int(open(os.path.join(d, "capacity")).read().strip())
+            chg = open(os.path.join(d, "status")).read().strip() in ("Charging", "Full")
+            icon = "" if chg else ["", "", "", "", ""][min(4, pct // 21)]
+            return pct, icon
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+class Bar(Gtk.Window):
+    def __init__(self, style):
+        super().__init__()
+        self.style_name = style
+        self.s = C.settings()
+        self.vertical = style == "side"
+        self.icon_px = 28 if style == "taskbar" else (34 if style == "shelf" else 30)
+        self.items = {}
+        self.set_app_paintable(True)
+        vis = self.get_screen().get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_namespace(self, "velthon-dock")
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
+        E = GtkLayerShell.Edge
+        if self.vertical:
+            for e in (E.LEFT, E.TOP, E.BOTTOM):
+                GtkLayerShell.set_anchor(self, e, True)
+            GtkLayerShell.set_margin(self, E.TOP, 10)
+            GtkLayerShell.set_margin(self, E.BOTTOM, 10)
+            GtkLayerShell.set_margin(self, E.LEFT, 8)
+        else:
+            for e in (E.LEFT, E.RIGHT, E.BOTTOM):
+                GtkLayerShell.set_anchor(self, e, True)
+        self.connect("draw", self.clear_bg)
+        self.connect("destroy", Gtk.main_quit)
+        self.build()
+        self.show_all()
+        GLib.timeout_add_seconds(2, self.poll)
+        GLib.timeout_add_seconds(5, self.tick)
+        mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        mon.connect("changed", lambda *_: GLib.timeout_add(300, self.reload))
+        self._mon = mon
+        Gio.AppInfoMonitor.get().connect("changed", lambda *_: GLib.timeout_add(800, self.reload))
+
+    def clear_bg(self, _w, cr):
+        import cairo
+        cr.set_operator(cairo.OPERATOR_CLEAR)
+        cr.paint()
+        cr.set_operator(cairo.OPERATOR_OVER)
+        return False
+
+    # ------------------------------------------------------------------ look
+    def css(self):
+        t = C.theme()
+        solid = C.with_alpha(t["surface"], 0.97) if not t["dark"] else C.with_alpha(t["bg"], 0.94)
+        glass = C.with_alpha(t["glass"], 0.85)
+        bar_bg = {"taskbar": solid, "shelf": C.with_alpha(t["glass"], 0.55), "side": glass}[self.style_name]
+        border = "border-top: 1px solid %s;" % t["edge"] if self.style_name == "taskbar" else "border: 1px solid %s;" % t["edge"]
+        radius = "0" if self.style_name == "taskbar" else ("0" if self.style_name == "shelf" else "18px")
+        hover = C.with_alpha(t["text"], 0.08)
+        return f"""
+        window, window.background, .background {{ background-color: transparent; background-image: none; }}
+        .vb-bar {{ background: {bar_bg}; {border} border-radius: {radius}; padding: {"8px 6px" if self.vertical else "3px 8px"}; }}
+        .vb-btn {{ background: transparent; border: none; box-shadow: none; border-radius: 8px; padding: 4px; min-width: 0; min-height: 0; }}
+        .vb-btn:hover {{ background: {hover}; }}
+        .vb-btn.open {{ background: {C.with_alpha(t["text"], 0.05)}; }}
+        .vb-ind {{ background: transparent; border-radius: 2px; }}
+        .vb-ind.open {{ background: {C.with_alpha(t["muted"], 0.9)}; }}
+        .vb-ind.focus {{ background: {t["accent"]}; }}
+        .vb-start {{ background: {t["accent"]}; border-radius: 10px; }}
+        .vb-search {{ background: {C.with_alpha(t["text"], 0.07)}; border: 1px solid {t["edge"]}; border-radius: 16px;
+                      padding: 4px 14px; color: {t["muted"]}; font-size: 13px; }}
+        .vb-tray {{ color: {t["text"]}; font-size: 13px; }}
+        .vb-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 13px; color: {t["text"]}; }}
+        .vb-time {{ color: {t["text"]}; font-size: 12px; font-weight: 600; }}
+        .vb-date {{ color: {t["muted"]}; font-size: 11px; }}
+        .vb-pill {{ background: {C.with_alpha(t["glass"], 0.85)}; border: 1px solid {t["edge"]}; border-radius: 18px; padding: 4px 12px; }}
+        .vb-sep {{ background: {t["edge"]}; min-width: 1px; min-height: 1px; margin: 6px 4px; }}
+        """
+
+    # ------------------------------------------------------------------ content
+    def pinned(self):
+        apps = C.all_apps()
+        out = []
+        for p in self.s.get("dock_pins", []):
+            pl = p.lower()
+            hit = next((a for a in apps if C.app_id(a).lower() == pl), None) or \
+                next((a for a in apps if C.app_id(a).lower().split(".")[-1] == pl), None)
+            if hit and hit not in out:
+                out.append(hit)
+        return out
+
+    def start_button(self):
+        b = Gtk.Button()
+        b.get_style_context().add_class("vb-btn")
+        b.set_tooltip_text("Start — all apps")
+        box = Gtk.Box()
+        box.get_style_context().add_class("vb-start")
+        px = self.icon_px - 2
+        box.set_size_request(px + 6, px + 6)
+        try:
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-mark-ink.svg", px - 6, px - 6)
+            im = Gtk.Image.new_from_pixbuf(pb)
+        except Exception:
+            im = Gtk.Label(label="V")
+        im.set_hexpand(True)
+        box.add(im)
+        b.add(box)
+        b.connect("clicked", lambda *_: C.run("velthon-launchpad"))
+        return b
+
+    def app_button(self, a):
+        b = Gtk.Button()
+        b.get_style_context().add_class("vb-btn")
+        b.set_tooltip_text(a.get_display_name())
+        col = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL if self.vertical else Gtk.Orientation.VERTICAL, spacing=2)
+        img = Gtk.Image.new_from_pixbuf(C.icon(a, self.icon_px))
+        ind = Gtk.Box()
+        ind.get_style_context().add_class("vb-ind")
+        if self.vertical:
+            ind.set_size_request(3, 14)
+            ind.set_valign(Gtk.Align.CENTER)
+            col.pack_start(ind, False, False, 0)
+            col.pack_start(img, False, False, 0)
+        else:
+            ind.set_size_request(14 if self.style_name == "taskbar" else 5, 3)
+            ind.set_halign(Gtk.Align.CENTER)
+            col.pack_start(img, False, False, 0)
+            col.pack_start(ind, False, False, 0)
+        b.add(col)
+        b.connect("clicked", lambda *_: C.launch(a))
+        b.connect("button-release-event", lambda w, ev: self.menu(a, ev) if ev.button == 3 else False)
+        b.ind = ind
+        return b
+
+    def tray(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if self.vertical else Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.net_l = Gtk.Label()
+        self.vol_l = Gtk.Label(label="")
+        self.bat_l = Gtk.Label()
+        for w in (self.net_l, self.vol_l, self.bat_l):
+            w.get_style_context().add_class("vb-icon")
+        net = Gtk.Button()
+        net.get_style_context().add_class("vb-btn")
+        net.add(self.net_l)
+        net.connect("clicked", lambda *_: C.run("velthon-settings", "wifi"))
+        vol = Gtk.Button()
+        vol.get_style_context().add_class("vb-btn")
+        vol.add(self.vol_l)
+        vol.connect("clicked", lambda *_: C.run("velthon-settings", "sound"))
+        batb = Gtk.Button()
+        batb.get_style_context().add_class("vb-btn")
+        bb = Gtk.Box(spacing=4)
+        self.bat_pct = Gtk.Label()
+        self.bat_pct.get_style_context().add_class("vb-tray")
+        bb.pack_start(self.bat_l, False, False, 0)
+        bb.pack_start(self.bat_pct, False, False, 0)
+        batb.add(bb)
+        batb.connect("clicked", lambda *_: C.run("velthon-settings", "battery"))
+        clock = Gtk.Button()
+        clock.get_style_context().add_class("vb-btn")
+        cv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.time_l, self.date_l = Gtk.Label(), Gtk.Label()
+        self.time_l.get_style_context().add_class("vb-time")
+        self.date_l.get_style_context().add_class("vb-date")
+        cv.pack_start(self.time_l, False, False, 0)
+        if self.style_name == "taskbar":
+            cv.pack_start(self.date_l, False, False, 0)
+        clock.add(cv)
+        clock.connect("clicked", lambda *_: C.run("velthon-calendar"))
+        bell = Gtk.Button()
+        bell.get_style_context().add_class("vb-btn")
+        bl = Gtk.Label(label="")
+        bl.get_style_context().add_class("vb-icon")
+        bell.add(bl)
+        bell.set_tooltip_text("Control Center and notifications")
+        bell.connect("clicked", lambda *_: subprocess.Popen(["swaync-client", "-t", "-sw"]))
+        for w in (net, vol, batb, clock, bell):
+            box.pack_start(w, False, False, 0)
+        if self.style_name == "shelf":
+            pill = Gtk.Box()
+            pill.get_style_context().add_class("vb-pill")
+            pill.add(box)
+            return pill
+        return box
+
+    def build(self):
+        self.s = C.settings()
+        self.prov = getattr(self, "prov", None)
+        if self.prov:
+            Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), self.prov)
+        self.prov = C.apply_css(self.css())
+        for c in self.get_children():
+            self.remove(c)
+        self.items = {}
+        orient = Gtk.Orientation.VERTICAL if self.vertical else Gtk.Orientation.HORIZONTAL
+        bar = Gtk.Box(orientation=orient, spacing=4)
+        bar.get_style_context().add_class("vb-bar")
+        self.apps_box = Gtk.Box(orientation=orient, spacing=4)
+        self.extra_box = Gtk.Box(orientation=orient, spacing=4)
+        for a in self.pinned():
+            btn = self.app_button(a)
+            self.items[C.app_id(a)] = btn
+            self.apps_box.pack_start(btn, False, False, 0)
+        self.apps_box.pack_start(self.extra_box, False, False, 0)
+        if self.style_name == "taskbar":
+            # Windows-style: start and search on the left, apps next to them, tray and clock on the right
+            bar.pack_start(self.start_button(), False, False, 0)
+            sb = Gtk.Button()
+            sb.get_style_context().add_class("vb-btn")
+            sl = Gtk.Label(label="⌕  Search", xalign=0)
+            sl.get_style_context().add_class("vb-search")
+            sl.set_size_request(190, -1)
+            sb.add(sl)
+            sb.connect("clicked", lambda *_: C.run("velthon-search"))
+            bar.pack_start(sb, False, False, 4)
+            if self.s.get("taskbar_center", True):
+                bar.set_center_widget(self.apps_box)
+            else:
+                bar.pack_start(self.apps_box, False, False, 6)
+            bar.pack_end(self.tray(), False, False, 4)
+            self.set_size_request(-1, self.icon_px + 18)
+            GtkLayerShell.set_exclusive_zone(self, self.icon_px + 18)
+        elif self.style_name == "shelf":
+            bar.pack_start(self.start_button(), False, False, 4)
+            bar.set_center_widget(self.apps_box)
+            bar.pack_end(self.tray(), False, False, 4)
+            GtkLayerShell.set_exclusive_zone(self, self.icon_px + 18)
+        else:  # side
+            bar.pack_start(self.start_button(), False, False, 2)
+            sep = Gtk.Box()
+            sep.get_style_context().add_class("vb-sep")
+            bar.pack_start(sep, False, False, 0)
+            bar.pack_start(self.apps_box, False, False, 0)
+            trash = Gtk.Button()
+            trash.get_style_context().add_class("vb-btn")
+            trash.add(Gtk.Image.new_from_pixbuf(C.icon("user-trash", self.icon_px)))
+            trash.set_tooltip_text("Trash")
+            trash.connect("clicked", lambda *_: C.run("thunar", "trash:///"))
+            bar.pack_end(trash, False, False, 2)
+            GtkLayerShell.set_exclusive_zone(self, self.icon_px + 30)
+        self.add(bar)
+        self.extras = []
+        self.show_all()
+        self.tick()
+        self.poll()
+
+    def reload(self):
+        st = C.settings().get("dock_style", "dock")
+        if st != self.style_name:      # switched style: the right program takes over
+            os.execv(sys.executable, [sys.executable, os.path.join(os.path.dirname(__file__), "dock.py")])
+        self.build()
+        return False
+
+    # ------------------------------------------------------------------ live state
+    def poll(self):
+        ids = C.running_ids()
+        active = C.active_id() if hasattr(C, "active_id") else None
+        pinned = set(self.items)
+        for aid, btn in self.items.items():
+            a = next((x for x in C.all_apps() if C.app_id(x) == aid), None)
+            on = bool(a and C.is_running(a, ids))
+            ctx = btn.ind.get_style_context()
+            (ctx.add_class if on else ctx.remove_class)("open")
+            (ctx.add_class if on and active == aid else ctx.remove_class)("focus")
+        running = [a for a in C.all_apps() if C.app_id(a) not in pinned | {"velthon-home", "velthon-dock"} and C.is_running(a, ids)]
+        want = [C.app_id(a) for a in running]
+        if want != [C.app_id(b.app) for b in self.extras]:
+            for b in self.extras:
+                self.extra_box.remove(b)
+            self.extras = []
+            for a in running:
+                b = self.app_button(a)
+                b.app = a
+                b.ind.get_style_context().add_class("open")
+                self.extras.append(b)
+                self.extra_box.pack_start(b, False, False, 0)
+            self.extra_box.show_all()
+        return True
+
+    def tick(self):
+        if not hasattr(self, "time_l"):
+            return True
+        c24 = C.settings().get("clock24")
+        self.time_l.set_text(time.strftime("%H:%M" if c24 else "%-I:%M %p"))
+        self.date_l.set_text(time.strftime("%Y-%m-%d" if c24 else "%-m/%-d/%Y"))
+        icon, name = network()
+        self.net_l.set_text(icon)
+        self.net_l.get_parent().set_tooltip_text(name)
+        b = battery()
+        if b:
+            self.bat_l.set_text(b[1])
+            self.bat_pct.set_text(f"{b[0]}%")
+        else:
+            self.bat_l.get_parent().get_parent().hide()
+        return True
+
+    def menu(self, a, ev):
+        m = Gtk.Menu()
+        pins = list(C.settings().get("dock_pins", []))
+        aid = C.app_id(a)
+
+        def add(label, fn):
+            mi = Gtk.MenuItem(label=label)
+            mi.connect("activate", lambda *_: fn())
+            m.append(mi)
+        add("Open", lambda: C.launch(a))
+        add("Unpin" if aid in pins else "Pin", lambda: C.save(dock_pins=[p for p in pins if p != aid] if aid in pins else pins + [aid]))
+        if C.is_running(a, C.running_ids()):
+            add("Close", lambda: C.close_app(a))
+        m.show_all()
+        m.popup_at_pointer(ev)
+        return True
+
+
+def run(style):
+    Bar(style)
+    Gtk.main()

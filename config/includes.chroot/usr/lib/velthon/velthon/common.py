@@ -36,6 +36,10 @@ DEFAULTS = {
     "icon_scale": 1.0,
     "intro": True,
     "dock_size": 42,
+    "dock_style": "dock",
+    "window_buttons": "velthon",
+    "mode": "everyday",
+    "taskbar_center": True,
     "dock_magnify": False,
     "dock_autohide": False,
     "dock_pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
@@ -95,6 +99,66 @@ def gtk_icon_theme(t=None):
     t = t or theme()
     name = t.get("gtk_icons", "Papirus-Dark" if t["dark"] else "Papirus-Light")
     return name if os.path.isdir(f"/usr/share/icons/{name}") else ("Papirus-Dark" if t["dark"] else "Papirus-Light")
+
+
+# ------------------------------------------------------------------ Dock styles and window buttons
+DOCK_STYLES = [
+    ("dock", "VELTHON Dock", "Floating Dock at the bottom with the gold V in the middle, menu bar at the top"),
+    ("taskbar", "VELTHON Taskbar", "Full-width bar like a Windows PC: VELTHON start button, search, apps, clock and tray"),
+    ("shelf", "VELTHON Shelf", "See-through shelf like a Chromebook: start on the left, apps in the middle, status on the right"),
+    ("side", "VELTHON Side Dock", "Slim column on the left edge, menu bar at the top"),
+]
+WINDOW_BUTTONS = [
+    ("velthon", "VELTHON round", "Three round colour buttons on the left of the title bar"),
+    ("classic", "Classic", "Minimise, maximise and close on the right, like a Windows PC"),
+]
+
+
+def top_bar_wanted(s=None):
+    """The menu bar at the top shows with the Dock and Side Dock styles; Taskbar and Shelf carry their own clock and tray."""
+    s = s or settings()
+    return s.get("dock_style", "dock") in ("dock", "side")
+
+
+# ------------------------------------------------------------------ Modes: one choice sets up the whole laptop
+MODES = {
+    "everyday": {"name": "Everyday", "about": "The VELTHON look: gold Dock, menu bar, your apps",
+                 "theme": "gold-night", "dock_style": "dock", "window_buttons": "velthon",
+                 "pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-store", "celluloid", "foot", "velthon-settings"],
+                 "web": [], "suggest": ["office-lite", "vlc"], "dnd": False},
+    "student": {"name": "Student", "about": "Classes and homework: notes, calendar, calculator, timer and focus",
+                "theme": "daylight", "dock_style": "shelf", "window_buttons": "velthon",
+                "pins": ["firefox-esr", "thunar", "velthon-notes", "velthon-calendar", "velthon-calculator", "velthon-clock",
+                         "velthon-recorder", "velthon-web-google-classroom", "velthon-web-wikipedia", "velthon-store"],
+                "web": [("Google Classroom", "https://classroom.google.com"), ("Wikipedia", "https://www.wikipedia.org")],
+                "suggest": ["office", "office-lite"], "dnd": False},
+    "work": {"name": "Work", "about": "Office work: Windows-style taskbar, mail, calendar, documents and meetings",
+             "theme": "graphite", "dock_style": "taskbar", "window_buttons": "classic",
+             "pins": ["firefox-esr", "thunar", "evolution", "org.gnome.evolution", "velthon-calendar", "libreoffice-writer", "libreoffice-calc",
+                      "velthon-web-outlook", "velthon-web-teams", "remmina", "velthon-notes", "foot", "velthon-settings"],
+             "web": [("Outlook", "https://outlook.office.com"), ("Teams", "https://teams.microsoft.com")],
+             "suggest": ["office", "mail", "remote"], "dnd": False},
+    "web": {"name": "Web & media", "about": "Browsing, videos, music and chat, with big friendly icons",
+            "theme": "ocean", "dock_style": "dock", "window_buttons": "velthon",
+            "pins": ["firefox-esr", "velthon-web-youtube", "velthon-web-gmail", "velthon-web-whatsapp", "celluloid",
+                     "audacious", "thunar", "velthon-store"],
+            "web": [("YouTube", "https://www.youtube.com"), ("Gmail", "https://mail.google.com"), ("WhatsApp", "https://web.whatsapp.com")],
+            "suggest": ["vlc", "chromium"], "dnd": False},
+}
+
+
+def apply_mode(key):
+    """Switch the laptop to a mode: theme (colours, icons, wallpaper), Dock style, window buttons, pinned apps and web apps."""
+    m = MODES.get(key, MODES["everyday"])
+    for name, url in m.get("web", []):
+        try:
+            from velthon import installer
+            installer.add_web_app(name, url)
+        except Exception:
+            pass
+    apply_theme_pack(m["theme"])
+    save(mode=key, mode_chosen=True, dock_style=m["dock_style"], window_buttons=m["window_buttons"], dock_pins=m["pins"],
+         dock_size=40 if m["dock_style"] == "dock" else settings().get("dock_size", 42))
 
 
 def apply_theme_pack(key):
@@ -668,6 +732,7 @@ def setup_steps():
         ("Connect to Wi‑Fi", wifi, ["velthon-settings", "wifi"]),
         ("Install VELTHON on this laptop", installed, ["velthon-install"]),
         ("Turn on Android apps", android, ["velthon-android"]),
+        ("Choose a mode: Everyday, Student, Work or Web", settings().get("mode_chosen", False), ["velthon-settings", "modes"]),
         ("Choose your theme", os.path.exists(os.path.join(CONF_DIR, "theme-chosen")), ["velthon-settings", "appearance"]),
     ]
 
