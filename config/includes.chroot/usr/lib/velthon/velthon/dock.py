@@ -14,6 +14,7 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa:
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
+from velthon import hint  # noqa: E402
 
 GLib.set_prgname("velthon-dock")
 
@@ -46,7 +47,7 @@ class Item:
         col.pack_start(self.dot, False, False, 0)
         self.box.add(col)
         name = {"v": "All apps", "trash": "Trash", "downloads": "Downloads"}.get(kind) or app.get_display_name()
-        self.box.set_tooltip_text(name)
+        hint.attach(self.box, name)      # VELTHON's own hover name (GTK tooltips showed as a blank box)
         self.box.connect("button-release-event", self.on_click)
         self.load()
 

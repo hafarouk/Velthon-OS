@@ -17,7 +17,17 @@ from velthon import common as C  # noqa: E402
 
 GLib.set_prgname("velthon-launchpad")
 
-ICON = 48  # scaled by Settings › Icon size inside C.icon
+def _screen_h():
+    try:
+        return Gdk.Display.get_default().get_monitor(0).get_geometry().height
+    except Exception:
+        return 768
+
+
+SH = _screen_h()
+# laptop-sized and easy to read: sizes follow the screen (at 1366x768: 64 px icons, 124 px folders)
+ICON = max(56, min(96, round(SH * 0.083)))   # scaled by Settings › Icon size inside C.icon
+FOLDER = max(108, min(176, round(SH * 0.162)))
 
 
 class AllApps(Gtk.Window):
@@ -37,12 +47,15 @@ class AllApps(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; }}
-        .lp-title {{ color: {t['text']}; font-size: 12px; font-weight: 500; }}
-        .lp-tab {{ color: {t['muted']}; font-size: 13px; padding: 6px 4px; border-bottom: 3px solid transparent; }}
+        .lp-title {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
+        .lp-tab {{ color: {t['muted']}; font-size: 16px; font-weight: 600; padding: 8px 6px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
-        .lp-folder {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 24px; padding: 9px; }}
-        .lp-head {{ color: {t['text']}; font-size: 21px; }}
-        flowboxchild {{ border-radius: 18px; padding: 8px 6px; min-width: 96px; }}
+        .lp-folder {{ background: linear-gradient(to bottom, {"rgba(255,255,255,0.80)" if not t['dark'] else "#1B1B1F"}, {"rgba(255,255,255,0.62)" if not t['dark'] else "#0B0B0D"});
+                      border: 1.5px solid alpha({t['accent']}, 0.55); border-radius: 30px; padding: 14px;
+                      box-shadow: 0 6px 18px rgba(0,0,0,0.35); }}
+        .lp-head {{ color: {t['text']}; font-size: 26px; font-weight: 600; }}
+        .lp-search {{ font-size: 17px; padding: 10px 18px; border-radius: 16px; min-height: 26px; }}
+        flowboxchild {{ border-radius: 22px; padding: 12px 8px; min-width: {FOLDER + 16}px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)
         self.dim = C.rgb01(t["bg"]) + (1.0,)   # solid: nothing behind All Apps shows through
@@ -66,7 +79,9 @@ class AllApps(Gtk.Window):
         self.search.set_placeholder_text("Search apps")
         self.search.get_style_context().add_class("v-entry")
         self.search.set_halign(Gtk.Align.CENTER)
-        self.search.set_size_request(380, -1)
+        self.search.set_size_request(520, -1)
+        self.search.get_style_context().add_class("lp-search")
+        self.search.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "system-search-symbolic")
         self.search.connect("changed", lambda *_: self.render())
         self.search.connect("activate", self.open_first)
         col.pack_start(self.search, False, False, 0)
@@ -113,11 +128,11 @@ class AllApps(Gtk.Window):
         self.grid.set_valign(Gtk.Align.START)
         self.grid.set_halign(Gtk.Align.CENTER)
         self.grid.set_homogeneous(True)
-        self.grid.set_max_children_per_line(7)
+        self.grid.set_max_children_per_line(6)
         self.grid.set_min_children_per_line(3)
-        self.grid.set_row_spacing(22)
-        self.grid.set_column_spacing(26)
-        self.grid.set_margin_top(18)
+        self.grid.set_row_spacing(30)
+        self.grid.set_column_spacing(40)
+        self.grid.set_margin_top(28)
         self.grid.set_selection_mode(Gtk.SelectionMode.NONE)
         scroll.add(self.grid)
         col.pack_start(scroll, True, True, 0)
@@ -152,7 +167,7 @@ class AllApps(Gtk.Window):
         tile.add(img)
         name = Gtk.Label(label=label)
         name.set_ellipsize(Pango.EllipsizeMode.END)
-        name.set_max_width_chars(14)
+        name.set_max_width_chars(16)
         name.get_style_context().add_class("lp-title")
         box.pack_start(tile, False, False, 0)
         box.pack_start(name, False, False, 0)
@@ -172,9 +187,9 @@ class AllApps(Gtk.Window):
         ev = Gtk.EventBox()
         ev.set_visible_window(False)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        # a folder is exactly the size of an app tile, with four tiny previews inside
-        side = round(ICON * C.icon_scale()) + 22
-        frame = Gtk.Grid(row_spacing=3, column_spacing=3, row_homogeneous=True, column_homogeneous=True)
+        # a large glass folder, as on the VELTHON launcher, with up to nine of its apps inside
+        side = round(FOLDER * C.icon_scale())
+        frame = Gtk.Grid(row_spacing=6, column_spacing=6, row_homogeneous=True, column_homogeneous=True)
         frame.get_style_context().add_class("lp-folder")
         if color != "theme":
             css = Gtk.CssProvider()
@@ -182,10 +197,11 @@ class AllApps(Gtk.Window):
             frame.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)  # above the theme's own folder style
         frame.set_size_request(side, side)
         frame.set_halign(Gtk.Align.CENTER)
-        mini = max(14, (side - 22) // 2)
-        for i, a in enumerate(apps[:4]):
+        per = 2 if len(apps) <= 4 else 3
+        mini = max(18, (side - 28 - 6 * (per - 1)) // per)
+        for i, a in enumerate(apps[:per * per]):
             im = Gtk.Image.new_from_pixbuf(C.icon(a, round(mini / C.icon_scale())))
-            frame.attach(im, i % 2, i // 2, 1, 1)
+            frame.attach(im, i % per, i // per, 1, 1)
         lab = Gtk.Label(label=name)
         lab.get_style_context().add_class("lp-title")
         box.pack_start(frame, False, False, 0)
@@ -202,7 +218,7 @@ class AllApps(Gtk.Window):
     def render(self):
         for c in self.grid.get_children():
             self.grid.remove(c)
-        self.grid.set_max_children_per_line(7)
+        self.grid.set_max_children_per_line(6)
         for k, b in self.tab_btns.items():
             ctx = b.get_child().get_style_context()
             (ctx.add_class if k == self.mode and not self.search.get_text() else ctx.remove_class)("on")
@@ -228,7 +244,7 @@ class AllApps(Gtk.Window):
             for name in self.order:
                 self.grid.add(self.folder_cell(name, groups[name]))
         n = len(self.grid.get_children())
-        self.grid.set_max_children_per_line(max(1, min(7, n)))   # a short row is centred, not pushed to the left
+        self.grid.set_max_children_per_line(max(1, min(6, n)))   # a short row is centred, not pushed to the left
         self.grid.show_all()
 
     # ---------------------------------------------------------- actions

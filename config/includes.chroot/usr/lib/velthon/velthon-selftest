@@ -440,6 +440,26 @@ if python3 -c "import urllib.request as u; open('/tmp/velthon-test.pgp','wb').wr
 else
   log "INFO update test skipped: no test update server at 10.0.2.2:8080"
 fi
+log "== desktop folders, All Apps, Dock names"
+D=$(xdg-user-dir DESKTOP 2>/dev/null); [ -n "$D" ] && [ "$D" != "$HOME" ] || D="$HOME/Desktop"
+mkdir -p "$D/School" "$D/Photos 2026"; echo "notes" > "$D/Shopping list.txt"; sleep 3
+shot 44_desktop_folders 2
+pgrep -f velthon/home.py >/dev/null && log "OK desktop: folders shown, Home still running" || log "FAIL desktop: Home stopped after adding folders"
+velthon-launchpad >/dev/null 2>&1 & shot 45_all_apps 5; pkill -f velthon/launchpad.py
+rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+log "== lock screen"
+# the VELTHON lock screen (the launcher's look) as a picture, then the real lock: wrong password, then the right one
+VELTHON_LOCK_PREVIEW_S=8 velthon-lock --preview >$O/lock-preview.log 2>&1 & shot 40_lock_screen 5; sleep 4
+velthon-session lock; sleep 3
+if pgrep -f velthon/lock.py >/dev/null && ! pgrep -x swaylock >/dev/null; then log "OK lock: VELTHON lock screen holds the session lock"
+elif pgrep -x swaylock >/dev/null; then log "FAIL lock: fell back to swaylock"; else log "FAIL lock: nothing locked the screen"; fi
+shot 41_lock_locked 1
+wtype "not-the-password"; wtype -k Return; sleep 4; shot 42_lock_wrong 1
+pgrep -f velthon/lock.py >/dev/null && log "OK lock: a wrong password keeps it locked" || log "FAIL lock: unlocked with a wrong password"
+LPW=$(cat /etc/velthon/test-password 2>/dev/null || echo live); wtype "$LPW"; wtype -k Return; sleep 5
+pgrep -f velthon/lock.py >/dev/null && log "FAIL lock: the right password did not unlock" || log "OK lock: the right password unlocks"
+shot 43_lock_unlocked 1
+pkill -f velthon/lock.py; pkill -x swaylock
 log "== errors"
 for f in $O/*.log; do [ -s "$f" ] && { echo "--- $f"; tail -20 "$f"; } >> $O/report.txt; done
 journalctl -b -p err --no-pager | tail -60 >> $O/report.txt

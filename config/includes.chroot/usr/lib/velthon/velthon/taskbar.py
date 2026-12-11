@@ -21,6 +21,7 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa:
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
+from velthon import hint  # noqa: E402
 
 
 def network():
@@ -136,7 +137,7 @@ class Bar(Gtk.Window):
     def start_button(self):
         b = Gtk.Button()
         b.get_style_context().add_class("vb-btn")
-        b.set_tooltip_text("Start — all apps")
+        hint.attach(b, "Start — all apps")
         box = Gtk.Box()
         box.get_style_context().add_class("vb-start")
         px = self.icon_px - 2
@@ -155,7 +156,7 @@ class Bar(Gtk.Window):
     def app_button(self, a):
         b = Gtk.Button()
         b.get_style_context().add_class("vb-btn")
-        b.set_tooltip_text(a.get_display_name())
+        hint.attach(b, a.get_display_name())
         col = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL if self.vertical else Gtk.Orientation.VERTICAL, spacing=2)
         img = Gtk.Image.new_from_pixbuf(C.icon(a, self.icon_px))
         ind = Gtk.Box()
@@ -186,6 +187,8 @@ class Bar(Gtk.Window):
         net = Gtk.Button()
         net.get_style_context().add_class("vb-btn")
         net.add(self.net_l)
+        self.net_name = ""
+        hint.attach(net, lambda: self.net_name)
         net.connect("clicked", lambda *_: C.run("velthon-settings", "wifi"))
         vol = Gtk.Button()
         vol.get_style_context().add_class("vb-btn")
@@ -216,7 +219,7 @@ class Bar(Gtk.Window):
         bl = Gtk.Label(label="")
         bl.get_style_context().add_class("vb-icon")
         bell.add(bl)
-        bell.set_tooltip_text("Control Center and notifications")
+        hint.attach(bell, "Control Center and notifications")
         bell.connect("clicked", lambda *_: subprocess.Popen(["swaync-client", "-t", "-sw"]))
         for w in (net, vol, batb, clock, bell):
             box.pack_start(w, False, False, 0)
@@ -278,7 +281,7 @@ class Bar(Gtk.Window):
             trash = Gtk.Button()
             trash.get_style_context().add_class("vb-btn")
             trash.add(Gtk.Image.new_from_pixbuf(C.icon("user-trash", self.icon_px)))
-            trash.set_tooltip_text("Trash")
+            hint.attach(trash, "Trash")
             trash.connect("clicked", lambda *_: C.run("thunar", "trash:///"))
             bar.pack_end(trash, False, False, 2)
             GtkLayerShell.set_exclusive_zone(self, self.icon_px + 30)
@@ -329,7 +332,7 @@ class Bar(Gtk.Window):
         self.date_l.set_text(time.strftime("%Y-%m-%d" if c24 else "%-m/%-d/%Y"))
         icon, name = network()
         self.net_l.set_text(icon)
-        self.net_l.get_parent().set_tooltip_text(name)
+        self.net_name = name
         b = battery()
         if b:
             self.bat_l.set_text(b[1])

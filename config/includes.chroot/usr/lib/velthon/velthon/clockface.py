@@ -1,0 +1,103 @@
+"""The VELTHON clock, exactly as on the VELTHON launcher's lock screen: Sofia Sans Extra Condensed (SIL OFL, the
+launcher's own clock_sofia.ttf), digits set a little tighter than the font's spacing, solid white, cut straight
+at 78% of their height, and a gold line laid on the cut. On the laptop the time sits on the left and the line runs
+on to the right edge of the space it is given."""
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Gtk, Pango, PangoCairo  # noqa: E402
+
+FAMILY = "Sofia Sans Extra Condensed"
+TRACK = -0.07      # the launcher's GlassClock.TRACK: digits a little closer than the font's own spacing
+CUT = 0.78         # the launcher cuts the digits here and lays the gold line on the cut
+GOLD = (0xF2 / 255, 0xB6 / 255, 0x40 / 255)    # the launcher's line colour (0xFFF2B640)
+GOLD_ON_LIGHT = (0x8A / 255, 0x52 / 255, 0x12 / 255)
+
+
+class Clock(Gtk.DrawingArea):
+    def __init__(self, digit_px, ink=(1, 1, 1), accent=GOLD, shadow=True, line_to_edge=True):
+        super().__init__()
+        self.px, self.ink, self.accent, self.shadow, self.to_edge = digit_px, ink, accent, shadow, line_to_edge
+        self.text = ""
+        self.text_w = 0
+        self.line_w = None      # the line spans the text under it (set_line_width), as asked
+        self.line = max(5, round(digit_px / 34))
+        self._k = None
+        self.connect("draw", self.on_draw)
+
+    def _layout(self, ctx_or_widget, text, size):
+        lay = PangoCairo.create_layout(ctx_or_widget) if not isinstance(ctx_or_widget, Gtk.Widget) else ctx_or_widget.create_pango_layout("")
+        fd = Pango.FontDescription()
+        fd.set_family(FAMILY)
+        fd.set_weight(Pango.Weight.SEMIBOLD)
+        fd.set_absolute_size(size * Pango.SCALE)
+        lay.set_font_description(fd)
+        attrs = Pango.AttrList()
+        attrs.insert(Pango.attr_letter_spacing_new(int(TRACK * size * Pango.SCALE)))
+        lay.set_attributes(attrs)
+        lay.set_text(text, -1)
+        return lay
+
+    def _size(self):
+        """Font size that makes a digit exactly px tall, and the digit top inside the layout."""
+        if self._k is None:
+            ink, _ = self._layout(self, "0", 1000).get_pixel_extents()
+            self._k = (1000 * self.px / max(1, ink.height), ink.y * self.px / max(1, ink.height))
+        return self._k
+
+    def cut_y(self):
+        return round(self.px * CUT)
+
+    def set_text(self, text):
+        if text == self.text:
+            return
+        self.text = text
+        size, _ = self._size()
+        ink, _ = self._layout(self, text, size).get_pixel_extents()
+        self.text_w = ink.width
+        self._resize()
+
+    def set_line_width(self, w):
+        """Make the gold line exactly as wide as the text under the clock."""
+        w = int(w) if w and w > 20 else None
+        if w != self.line_w:
+            self.line_w = w
+            self._resize()
+
+    def _resize(self):
+        wide = max(self.text_w, self.line_w or 0) + 4
+        self.set_size_request(-1 if (self.to_edge and not self.line_w) else wide, self.cut_y() + self.line + 2)
+        self.queue_draw()
+
+    def on_draw(self, w, cr):
+        if not self.text:
+            return False
+        a = w.get_allocation()
+        size, top = self._size()
+        lay = self._layout(cr, self.text, size)
+        ink, _ = lay.get_pixel_extents()
+        x, y = -ink.x + 1, -top
+        cut = self.cut_y()
+        cr.save()
+        cr.rectangle(0, 0, a.width, cut)      # the digits end straight at the cut, as on the launcher
+        cr.clip()
+        if self.shadow:
+            cr.set_source_rgba(0, 0, 0, 0.22)
+            cr.move_to(x + 1, y + 3)
+            PangoCairo.show_layout(cr, lay)
+        cr.set_source_rgba(*self.ink, 0.95)
+        cr.move_to(x, y)
+        PangoCairo.show_layout(cr, lay)
+        cr.restore()
+        # the gold line on the cut: from the first digit, on to the right
+        right = (self.line_w + 1) if self.line_w else (a.width if self.to_edge else ink.width + 2)
+        h, r = self.line, self.line / 2
+        top = cut - 1
+        cr.set_source_rgb(*self.accent)
+        cr.new_sub_path()
+        cr.arc(1 + r, top + r, r, 1.5708, 4.7124)
+        cr.arc(right - r, top + r, r, 4.7124, 1.5708)
+        cr.close_path()
+        cr.fill()
+        return False

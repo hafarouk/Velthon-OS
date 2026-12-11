@@ -427,7 +427,38 @@ def reset_folders():
 # The phone launcher's VELTHON line icons (24x24 grid), so the laptop and the phone look alike.
 VICONS = {'Phone': ('M6 3h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z', 'M15 4a5 5 0 0 1 5 5'), 'Messages': ('M4 5h16v11H9l-5 4z', 'M8 10h8'), 'Camera': ('M3 8h4l2-3h6l2 3h4v11H3z', 'M12 10a3 3 0 1 1 0 6a3 3 0 1 1 0-6'), 'Gallery': ('M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4', 'M15.5 8.5h.01'), 'Browser': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18M3 12h18', 'M12 3c3 3 3 15 0 18'), 'Store': ('M4 8h16l-1 12H5zM9 8a3 3 0 0 1 6 0', 'M9 12l3 4 3-4'), 'Mail': ('M3 6h18v12H3z', 'M3 6l9 7 9-7'), 'Calendar': ('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', 'M9 14h2v2H9z'), 'Clock': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18', 'M12 7v5l3 2'), 'Weather': ('M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 0 1 17 18z', 'M17 4v1M21 8h-1M20 5l-.7.7'), 'Music': ('M9 18V5l11-2v13', 'M6 21a3 3 0 1 1 0-6a3 3 0 1 1 0 6M17 19a3 3 0 1 1 0-6a3 3 0 1 1 0 6'), 'Files': ('M4 5h6l2 2h8v12H4z', 'M4 10h16'), 'Notes': ('M5 3h10l4 4v14H5z', 'M8 11h8M8 15h5'), 'Settings': ('M4 7h10M18 7h2M4 17h2M10 17h10', 'M16 5v4M8 15v4'), 'Wifi': ('M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0', 'M8.5 16a5 5 0 0 1 7 0M12 19.5h.01'), 'Bluetooth': ('M7 7l10 10-5 4V3l5 4L7 17', 'M19 12h.01'), 'Flashlight': ('M7 3h10l-2 6v12H9V9z', 'M7 3l2 6h6'), 'Quiet': ('M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z', 'M15 4h3l-3 4h3'), 'Battery': ('M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M12 8l-2 4h4l-2 4'), 'Display': ('M7 3h10v18H7z', 'M10 18h4'), 'Location': ('M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z', 'M12 7a2 2 0 1 1 0 4a2 2 0 1 1 0-4'), 'Spaces': ('M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4z', 'M13 4h7v7h-7z'), 'Search': ('M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14', 'M16 16l4 4'), 'Play': ('M7 4l12 8-12 8z', 'M4 4v16'), 'Mute': ('M9 4a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z', 'M5 11a7 7 0 0 0 14 0M12 18v3'), 'Speaker': ('M4 9h4l5-4v14l-5-4H4z', 'M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'), 'Hold': ('M9 6v12', 'M15 6v12'), 'Add': ('M12 5v14', 'M5 12h14'), 'Keypad': ('M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M18 17h.01', 'M12 17h.01'), 'Record': ('M12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16', 'M12 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5'), 'Back': ('M15 5l-7 7 7 7', 'M15 5l-7 7'), 'Send': ('M4 12l16-8-6 16-2-7z', 'M12 13l8-9'), 'Delete': ('M9 5h11v14H9l-6-7z', 'M12 9l5 6M17 9l-5 6'), 'Contacts': ('M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21a8 8 0 0 1 16 0', 'M9 21h6'), 'Recents': ('M12 3a9 9 0 1 1-9 9', 'M12 7v5l3 2M3 4v5h5'), 'Calc': ('M6 3h12v18H6z', 'M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01'), 'Vault': ('M4 5h16v15H4zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6', 'M12 8V7M12 17v-1'), 'Copy': ('M8 8h12v12H8z', 'M4 16V4h12'), 'Edit': ('M4 20l4-1 11-11-3-3L5 16z', 'M14 7l3 3'), 'Terminal': ('M3 5h18v14H3z', 'M7 10l3 2-3 2M12 15h5'), 'Android': ('M6 11a6 6 0 0 1 12 0v8H6z', 'M9.5 8.5h.01M14.5 8.5h.01M8 4l1.5 2.2M16 4l-1.5 2.2'), 'Download': ('M4 15v5h16v-5', 'M12 4v11M7.5 10.5L12 15l4.5-4.5'), 'Trash': ('M5 7h14l-1.2 14H6.2zM9 7V4h6v3', 'M10 11v6M14 11v6'), 'Install': ('M4 15h16v5H4z', 'M12 3v9M8 8l4 4 4-4'), 'Document': ('M6 3h9l4 4v14H6z', 'M9 12h7M9 16h5'), 'Access': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18', 'M12 7.2h.01M8 10l4 1 4-1M12 11v3l-2.2 4M12 14l2.2 4'), 'Help': ('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18', 'M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5v.7M12 16.8h.01'), 'AllApps': ('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z', 'M14 14h6v6h-6z')}
 
+# VELTHON's own drawings for websites added as apps, so each web app has its own icon instead of the same globe.
+VICONS.update({
+    'Video': ('M3 6h18v12H3z', 'M10 9.5v5l4.5-2.5z'),
+    'Chat': ('M12 3a9 9 0 1 1-4.5 16.8L3 21l1.3-4.3A9 9 0 0 1 12 3z', 'M9 9.5c.6 2.4 2.6 4.4 5 5'),
+    'Team': ('M9 4a3 3 0 1 1 0 6a3 3 0 1 1 0-6M3 20a6 6 0 0 1 12 0', 'M16 5a2.5 2.5 0 1 1 0 5M17 14a5 5 0 0 1 4 5'),
+    'School': ('M2 9l10-5 10 5-10 5z', 'M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6'),
+    'Book': ('M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1zM21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z', 'M6 9h3M15 9h3'),
+    'Cloud': ('M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 0 1 17 18z', 'M12 11v5M9.5 13.5L12 11l2.5 2.5'),
+    'News': ('M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2', 'M7 9h7M7 12h7M7 15h4'),
+    'Shop': ('M3 4h2l2.2 11h11L20 7H6', 'M9 20h.01M17 20h.01'),
+})
+WEB_ICONS = [(("youtube", "video", "netflix", "vimeo", "tv"), "Video"), (("gmail", "outlook", "mail", "proton"), "Mail"),
+             (("whatsapp", "telegram", "messenger", "signal", "chat", "discord", "slack"), "Chat"),
+             (("teams", "zoom", "meet", "webex"), "Team"), (("classroom", "school", "canvas", "moodle", "brightspace", "d2l", "khan"), "School"),
+             (("wikipedia", "wiki", "dictionary", "books"), "Book"), (("drive", "dropbox", "onedrive", "icloud"), "Cloud"),
+             (("docs", "word", "office", "sheets", "slides"), "Document"), (("calendar",), "Calendar"), (("maps",), "Location"),
+             (("photos",), "Gallery"), (("music", "spotify", "soundcloud"), "Music"), (("news", "cbc", "bbc", "cnn"), "News"),
+             (("amazon", "shop", "store", "ebay", "walmart"), "Shop"), (("weather",), "Weather")]
+
+
+def web_vicon(key):
+    """A web app's VELTHON icon from its name; otherwise its first letter in a VELTHON tile (never the same globe for all)."""
+    k = key.lower()
+    for words, name in WEB_ICONS:
+        if any(w in k for w in words):
+            return name
+    letter = next((ch for ch in k if ch.isalnum()), "w").upper()
+    return "Letter:" + letter
+
+
 APP_ICONS = {
+    "folder": "Files", "inode-directory": "Files", "user-desktop-folder": "Files",
     "firefox-esr": "Browser", "firefox": "Browser", "chromium": "Browser", "thunar": "Files", "foot": "Terminal",
     "mousepad": "Edit", "ristretto": "Gallery", "celluloid": "Play", "evince": "Document", "galculator": "Calc",
     "velthon-settings": "Settings", "velthon-android": "Android", "velthon-install": "Install", "velthon-launchpad": "AllApps",
@@ -459,6 +490,8 @@ def vicon_for(a_or_name):
     if isinstance(a_or_name, str):
         return APP_ICONS.get(a_or_name) or (a_or_name if a_or_name in VICONS else None)
     aid = app_id(a_or_name).lower()
+    if aid.startswith("velthon-web-"):
+        return web_vicon((a_or_name.get_display_name() or "") + " " + aid[len("velthon-web-"):])
     for key in (aid, aid.split(".")[-1]):
         if key in APP_ICONS:
             return APP_ICONS[key]
@@ -496,6 +529,22 @@ def _tile_color(name):
 
 
 def vicon_pixbuf(name, size, color, style=None):
+    if name.startswith("Letter:"):
+        # a website's first letter, drawn in the VELTHON line style
+        ch = name[7:8] or "W"
+        if (style or icon_style()) == "tiles":
+            base = _tile_color(ch)
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
+                   f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{base}"/>'
+                   f'<text x="24" y="32.5" text-anchor="middle" font-family="Inter" font-weight="700" font-size="24" fill="#FFFFFF">{ch}</text></svg>')
+        else:
+            svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
+                   f'<rect x="3" y="3" width="18" height="18" rx="5.5" stroke="{color}" stroke-width="1.6"/>'
+                   f'<text x="12" y="16.3" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10.5" fill="{color}">{ch}</text></svg>')
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.write(svg.encode())
+        loader.close()
+        return loader.get_pixbuf()
     line, accent = VICONS[name]
     if (style or icon_style()) == "tiles":
         base = _tile_color(name)
@@ -565,7 +614,7 @@ def icon(a_or_name, size, gold=None):
         key = a_or_name
     else:
         gicon = a_or_name.get_icon() or Gio.ThemedIcon.new("application-x-executable")
-        key = gicon.to_string() or app_id(a_or_name)
+        key = (gicon.to_string() or "") + "|" + app_id(a_or_name)    # web apps share one icon name: keep them apart
     color = icon_color()
     tag = hashlib.md5(f"{key}|{size}|{gold}|{color}|{icon_style()}|{_build()}".encode()).hexdigest()
     cached = os.path.join(CACHE, "icons", tag + ".png")

@@ -1,0 +1,2 @@
+# VELTHON lock screen: the same password check as signing in
+@include common-auth

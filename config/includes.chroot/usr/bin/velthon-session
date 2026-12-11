@@ -69,11 +69,12 @@ case "$cmd" in
     velthon-dock >"$L/dock.log" 2>&1 &
     ;;
   lock)
-    pgrep -x swaylock >/dev/null && exit 0
-    wp=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;w=C.settings().get("wallpaper","dusk");print(w)' 2>/dev/null)
-    case "$wp" in "#"*) bg="-c ${wp#\#}";; ""|sky) bg="-i /usr/share/velthon/wallpapers/dusk.jpg";; *) bg="-i /usr/share/velthon/wallpapers/$wp.jpg";; esac
-    exec swaylock -f $bg -s fill --indicator-radius 70 --inside-color 0b0b0bcc --ring-color f8c400 \
-      --key-hl-color f4efe2 --line-color 00000000 --text-color f4efe2 --font Inter ;;
+    # VELTHON's own lock screen (the launcher's look). Returns once the screen is really locked, so the laptop
+    # never goes to sleep unlocked; velthon-lock falls back to swaylock by itself if it can't take the lock.
+    pgrep -f velthon/lock.py >/dev/null && exit 0
+    F="${XDG_RUNTIME_DIR:-/tmp}/velthon-locked"; rm -f "$F"
+    mkdir -p "$HOME/.cache/velthon"; velthon-lock >"$HOME/.cache/velthon/lock.log" 2>&1 &
+    for i in $(seq 1 30); do [ -f "$F" ] && break; pgrep -x swaylock >/dev/null && break; sleep 0.1; done ;;
   confirm)
     a=$(printf 'Cancel\n%s\n' "$([ "$1" = reboot ] && echo 'Restart now' || echo 'Shut down now')" | fuzzel --dmenu --config "$HOME/.config/velthon/fuzzel.ini" --lines 2 --width 20 --prompt "")
     case "$a" in "Restart now") systemctl reboot ;; "Shut down now") systemctl poweroff ;; esac ;;

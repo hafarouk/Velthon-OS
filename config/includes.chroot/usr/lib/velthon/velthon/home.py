@@ -21,76 +21,10 @@ import cairo  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
+from velthon import clockface  # noqa: E402
+from velthon import desktop_items  # noqa: E402
 
 GLib.set_prgname("velthon-home")
-
-
-class BigClock(Gtk.DrawingArea):
-    """The VELTHON clock, after the owner's phone lock screen: very large, heavy, narrow digits set tight, standing on a
-    thick gold line that starts under the first digit and runs on to the right. The line only touches the base of the
-    digits, so every digit stays easy to read. Font: Roboto Condensed Bold (SIL Open Font License; a static Bold instance of the variable font), narrowed a little."""
-    NARROW = 0.90        # horizontal scale of the digits: as wide as the phone's, with the gaps closed up
-    TRACK = -0.10        # digits almost touching, like H's lock screen
-    COLON = -0.065       # the colon sits close to the digits on both sides
-
-    def __init__(self, px, ink, accent, shadow):
-        super().__init__()
-        self.px, self.ink, self.accent, self.shadow = px, ink, accent, shadow
-        self.text = ""
-        self.line = max(6, round(px / 40))          # line thickness
-        self.connect("draw", self.on_draw)
-
-    def layout(self, cr=None):
-        lay = PangoCairo.create_layout(cr) if cr else self.create_pango_layout("")
-        fd = Pango.FontDescription()
-        fd.set_family("Roboto Condensed")    # set directly: as a string Pango reads "Condensed" as a width, not the name
-        fd.set_weight(Pango.Weight.BOLD)
-        fd.set_absolute_size(self.px / 0.73 * Pango.SCALE)     # digit height = px
-        lay.set_font_description(fd)
-        attrs = Pango.AttrList()
-        attrs.insert(Pango.attr_letter_spacing_new(int(self.TRACK * self.px / 0.73 * Pango.SCALE)))
-        i = self.text.encode().find(b":")
-        if i >= 0:
-            a = Pango.attr_letter_spacing_new(int(self.COLON * self.px / 0.73 * Pango.SCALE))
-            a.start_index, a.end_index = max(0, i - 1), i + 1
-            attrs.insert(a)
-        lay.set_attributes(attrs)
-        lay.set_text(self.text, -1)
-        return lay
-
-    def set_text(self, text):
-        if text == self.text:
-            return
-        self.text = text
-        ink, _log = self.layout().get_pixel_extents()
-        self.set_size_request(round(ink.width * self.NARROW) + 4, ink.height + self.line + 2)
-        self.queue_draw()
-
-    def on_draw(self, w, cr):
-        a = w.get_allocation()
-        lay = self.layout(cr)
-        ink, _log = lay.get_pixel_extents()
-        cr.save()
-        cr.scale(self.NARROW, 1)
-        x, y = -ink.x + 1, -ink.y      # in the narrowed space: the first digit starts at the left edge
-        if self.shadow:
-            cr.set_source_rgba(0, 0, 0, 0.25)
-            cr.move_to(x + 1, y + 3)
-            PangoCairo.show_layout(cr, lay)
-        cr.set_source_rgb(*self.ink)
-        cr.move_to(x, y)
-        PangoCairo.show_layout(cr, lay)
-        cr.restore()
-        # the line: from the first digit to the right end of the space, overlapping the digits' base by a sliver
-        top, h, right = ink.height - 2, self.line, a.width
-        r = h / 2
-        cr.set_source_rgb(*self.accent)
-        cr.new_sub_path()
-        cr.arc(r, top + r, r, 1.5708, 4.7124)
-        cr.arc(right - r, top + r, r, 4.7124, 1.5708)
-        cr.close_path()
-        cr.fill()
-        return False
 
 
 class Home(Gtk.Window):
@@ -123,7 +57,7 @@ class Home(Gtk.Window):
         """ % ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else ""))
         ink = "#15130F" if self.light else "#F3F4F6"
         accent = ("#8A6A00" if t["accent"].upper() == "#F8C400" else t["accent"]) if self.light else \
-            ("#E8B33A" if t["accent"].upper() == "#F8C400" else t["accent"])     # the phone's warm gold
+            ("#F2B640" if t["accent"].upper() == "#F8C400" else t["accent"])     # the launcher's gold line
         info = "#1F6FD1" if self.light else "#9CCBF5"                            # Wi-Fi and battery, light blue
         muted = "rgba(21,19,15,0.62)" if self.light else "rgba(243,244,246,0.66)"
         shade = "none" if self.light else "0 2px 14px rgba(0,0,0,0.45)"
@@ -179,6 +113,17 @@ class Home(Gtk.Window):
         self.vc = self.build_velthon_clock()
         overlay.add_overlay(col)
         overlay.add_overlay(self.vc)
+        # folders and files on the desktop (right side); right-click the desktop for New folder
+        try:
+            sh = Gdk.Display.get_default().get_monitor(0).get_geometry().height
+        except Exception:
+            sh = 768
+        self.items = desktop_items.DesktopItems(sh)
+        overlay.add_overlay(self.items)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        self.connect("button-press-event", self.on_desktop_click)
+        self.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
+        self.connect("drag-data-received", lambda w, ctx, x, y, data, info, t: self.items.receive(data.get_uris() or []))
         self.add(overlay)
         self.show_all()
         self.apply_clock_style(pill)
@@ -201,7 +146,7 @@ class Home(Gtk.Window):
             h = mon.get_geometry().height
         except Exception:
             h = 768
-        return int(max(150, min(420, h * 0.33)) * C.text_scale())     # digit height: a third of the screen
+        return int(max(110, min(260, h * 0.20)) * C.text_scale())     # digit height: a fifth of the screen (smaller, as asked)
 
     def build_velthon_clock(self):
         try:
@@ -214,8 +159,8 @@ class Home(Gtk.Window):
         box.set_margin_top(int(hgt * 0.13))
         box.set_margin_start(80)
         box.set_margin_end(80)
-        self.vc_clock = BigClock(self.clock_px(), *self.vc_colors)
-        self.vc_clock.set_halign(Gtk.Align.FILL)
+        self.vc_clock = clockface.Clock(self.clock_px(), *self.vc_colors)
+        self.vc_clock.set_halign(Gtk.Align.START)
         box.pack_start(self.vc_clock, False, False, 0)
         # under the line, from the left: status row, next event, greeting (small text)
         status = Gtk.Box(spacing=0)
@@ -238,6 +183,8 @@ class Home(Gtk.Window):
             status.pack_start(w, False, False, 0)
         self.vc_bat_parts = (self.vc_sep2, self.vc_bat, self.vc_bat_icon)
         box.pack_start(status, False, False, 0)
+        # the gold line is exactly as wide as the date, weather, Wi-Fi and battery line under it
+        status.connect("size-allocate", lambda w, r: GLib.idle_add(self.vc_clock.set_line_width, r.width))
         ev = Gtk.Box()
         ev.set_halign(Gtk.Align.START)
         ev.set_margin_top(10)
@@ -408,6 +355,12 @@ class Home(Gtk.Window):
                 self.sky = None
             self.area.queue_draw()
         return True
+
+    def on_desktop_click(self, _w, e):
+        if e.button == 3:
+            desktop_items.desktop_menu(self.items, e)
+            return True
+        return False
 
     def on_setup(self, *_):
         C.run("velthon-settings", "setup")
