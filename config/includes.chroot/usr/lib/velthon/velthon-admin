@@ -5,9 +5,11 @@ export DEBIAN_FRONTEND=noninteractive
 case "$1" in
   tz)       [ -e "/usr/share/zoneinfo/$2" ] && timedatectl set-timezone "$2" ;;
   ntp)      timedatectl set-ntp "$2" ;;
-  check)    apt-get update -qq >/dev/null 2>&1 || true
+  check)    /usr/lib/velthon/velthon-update-refresh enable-only >/dev/null 2>&1 || true
+            apt-get update -qq >/dev/null 2>&1 || true
             apt list --upgradable 2>/dev/null | grep -c / || true ;;
-  upgrade)  apt-get update -qq || true
+  upgrade)  /usr/lib/velthon/velthon-update-refresh enable-only >/dev/null 2>&1 || true
+            apt-get update -qq || true
             apt-get -y -o Dpkg::Options::=--force-confold full-upgrade
             apt-get -y autoremove --purge; apt-get clean ;;
   adduser)  # adduser NAME "Full Name"  (password on stdin)
@@ -103,6 +105,7 @@ case "$1" in
             done
             [ "$n" -gt 0 ] || { echo "no VELTHON packages in this file"; exit 3; }
             apt-get install -y -o Dpkg::Options::=--force-confold "$W"/velthon-*.deb
+            /usr/lib/velthon/velthon-update-refresh enable-only >/dev/null 2>&1 || true
             rm -rf "$W"; echo "UPDATED $(cat /usr/share/velthon/version)" ;;
   deb-install)  # a .deb the user chose in the VELTHON Installer: copy it where only root can change it, check it, install it
             [ -f "$2" ] || { echo "no such file"; exit 2; }

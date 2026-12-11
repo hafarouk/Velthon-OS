@@ -1,6 +1,19 @@
 #!/bin/sh
-# VELTHON Update: looks for new VELTHON versions every few hours (only VELTHON's own list, so it is quick).
-# Installing stays with the person: the desktop shows a reminder that opens Settings › Software updates.
-[ -f /etc/apt/sources.list.d/velthon.sources ] || exit 0
+# VELTHON Update (runs as root from velthon-update.timer, and before Settings checks for updates).
+# 1. Turns on VELTHON's update address once it answers (it ships waiting in /usr/share/velthon/apt, so apt never
+#    fails before VELTHON's update repository is published).
+# 2. Looks for new VELTHON versions (only VELTHON's own list, so it is quick). Installing stays with the person:
+#    the desktop shows a reminder that opens Settings › Software updates.
+#   velthon-update-refresh [enable-only]
+SRC=/usr/share/velthon/apt/velthon.sources
+DST=/etc/apt/sources.list.d/velthon.sources
 [ -d /run/live/medium ] && exit 0
+if [ -f "$SRC" ] && ! cmp -s "$SRC" "$DST" 2>/dev/null; then
+  url=$(awk '/^URIs:/ {print $2; exit}' "$SRC")
+  if python3 -c 'import sys, urllib.request; urllib.request.urlopen(sys.argv[1] + "/dists/trixie/InRelease", timeout=15)' "$url" 2>/dev/null; then
+    cp "$SRC" "$DST" && echo "VELTHON updates turned on: $url"
+  fi
+fi
+[ "$1" = enable-only ] && exit 0
+[ -f "$DST" ] || exit 0
 exec apt-get update -qq -o Dir::Etc::sourcelist=sources.list.d/velthon.sources -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0

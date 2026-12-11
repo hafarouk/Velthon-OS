@@ -164,15 +164,18 @@ def build_debs(src, out, version, strip, repo_url=None, keyring=None):
         if repo_url and keyring:
             name = "velthon-archive-keyring"
             root = os.path.join(tmp, name)
-            os.makedirs(os.path.join(root, "usr/share/keyrings")); os.makedirs(os.path.join(root, "etc/apt/sources.list.d"))
+            os.makedirs(os.path.join(root, "usr/share/keyrings")); os.makedirs(os.path.join(root, "usr/share/velthon/apt"))
             os.makedirs(os.path.join(root, "DEBIAN"))
             shutil.copy(keyring, os.path.join(root, "usr/share/keyrings/velthon-archive-keyring.pgp"))
-            with open(os.path.join(root, "etc/apt/sources.list.d/velthon.sources"), "w") as f:
+            # the apt source waits here; velthon-update-refresh puts it in /etc/apt once the address answers,
+            # so apt (and the image build) never fails while the update repository isn't published yet
+            with open(os.path.join(root, "usr/share/velthon/apt/velthon.sources"), "w") as f:
                 f.write("# VELTHON OS updates (Settings > Software updates installs them with Debian's)\n"
                         f"Types: deb\nURIs: {repo_url}\nSuites: trixie\nComponents: main\n"
                         "Signed-By: /usr/share/keyrings/velthon-archive-keyring.pgp\n")
-            with open(os.path.join(root, "DEBIAN/conffiles"), "w") as f:
-                f.write("/etc/apt/sources.list.d/velthon.sources\n")
+            with open(os.path.join(root, "DEBIAN/postinst"), "w") as f:
+                f.write("#!/bin/sh\nset -e\n[ -x /usr/lib/velthon/velthon-update-refresh ] && /usr/lib/velthon/velthon-update-refresh enable-only >/dev/null 2>&1 || true\n")
+            os.chmod(os.path.join(root, "DEBIAN/postinst"), 0o755)
             with open(os.path.join(root, "DEBIAN/control"), "w") as f:
                 f.write(control(name, version, "", "VELTHON OS update repository and its signing key",
                                 "The key VELTHON signs its packages with, and the apt source for VELTHON's updates.", 8))
