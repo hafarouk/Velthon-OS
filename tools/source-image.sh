@@ -1,5 +1,6 @@
 #!/bin/bash
 # GPL source for a VELTHON OS image (runs inside a Debian 13 container, repo mounted at /w).
+# Names are source package names (--only-source), so a binary package with the same name cannot hide one.
 # Reads manifest/source-packages.txt ("<source package> <version>" per line, written by build.sh).
 # FULL=0: check that every source package can be downloaded at the exact version; fail if one can't.
 # FULL=1: also download them all and write VELTHON-OS-<version>-source.iso.
@@ -26,10 +27,10 @@ mapfile -t WANT < <(awk 'NF==2 {print $1 "=" $2}' manifest/source-packages.txt)
 echo "${#WANT[@]} source packages"
 
 # One call for all of them; if it fails, find the ones that are missing.
-if ! apt-get source --print-uris "${WANT[@]}" > uris.txt 2> uris.err; then
+if ! apt-get source --only-source --print-uris "${WANT[@]}" > uris.txt 2> uris.err; then
   missing=()
   for p in "${WANT[@]}"; do
-    apt-get source --print-uris "$p" >/dev/null 2>&1 || missing+=("$p")
+    apt-get source --only-source --print-uris "$p" >/dev/null 2>&1 || missing+=("$p")
   done
   printf '::error::No source found for %s\n' "${missing[@]}"
   echo "${#missing[@]} of ${#WANT[@]} source packages could not be found"
@@ -45,7 +46,7 @@ apt-get install -y -qq xorriso dpkg-dev >/dev/null
 out=/w/source-tree
 mkdir -p "$out/debian"
 cd "$out/debian"
-apt-get source --download-only -qq "${WANT[@]}"
+apt-get source --only-source --download-only -qq "${WANT[@]}"
 cd "$out"
 cp /w/manifest/source-packages.txt .
 cp /w/velthon-os-src.tar.gz .
