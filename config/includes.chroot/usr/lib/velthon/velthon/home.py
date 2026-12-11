@@ -169,7 +169,9 @@ class Home(Gtk.Window):
         box.set_margin_top(int(hgt * 0.13))
         box.set_margin_start(80)
         box.set_margin_end(80)
-        self.vc_clock = clockface.Clock(self.clock_px(), *self.vc_colors)
+        # the launcher's home clock (frosted digits that fade out) by default; the lock screen's clock with the gold
+        # line as an option (Settings › Appearance › Desktop clock look)
+        self.vc_clock = clockface.Clock(self.clock_px(), *self.vc_colors, look=C.settings().get("desktop_clock_look", "glass"))
         self.vc_clock.set_halign(Gtk.Align.START)
         box.pack_start(self.vc_clock, False, False, 0)
         # under the line, from the left: status row, next event, greeting (small text)
@@ -218,6 +220,8 @@ class Home(Gtk.Window):
         self.vc_holder.set_halign(Gtk.Align.START)
         self.vc_holder.set_margin_top(28)
         box.pack_start(self.vc_holder, False, False, 0)
+        if C.settings().get("desktop_today", True):
+            box.pack_start(today.Quick(), False, False, 0)     # Recent, VIP, Quick settings, Personal and Work
         return box
 
     def apply_clock_style(self, pill):

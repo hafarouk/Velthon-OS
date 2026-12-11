@@ -225,3 +225,72 @@ class Today(Gtk.Box):
             C.save(today_note=text[:500])
         elif r == 1:
             C.save(today_note="")
+
+
+class Quick(Gtk.Box):
+    """Under the clock, as on the launcher's swipe-down panel: Recent apps, VIP, and direct access to settings and
+    to your Personal and Work apps."""
+
+    def __init__(self):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.set_halign(Gtk.Align.START)
+        self.set_margin_top(16)
+        C.apply_css("""
+        .qk-lab { font-size: 11px; font-weight: 600; letter-spacing: 1px; min-width: 64px; }
+        .qk-recent { color: #8FD0FF; } .qk-vip { color: #F2B640; } .qk-quick { color: rgba(255,255,255,0.75); }
+        .qk-btn { background: rgba(12,14,22,0.40); border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; padding: 4px; }
+        .qk-btn:hover { background: rgba(255,255,255,0.16); }
+        .qk-chip { background: rgba(12,14,22,0.40); border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; padding: 4px 10px; }
+        .qk-chip:hover { background: rgba(255,255,255,0.16); }
+        .qk-chip label { color: #FFFFFF; font-size: 12px; }
+        .qk-hint { color: rgba(255,255,255,0.55); font-size: 12px; }
+        """)
+        self.rows = {}
+        for key, title, cls in (("recent", "RECENT", "qk-recent"), ("vip", "VIP \u2605", "qk-vip"), ("quick", "QUICK", "qk-quick")):
+            r = Gtk.Box(spacing=6)
+            lab = Gtk.Label(label=title, xalign=0)
+            lab.get_style_context().add_class("qk-lab")
+            lab.get_style_context().add_class(cls)
+            r.pack_start(lab, False, False, 0)
+            inner = Gtk.Box(spacing=6)
+            r.pack_start(inner, False, False, 0)
+            self.rows[key] = inner
+            self.pack_start(r, False, False, 0)
+        q = self.rows["quick"]
+        for icon, name, cmd in (("Wifi", "Wi\u2011Fi", ["velthon-settings", "wifi"]), ("Bluetooth", "Bluetooth", ["velthon-settings", "bluetooth"]),
+                                ("Speaker", "Sound", ["velthon-settings", "sound"]), ("Display", "Display", ["velthon-settings", "display"]),
+                                ("Settings", "Settings", ["velthon-settings"]), ("AllApps", "Personal", ["velthon-launchpad"]),
+                                ("Document", "Work", ["velthon-launchpad", "--folder", "Work"])):
+            b = Gtk.Button()
+            b.get_style_context().add_class("v-flat")
+            bx = Gtk.Box(spacing=6)
+            bx.get_style_context().add_class("qk-chip")
+            bx.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(icon, 14, C.theme()["accent"], style="line")), False, False, 0)
+            bx.pack_start(Gtk.Label(label=name), False, False, 0)
+            b.add(bx)
+            b.connect("clicked", lambda _b, c=cmd: C.run(*c))
+            q.pack_start(b, False, False, 0)
+        self.refresh()
+        GLib.timeout_add_seconds(20, lambda: (self.refresh(), True)[1])
+
+    def apps_row(self, key, apps, hint):
+        row = self.rows[key]
+        for c in row.get_children():
+            row.remove(c)
+        if not apps:
+            lab = Gtk.Label(label=hint)
+            lab.get_style_context().add_class("qk-hint")
+            row.pack_start(lab, False, False, 0)
+        for a in apps[:8]:
+            b = Gtk.Button()
+            b.get_style_context().add_class("v-flat")
+            b.get_style_context().add_class("qk-btn")
+            b.add(Gtk.Image.new_from_pixbuf(C.icon(a, 30)))
+            b.connect("clicked", lambda _b, a=a: C.launch(a))
+            row.pack_start(b, False, False, 0)
+        row.show_all()
+
+    def refresh(self):
+        self.apps_row("recent", C.recent_apps(8), "Apps you open will show here.")
+        self.apps_row("vip", C.vip_apps(), "Right-click any app \u203a Add to VIP \u2605")
+        return False

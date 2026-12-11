@@ -513,6 +513,10 @@ class Settings(More, Gtk.Window):
         self.row("Status and next event", "Date, Wi-Fi and battery above the clock; greeting, weather and your next "
                  "calendar event under it. No place names.",
                  self.switch(s.get("desktop_details", True), lambda v: C.save(desktop_details=v)), "x-office-calendar")
+        self.row("Clock look", "Glass: the launcher's home clock, frosted digits that fade out. Line: the lock screen's "
+                 "clock with the gold line.", self.combo("desktop_clock_look", [("glass", "Glass (launcher home)"),
+                                                                                ("line", "Line (like the lock screen)")], "glass"),
+                 "preferences-system-time")
         self.row("Today page", "Cards beside the clock: weather, up next, an important note, indicators and Ask AI.",
                  self.switch(s.get("desktop_today", True), lambda v: C.save(desktop_today=v)), "Calendar")
         self.row("Weather", "Shows your town's weather on the desktop. To find it, VELTHON asks get.geojs.io for the town "

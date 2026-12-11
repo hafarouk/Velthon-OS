@@ -16,8 +16,12 @@ GOLD_ON_LIGHT = (0x8A / 255, 0x52 / 255, 0x12 / 255)
 
 
 class Clock(Gtk.DrawingArea):
-    def __init__(self, digit_px, ink=(1, 1, 1), accent=GOLD, shadow=True, line_to_edge=True):
+    def __init__(self, digit_px, ink=(1, 1, 1), accent=GOLD, shadow=True, line_to_edge=True, look="line"):
         super().__init__()
+        # look "line": the lock screen's clock, cut straight with the gold line on the cut.
+        # look "glass": the launcher's home-screen clock (GlassClock): whole digits of soft frosted white that
+        # melt away toward the bottom, like mist, with no line.
+        self.look = look
         self.px, self.ink, self.accent, self.shadow, self.to_edge = digit_px, ink, accent, shadow, line_to_edge
         self.text = ""
         self.text_w = 0
@@ -47,7 +51,7 @@ class Clock(Gtk.DrawingArea):
         return self._k
 
     def cut_y(self):
-        return round(self.px * CUT)
+        return round(self.px * CUT) if self.look == "line" else self.px
 
     def set_text(self, text):
         if text == self.text:
@@ -67,7 +71,8 @@ class Clock(Gtk.DrawingArea):
 
     def _resize(self):
         wide = max(self.text_w, self.line_w or 0) + 4
-        self.set_size_request(-1 if (self.to_edge and not self.line_w) else wide, self.cut_y() + self.line + 2)
+        self.set_size_request(-1 if (self.to_edge and not self.line_w) else wide,
+                              self.cut_y() + (self.line + 2 if self.look == "line" else 4))
         self.queue_draw()
 
     def on_draw(self, w, cr):
@@ -79,6 +84,20 @@ class Clock(Gtk.DrawingArea):
         ink, _ = lay.get_pixel_extents()
         x, y = -ink.x + 1, -top
         cut = self.cut_y()
+        if self.look == "glass":
+            import cairo
+            # the launcher's GlassClock: white 82% at the top, fading out by 84% of the digit height
+            cr.push_group()
+            cr.set_source_rgba(*self.ink, 0.82)
+            cr.move_to(x, y)
+            PangoCairo.show_layout(cr, lay)
+            pat = cr.pop_group()
+            fade = cairo.LinearGradient(0, 0, 0, self.px)
+            for stop, a_ in ((0, 1.0), (0.3, 0.90), (0.6, 0.35), (0.84, 0.0), (1, 0.0)):
+                fade.add_color_stop_rgba(stop, 0, 0, 0, a_)
+            cr.set_source(pat)
+            cr.mask(fade)
+            return False
         cr.save()
         cr.rectangle(0, 0, a.width, cut)      # the digits end straight at the cut, as on the launcher
         cr.clip()

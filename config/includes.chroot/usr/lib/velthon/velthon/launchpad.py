@@ -320,6 +320,8 @@ class AllApps(Gtk.Window):
                 pass                                   # every app, ticked when it is in the folder
             elif self.folder == "VIP":
                 apps = C.vip_apps()
+            elif self.folder == "Work":
+                apps = C.work_apps()
             elif self.folder:
                 apps = [a for a in apps if C.folder_for(a) == self.folder]
             if q:

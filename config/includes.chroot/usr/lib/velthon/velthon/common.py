@@ -371,6 +371,18 @@ def hide_app(a, hidden=True):
     save(hidden_apps=h + [app_id(a)] if hidden else h)
 
 
+def work_apps():
+    """The launcher's Work apps: office, mail, meetings and remote desktop, plus anything you moved to "Work"."""
+    out = []
+    for a in all_apps():
+        cats = (a.get_categories() or "").split(";")
+        name = (a.get_display_name() or "").lower() + " " + app_id(a).lower()
+        if (folder_for(a) in ("Work", "Office") or {"Office", "Email", "RemoteAccess", "Spreadsheet", "WordProcessor"} & set(cats)
+                or any(w in name for w in ("teams", "outlook", "zoom", "slack", "webex", "remmina", "libreoffice"))):
+            out.append(a)
+    return out
+
+
 RECENT_FILE = os.path.join(CONF_DIR, "recent.json")   # its own file: Home restarts when settings.json changes
 
 
