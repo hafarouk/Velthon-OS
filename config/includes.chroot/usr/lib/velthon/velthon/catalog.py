@@ -28,14 +28,15 @@ def _get(url, data=None, timeout=20):
 def debian(q, limit=12):
     out = subprocess.run(["apt-cache", "search", "--names-only", q], capture_output=True, text=True, timeout=20).stdout
     res = []
-    for line in out.splitlines()[:200]:
+    skip = r"(-dev$|-dbg$|-dbgsym$|-doc$|-data$|-common$|-l10n|-help-|-locale|-plugin|^lib|^gir1\.2-|^python3?-|^fonts-|^golang-|^node-|^ruby-|^r-cran-|^texlive)"
+    for line in out.splitlines()[:400]:
         pkg, _, summary = line.partition(" - ")
-        if re.search(r"(-dev|-dbg|-doc|-data|-common|^lib)", pkg):
+        if re.search(skip, pkg):
             continue
         res.append({"source": "Debian", "id": pkg, "name": pkg, "summary": summary, "maker": "Debian", "licence": "see its licence"})
-        if len(res) >= limit:
-            break
-    return res
+    ql = q.lower()
+    res.sort(key=lambda r: (r["id"] != ql, not r["id"].startswith(ql), len(r["id"])))   # the app itself first
+    return res[:limit]
 
 
 def debian_install(pkg):
@@ -212,7 +213,7 @@ def windows_install(pid):
     return True, [f"{man.get('PackageName', pid)} by {man.get('Publisher', 'its publisher')} ({man.get('License', 'see the publisher')}) is opening"]
 
 
-SOURCES = {"Debian": (debian, debian_install), "Flathub": (flathub, flathub_install), "F-Droid": (fdroid, fdroid_install),
+SOURCES = {"Flathub": (flathub, flathub_install), "Debian": (debian, debian_install), "F-Droid": (fdroid, fdroid_install),
            "Windows": (windows, windows_install)}
 
 

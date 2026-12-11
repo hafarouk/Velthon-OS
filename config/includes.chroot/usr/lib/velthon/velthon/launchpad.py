@@ -202,6 +202,7 @@ class AllApps(Gtk.Window):
     def render(self):
         for c in self.grid.get_children():
             self.grid.remove(c)
+        self.grid.set_max_children_per_line(7)
         for k, b in self.tab_btns.items():
             ctx = b.get_child().get_style_context()
             (ctx.add_class if k == self.mode and not self.search.get_text() else ctx.remove_class)("on")
@@ -226,6 +227,8 @@ class AllApps(Gtk.Window):
             self.order = C.folder_order(list(groups))
             for name in self.order:
                 self.grid.add(self.folder_cell(name, groups[name]))
+        n = len(self.grid.get_children())
+        self.grid.set_max_children_per_line(max(1, min(7, n)))   # a short row is centred, not pushed to the left
         self.grid.show_all()
 
     # ---------------------------------------------------------- actions
