@@ -175,6 +175,7 @@ class Editor(Gtk.Window):
         C.apply_css(f"""
         .tk {{ background: {t['surface']}; border: 1px solid alpha({t['accent']}, 0.6); border-radius: 16px; padding: 14px; }}
         .tk textview, .tk textview text {{ background: {t['card']}; color: {t['text']}; caret-color: {t['accent']}; font-size: 15px; }}
+        .tk-text {{ border: 1px solid {t['edge']}; border-radius: 10px; background: {t['card']}; }}
         .tk-count {{ color: {t['muted']}; font-size: 12px; }}
         """)
         GtkLayerShell.init_for_window(self)
@@ -199,6 +200,9 @@ class Editor(Gtk.Window):
         self.buf.set_text(text or "")
         self.buf.connect("changed", self.changed)
         sc = Gtk.ScrolledWindow()
+        sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        sc.set_min_content_height(110)          # room for about four lines
+        sc.get_style_context().add_class("tk-text")
         sc.add(self.view)
         box.pack_start(sc, True, True, 0)
         row = Gtk.Box(spacing=8)

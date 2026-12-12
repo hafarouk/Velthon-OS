@@ -62,6 +62,7 @@ CSS = """
 .sb-title { color: @sb_text; font-size: 1.05em; }
 .sb-note { color: alpha(@sb_text, 0.72); font-size: 0.9em; }
 .sb button { border-radius: 12px; padding: 6px 14px; }
+.sb button.flat, .sb button.flat label { color: @sb_text; padding: 2px 8px; }
 """
 
 
