@@ -1,0 +1,44 @@
+Checking that no-one is using this disk right now ... OK
+
+Disk /dev/mmcblk0: 32 GiB, 34359738368 bytes, 67108864 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+
+>>> Script header accepted.
+>>> Created a new GPT disklabel (GUID: 3D0851C8-9764-4E4D-9425-8AF0DDB99E57).
+/dev/mmcblk0p1: Created a new partition 1 of type 'ChromeOS kernel' and of size 64 MiB.
+/dev/mmcblk0p2: Created a new partition 2 of type 'ChromeOS root fs' and of size 1 GiB.
+/dev/mmcblk0p3: Created a new partition 3 of type 'ChromeOS kernel' and of size 64 MiB.
+/dev/mmcblk0p4: Created a new partition 4 of type 'ChromeOS root fs' and of size 1 GiB.
+/dev/mmcblk0p5: Created a new partition 5 of type 'ChromeOS kernel' and of size 512 B.
+/dev/mmcblk0p6: Created a new partition 6 of type 'ChromeOS root fs' and of size 512 B.
+/dev/mmcblk0p7: Created a new partition 7 of type 'Linux filesystem' and of size 16 MiB.
+/dev/mmcblk0p8: Created a new partition 8 of type 'ChromeOS reserved' and of size 512 B.
+/dev/mmcblk0p9: Created a new partition 9 of type 'ChromeOS reserved' and of size 512 B.
+/dev/mmcblk0p10: Created a new partition 10 of type 'ChromeOS firmware' and of size 512 B.
+/dev/mmcblk0p11: Created a new partition 11 of type 'EFI System' and of size 64 MiB.
+/dev/mmcblk0p12: Created a new partition 12 of type 'Linux filesystem' and of size 29.8 GiB.
+/dev/mmcblk0p13: Done.
+
+New situation:
+Disklabel type: gpt
+Disk identifier: 3D0851C8-9764-4E4D-9425-8AF0DDB99E57
+
+Device            Start      End  Sectors  Size Type
+/dev/mmcblk0p1     2048   133119   131072   64M ChromeOS kernel
+/dev/mmcblk0p2   133120  2230271  2097152    1G ChromeOS root fs
+/dev/mmcblk0p3  2230272  2361343   131072   64M ChromeOS kernel
+/dev/mmcblk0p4  2361344  4458495  2097152    1G ChromeOS root fs
+/dev/mmcblk0p5  4458496  4458496        1  512B ChromeOS kernel
+/dev/mmcblk0p6  4460544  4460544        1  512B ChromeOS root fs
+/dev/mmcblk0p7  4462592  4495359    32768   16M Linux filesystem
+/dev/mmcblk0p8  4495360  4495360        1  512B ChromeOS reserved
+/dev/mmcblk0p9  4497408  4497408        1  512B ChromeOS reserved
+/dev/mmcblk0p10 4499456  4499456        1  512B ChromeOS firmware
+/dev/mmcblk0p11 4501504  4632575   131072   64M EFI System
+/dev/mmcblk0p12 4632576 67106815 62474240 29.8G Linux filesystem
+
+The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Syncing disks.
