@@ -131,8 +131,8 @@ class Bar(Gtk.Window):
         border = "border-top: 1px solid %s;" % t["edge"] if self.style_name == "taskbar" else \
             ("border: none;" if self.style_name == "shelf" else "border: 1px solid %s;" % t["edge"])
         own_tiles = C.tile_style(t)[0] == "rgba(0,0,0,0)"      # the icon design already draws a tile
-        tile_bg = "transparent" if own_tiles else C.with_alpha("#FFFFFF" if t["dark"] else "#FFFFFF", 0.14 if t["dark"] else 0.62)
-        tile_edge = "transparent" if own_tiles else C.with_alpha("#FFFFFF", 0.10 if t["dark"] else 0.7)
+        tile_bg = "transparent" if own_tiles else C.with_alpha("#FFFFFF", 0.14 if t["dark"] else 0.88)
+        tile_edge = "transparent" if own_tiles else ("rgba(255,255,255,0.10)" if t["dark"] else "rgba(0,0,0,0.09)")
         radius = "0" if self.style_name == "taskbar" else ("0" if self.style_name == "shelf" else "18px")
         hover = C.with_alpha(t["text"], 0.08)
         return f"""

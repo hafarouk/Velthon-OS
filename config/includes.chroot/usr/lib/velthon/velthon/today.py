@@ -55,6 +55,14 @@ class Card(Gtk.EventBox):
             self.connect("button-release-event", lambda *_: (on_click(), True)[1])
 
 
+def light_wallpaper():
+    """True when the desktop picture is light (Ivory, Daylight, Ocean…): cards and labels then use dark text."""
+    try:
+        return C.settings().get("wallpaper", "dusk") in C.LIGHT_WALLPAPERS
+    except Exception:
+        return False
+
+
 class Today(Gtk.Box):
     def __init__(self, screen_h):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -76,6 +84,19 @@ class Today(Gtk.Box):
         .td-ask {{ background: rgba(255,255,255,0.10); border: 1px solid alpha({t['accent']}, 0.55); border-radius: 22px; padding: 9px 14px; }}
         .td-ask label {{ color: rgba(255,255,255,0.85); font-size: 14px; }}
         """)
+        if light_wallpaper():
+            # a light picture behind the cards: light glass cards with dark text (never white on white)
+            acc = C.readable(t["accent"], "#FFFFFF", 3.0, t)
+            C.apply_css(f"""
+            .td-card {{ background: rgba(255,255,255,0.68); border: 1px solid rgba(0,0,0,0.08); }}
+            .td-head, .td-when {{ color: {acc}; }}
+            .td-big, .td-chipv {{ color: #15130F; }}
+            .td-txt {{ color: rgba(21,19,15,0.90); }}
+            .td-sub {{ color: rgba(21,19,15,0.62); }}
+            .td-chip {{ background: rgba(255,255,255,0.62); border: 1px solid rgba(0,0,0,0.06); }}
+            .td-ask {{ background: rgba(255,255,255,0.70); }}
+            .td-ask label {{ color: rgba(21,19,15,0.70); }}
+            """)
         small = screen_h < 760
         # Ask AI
         ask = Gtk.Button()
@@ -593,6 +614,14 @@ class Quick(Gtk.Box):
         .qk-chip label { color: #FFFFFF; font-size: 12px; }
         .qk-hint { color: rgba(255,255,255,0.55); font-size: 12px; }
         """)
+        if light_wallpaper():
+            C.apply_css("""
+            .qk-recent { color: #1F6FD1; } .qk-vip { color: #8A6A00; } .qk-quick { color: rgba(21,19,15,0.70); }
+            .qk-btn, .qk-chip { background: rgba(255,255,255,0.62); border: 1px solid rgba(0,0,0,0.08); }
+            .qk-btn:hover, .qk-chip:hover { background: rgba(255,255,255,0.85); }
+            .qk-chip label { color: #15130F; }
+            .qk-hint { color: rgba(21,19,15,0.62); }
+            """)
         self.rows = {}
         for key, title, cls in (("recent", "RECENT", "qk-recent"), ("vip", "VIP \u2605", "qk-vip"), ("quick", "QUICK", "qk-quick")):
             r = Gtk.Box(spacing=6)
