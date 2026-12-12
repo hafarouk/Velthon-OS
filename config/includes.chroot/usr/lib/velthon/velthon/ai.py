@@ -556,6 +556,7 @@ def main():
             set_doc(None, None)      # sent once; later questions keep it in the conversation
         wait = bubble("…", False)
         send.set_sensitive(False)
+        send.set_label("Thinking…")
 
         def partial(text, note):
             GLib.idle_add(wait.set_text, note or (text + " …"))
@@ -580,8 +581,17 @@ def main():
             if load().get("speak") and text:
                 speak(text)
             send.set_sensitive(True)
+            send.set_label("Ask")
             entry.grab_focus()
+            if os.environ.get("VELTHON_TEST_AI_Q"):
+                try:
+                    os.makedirs(os.path.expanduser("~/.cache/velthon"), exist_ok=True)
+                    open(os.path.expanduser("~/.cache/velthon/ai-test.txt"), "w").write(wait.get_text())
+                except OSError:
+                    pass
             return False
+
+        threading.Thread(target=work, daemon=True).start()
 
     def ask_yes(name, arg):
         b = Gtk.Box(spacing=8)
@@ -595,7 +605,6 @@ def main():
             b.pack_start(w, w is lab, w is lab, 0)
         chat.pack_start(b, False, False, 0)
         chat.show_all()
-        threading.Thread(target=work, daemon=True).start()
 
     entry.connect("activate", go)
     send.connect("clicked", go)

@@ -328,6 +328,7 @@ def apply_css(extra=""):
     entry text placeholder {{ color: {t['muted']}; }}
     textview, textview text {{ background-color: {t['surface']}; color: {t['text']}; }}
     button.suggested-action {{ background: {t['accent']}; color: {t['ink']}; border: none; }}
+    button.suggested-action:disabled, button.suggested-action:disabled label {{ background: alpha({t['accent']}, 0.35); color: alpha({t['ink']}, 0.75); }}
     button.suggested-action label {{ color: {t['ink']}; }}
     button.destructive-action {{ background: #C8373D; color: #FFFFFF; border: none; }}
     window.popup, window.popup.background, combobox window {{ background-color: {t['surface']}; }}

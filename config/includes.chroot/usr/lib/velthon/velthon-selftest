@@ -470,7 +470,34 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
-velthon-ai >/dev/null 2>&1 & shot 50_ai_window 6; pkill -f velthon/ai.py
+# the AI window end to end: a stand-in for Ollama on this laptop answers; the window must show the answer
+cat > /tmp/fake-ollama.py <<'PY'
+import json, http.server
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        b = json.dumps({"models": [{"name": "qwen2.5:0.5b"}]}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b)
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self.send_response(200); self.send_header("Content-Type", "application/x-ndjson"); self.end_headers()
+        for w in ["Hello", " from", " VELTHON"]:
+            self.wfile.write((json.dumps({"message": {"content": w}, "done": False}) + "\n").encode()); self.wfile.flush()
+        self.wfile.write((json.dumps({"message": {"content": ""}, "done": True}) + "\n").encode())
+http.server.HTTPServer(("127.0.0.1", 11434), H).serve_forever()
+PY
+python3 /tmp/fake-ollama.py & FO=$!
+sleep 1
+cp ~/.config/velthon/ai.json /tmp/ai.json.bak 2>/dev/null
+python3 -c "
+import sys; sys.path.insert(0, '/usr/lib/velthon')
+from velthon import ai
+c = ai.load(); c['provider'] = 'ollama'; c.setdefault('models', {})['ollama'] = 'qwen2.5:0.5b'; ai.save(c)"
+rm -f ~/.cache/velthon/ai-test.txt
+VELTHON_TEST_AI_Q=1 velthon-ai --ask "hi" >/dev/null 2>&1 & sleep 8; shot 50_ai_window 1; pkill -f velthon/ai.py; kill $FO 2>/dev/null
+grep -q "Hello from VELTHON" ~/.cache/velthon/ai-test.txt 2>/dev/null && log "OK AI window answers (asked, streamed, shown)" \
+  || { log "FAIL AI window did not answer"; cat ~/.cache/velthon/ai-test.txt >> $O/report.txt 2>/dev/null; }
+if [ -f /tmp/ai.json.bak ]; then cp /tmp/ai.json.bak ~/.config/velthon/ai.json; else rm -f ~/.config/velthon/ai.json; fi
 # drop-down lists must be readable (they showed as an empty pale box): Settings › AI and Appearance with one held open
 for p in ai appearance; do VELTHON_TEST_COMBO=1 velthon-settings $p >/dev/null 2>&1 & shot 52_dropdown_$p 5; pkill -f velthon/settings.py; done
 # shutting down must be allowed for the person at the laptop (b82: "Call to PowerOff failed: Access denied")

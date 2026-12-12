@@ -117,6 +117,7 @@ button {{ border-radius: 8px; box-shadow: none; text-shadow: none; -gtk-icon-sha
 button:not(.suggested-action):not(.destructive-action) {{ background-image: none; }}
 button.flat:hover, toolbar button:hover {{ background: alpha({t['text']}, 0.07); }}
 button.suggested-action {{ background: {t['accent']}; color: {t['ink']}; border: none; }}
+button.suggested-action:disabled, button.suggested-action:disabled label {{ background: alpha({t['accent']}, 0.35); color: alpha({t['ink']}, 0.75); }}
 /* every app's buttons (password window, dialogs, Firefox's file picker…) in the theme: readable, never dimmed */
 button:not(.flat):not(.suggested-action):not(.destructive-action):not(.titlebutton) {{ background-color: {t['surface']}; color: {t['text']};
     border: 1px solid {('rgba(255,255,255,0.16)' if dark else 'rgba(0,0,0,0.14)')}; }}
