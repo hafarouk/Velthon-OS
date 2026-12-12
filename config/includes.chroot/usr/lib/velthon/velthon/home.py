@@ -147,13 +147,36 @@ class Home(Gtk.Window):
         self.tick()
         GLib.timeout_add_seconds(15, self.tick)
         self.cache = None
-        if not C.reduced_effects():          # light mode: the sky stays still (no redraws while idle)
+        # only the living sky drifts; any other wallpaper, or light mode, never redraws while idle
+        # (this used to read the settings file four times a second on every PC)
+        if not C.reduced_effects() and C.settings().get("wallpaper", "dusk") == "sky":
             GLib.timeout_add(250, self.animate)
         C.refresh_weather(self.got_weather)
         GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
-        mon.connect("changed", lambda *_: os.execv(sys.executable, [sys.executable] + sys.argv))
+        self._restart_at = None
+        self._settings_text = self._read_settings()
+
+        def changed(*_):
+            # restart once, a moment after the last change, and only if something really changed
+            # (dragging a slider in Settings used to restart the whole desktop dozens of times)
+            if self._restart_at:
+                GLib.source_remove(self._restart_at)
+            self._restart_at = GLib.timeout_add(900, self._maybe_restart)
+        mon.connect("changed", changed)
         self._mon = mon
+
+    def _read_settings(self):
+        try:
+            return open(os.path.join(C.CONF_DIR, "settings.json")).read()
+        except OSError:
+            return ""
+
+    def _maybe_restart(self):
+        self._restart_at = None
+        if self._read_settings() != self._settings_text:
+            os.execv(sys.executable, [sys.executable] + sys.argv)
+        return False
 
     # ------------------------------------------------------------------ VELTHON clock
     def clock_px(self):
@@ -398,8 +421,7 @@ class Home(Gtk.Window):
     def animate(self):
         # a very slow drift so the sky feels alive (cheap: redraw a few times a second)
         self.drift = (self.drift + 0.004) % 2.0
-        if C.settings().get("wallpaper", "dusk") == "sky":
-            self.area.queue_draw()
+        self.area.queue_draw()
         return True
 
     def paint(self, w, cr):

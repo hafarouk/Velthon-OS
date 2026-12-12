@@ -143,7 +143,7 @@ class Dock(Gtk.Window):
         self.quiet = C.quiet_now()
         GLib.timeout_add_seconds(120, self.check_quiet)   # quiet hours start or end: only VIP apps, or all of them
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
-        mon.connect("changed", lambda *_: GLib.timeout_add(300, self.reload))
+        mon.connect("changed", lambda *_: self.reload_soon())
         self._mon = mon
         Gio.AppInfoMonitor.get().connect("changed", lambda *_: GLib.timeout_add(800, self.reload))
 
@@ -204,6 +204,7 @@ class Dock(Gtk.Window):
         return out
 
     def build(self):
+        self._force_poll = True       # new buttons: mark the open apps again on the next look
         self.style()
         for c in self.outer.get_children():
             self.outer.remove(c)
@@ -245,6 +246,16 @@ class Dock(Gtk.Window):
         else:
             GtkLayerShell.set_exclusive_zone(self, self.size + PAD + 6 + SHADOW)
 
+    def reload_soon(self):
+        """One rebuild shortly after the last settings change (not one per change while a slider moves)."""
+        if getattr(self, "_reload_id", None):
+            GLib.source_remove(self._reload_id)
+        self._reload_id = GLib.timeout_add(400, self._reload_now)
+
+    def _reload_now(self):
+        self._reload_id = None
+        return self.reload()
+
     def reload(self):
         if C.settings().get("dock_style", "dock") != "dock":   # another style chosen: the bar takes over
             os.execv(sys.executable, [sys.executable] + sys.argv)
@@ -258,6 +269,9 @@ class Dock(Gtk.Window):
     # ---------------------------------------------------------- open apps
     def poll(self):
         ids = C.running_ids()
+        if ids == getattr(self, "_last_ids", None) and not getattr(self, "_force_poll", False):
+            return True          # nothing opened or closed since the last look: no work (saves the processor)
+        self._last_ids, self._force_poll = ids, False
         pinned = {C.app_id(a) for a in self.pinned_apps()}
         pinned |= {"velthon-home", "velthon-dock"}
         for it in self.items:

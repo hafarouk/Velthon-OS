@@ -503,6 +503,8 @@ class TimerCard(Card):
     def refresh(self):
         import time
         left = int(self.end() - time.time())
+        if left <= 0 and self.big.get_text() == "00:00" and not self.stop_b.get_visible():
+            return True            # nothing running: no work each second
         if left > 0:
             self.big.set_text(f"{left // 3600}:{left % 3600 // 60:02d}:{left % 60:02d}" if left >= 3600 else f"{left // 60:02d}:{left % 60:02d}")
         else:

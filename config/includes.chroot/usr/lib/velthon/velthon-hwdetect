@@ -194,7 +194,10 @@ def detect():
     form = "laptop" if d["chassis_type"] in LAPTOP_CHASSIS or chromebook else "desktop" if d["chassis_type"] else "unknown"
     if battery().get("present") and form == "unknown":
         form = "laptop"
-    tier = "light" if mem < 3.5 else "standard" if mem < 7 else "full"
+    # speed tier: memory AND processor. A 4 GB laptop with a 2-core Celeron/Atom (no AVX, like the ThinkPad 11e
+    # Chromebook) is "light" too: the moving sky, Dock magnifying and shadows made it feel slow on "standard".
+    weak_cpu = c["level"] != "x86-64-v3" or c["threads"] <= 2 or re.search(r"\b(Atom|Celeron N|Pentium N|N[0-9]{4})", c["model"]) is not None
+    tier = "light" if mem < 3.5 or (weak_cpu and mem < 7) else "standard" if mem < 7 else "full"
     only_nvidia = bool(gpus) and all(g["vendor"] == "NVIDIA" for g in gpus)
     live = is_live()
     if live:

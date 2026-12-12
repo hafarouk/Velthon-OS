@@ -82,7 +82,7 @@ class Bar(Gtk.Window):
         GLib.timeout_add_seconds(2, self.poll)
         GLib.timeout_add_seconds(5, self.tick)
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
-        mon.connect("changed", lambda *_: GLib.timeout_add(300, self.reload))
+        mon.connect("changed", lambda *_: self.reload_soon())
         self._mon = mon
         Gio.AppInfoMonitor.get().connect("changed", lambda *_: GLib.timeout_add(800, self.reload))
 
@@ -238,6 +238,7 @@ class Bar(Gtk.Window):
         return max(20, min(64, round(base * int(C.settings().get("dock_size", 42)) / 42)))
 
     def build(self):
+        self._force_poll = True       # new buttons: mark the open apps again on the next look
         self.s = C.settings()
         self.icon_px = self.px()
         self.prov = getattr(self, "prov", None)
@@ -299,6 +300,16 @@ class Bar(Gtk.Window):
         self.tick()
         self.poll()
 
+    def reload_soon(self):
+        """One rebuild shortly after the last settings change (not one per change while a slider moves)."""
+        if getattr(self, "_reload_id", None):
+            GLib.source_remove(self._reload_id)
+        self._reload_id = GLib.timeout_add(400, self._reload_now)
+
+    def _reload_now(self):
+        self._reload_id = None
+        return self.reload()
+
     def reload(self):
         st = C.settings().get("dock_style", "dock")
         if st != self.style_name:      # switched style: the right program takes over
@@ -310,6 +321,9 @@ class Bar(Gtk.Window):
     def poll(self):
         ids = C.running_ids()
         active = C.active_id() if hasattr(C, "active_id") else None
+        if (ids, active) == getattr(self, "_last_ids", None) and not getattr(self, "_force_poll", False):
+            return True          # nothing opened, closed or focused since the last look: no work (saves the processor)
+        self._last_ids, self._force_poll = (ids, active), False
         pinned = set(self.items)
         for aid, btn in self.items.items():
             a = next((x for x in C.all_apps() if C.app_id(x) == aid), None)
