@@ -103,12 +103,18 @@ case "$cmd" in
     else
       eval "swayidle -w timeout 600 'velthon-session lock' timeout 630 'wlopm --off \"*\"' resume 'wlopm --on \"*\"' $S before-sleep 'velthon-session lock'" >/dev/null 2>&1 &
     fi ;;
+  do-power)
+    # velthon-session do-power poweroff|reboot|suspend|firmware: ask logind first; if it refuses this account
+    # ("Access denied"), do it through VELTHON's admin helper, which the laptop's owner may use without a password
+    case "$1" in poweroff|reboot|suspend) a="$1" ;; firmware) a="reboot --firmware-setup" ;; *) exit 2 ;; esac
+    [ "$1" = suspend ] && velthon-session lock
+    systemctl $a 2>"${XDG_RUNTIME_DIR:-/tmp}/velthon-power.err" || pkexec /usr/lib/velthon/velthon-admin power "$1" ;;
   power-key)
     # the power key: the power menu, or sleep / shut down straight away (Settings › Battery & power)
     k=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("power_key","menu"))' 2>/dev/null)
     case "$k" in
-      sleep) velthon-session lock; systemctl suspend ;;
-      off) systemctl poweroff ;;
+      sleep) velthon-session do-power suspend ;;
+      off) velthon-session do-power poweroff ;;
       *) exec python3 /usr/lib/velthon/velthon/power.py ;;
     esac ;;
   power)

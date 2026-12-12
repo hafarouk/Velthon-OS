@@ -41,8 +41,7 @@ LATER = os.path.expanduser("~/.cache/velthon/shutdown-at")
 
 def scheduled_at():
     """The time of a "shut down in …" that is still waiting, or None."""
-    r = subprocess.run(["systemctl", "--user", "is-active", "velthon-shutdown-later.timer"], capture_output=True, text=True)
-    if r.stdout.strip() != "active":
+    if not os.path.exists("/run/systemd/shutdown/scheduled"):
         return None
     try:
         return open(LATER).read().strip() or "later"
@@ -245,8 +244,8 @@ class Power(Gtk.Window):
 
     def later(self, mins):
         import datetime
-        sh("systemctl", "--user", "stop", "velthon-shutdown-later.timer")
-        r = sh("systemd-run", "--user", "--unit=velthon-shutdown-later", f"--on-active={mins}m", "systemctl", "poweroff")
+        sh("/usr/sbin/shutdown", "-c")
+        r = sh("/usr/sbin/shutdown", "-P", f"+{mins}")
         when = (datetime.datetime.now() + datetime.timedelta(minutes=mins)).strftime("%-I:%M %p")
         if r.returncode == 0:
             try:
@@ -259,7 +258,7 @@ class Power(Gtk.Window):
         Gtk.main_quit()
 
     def cancel_later(self):
-        sh("systemctl", "--user", "stop", "velthon-shutdown-later.timer", "velthon-shutdown-later.service")
+        sh("/usr/sbin/shutdown", "-c")
         try:
             os.remove(LATER)
         except OSError:
@@ -308,23 +307,23 @@ class Power(Gtk.Window):
         Gtk.main_quit()
 
     def do_sleep(self):
-        self.leave("systemctl", "suspend", lock_first=True)
+        self.leave("velthon-session", "do-power", "suspend")
 
     def do_logout(self):
         self.leave("labwc", "--exit")
 
     def do_restart(self, *_):
-        self.leave("systemctl", "reboot")
+        self.leave("velthon-session", "do-power", "reboot")
 
     def do_poweroff(self):
-        self.leave("systemctl", "poweroff")
+        self.leave("velthon-session", "do-power", "poweroff")
 
     def do_firmware(self, *_):
         if self.fw:
             self.hide()
             while Gtk.events_pending():
                 Gtk.main_iteration()
-            r = sh("systemctl", "reboot", "--firmware-setup")
+            r = sh("velthon-session", "do-power", "firmware")
             if r.returncode == 0:
                 Gtk.main_quit()
                 return

@@ -16,7 +16,7 @@ polkit.addRule(function(action, subject) {
     if (prog == "/usr/lib/velthon/velthon-android-root") return polkit.Result.YES;
     if (prog == "/usr/lib/velthon/velthon-admin" || action.id == "tech.velthon.admin") {
       var cmd = action.lookup("command_line") || "";
-      if (/velthon-admin (tz|ntp|check)( |$)/.test(cmd)) return polkit.Result.YES;
+      if (/velthon-admin (tz|ntp|check|power)( |$)/.test(cmd)) return polkit.Result.YES;
       return polkit.Result.AUTH_ADMIN_KEEP;
     }
   }

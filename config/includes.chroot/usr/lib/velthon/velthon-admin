@@ -210,6 +210,14 @@ UNIT
                 systemctl daemon-reload; echo "removed" ;;
               *) echo "ollama install|remove"; exit 2 ;;
             esac ;;
+  power)    # power poweroff | reboot | suspend | firmware — the power menu's backup when logind refuses the person
+            case "$2" in
+              poweroff) systemctl poweroff ;;
+              reboot)   systemctl reboot ;;
+              suspend)  systemctl suspend ;;
+              firmware) systemctl reboot --firmware-setup ;;
+              *) echo "power poweroff|reboot|suspend|firmware"; exit 2 ;;
+            esac ;;
   firewall) # firewall on | off — VELTHON's firewall (blocks connections the laptop didn't ask for)
             case "$2" in
               on)  systemctl enable velthon-firewall.service && systemctl restart velthon-firewall.service ;;

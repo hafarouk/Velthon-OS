@@ -261,16 +261,16 @@ def do_action(name, arg):
             _bg("velthon-session", "lock")
             return "✓ Locked"
         if name == "sleep":
-            _bg("sh", "-c", "sleep 2; velthon-session lock; systemctl suspend")
+            _bg("sh", "-c", "sleep 2; velthon-session do-power suspend")
             return "✓ Going to sleep"
         if name == "screenshot":
             _bg("sh", "-c", "sleep 1; velthon-session screenshot")
             return "✓ Screenshot taken"
         if name == "restart":
-            _bg("systemctl", "reboot")
+            _bg("velthon-session", "do-power", "reboot")
             return "✓ Restarting"
         if name == "shutdown":
-            _bg("systemctl", "poweroff")
+            _bg("velthon-session", "do-power", "poweroff")
             return "✓ Shutting down"
     except Exception as e:
         return f"✗ {name}: {e}"

@@ -29,7 +29,7 @@ ITEMS = [
     ("AI", "VELTHON AI", ["velthon-ai"]),
     None,
     ("Lock", "Lock screen", ["velthon-session", "lock"]),
-    ("Quiet", "Sleep", ["sh", "-c", "velthon-session lock; systemctl suspend"]),
+    ("Quiet", "Sleep", ["velthon-session", "do-power", "suspend"]),
     ("Restart", "Restart…", ["velthon-session", "power"]),
     ("Power", "Shut down…", ["velthon-session", "power"]),
     ("LogOut", "Log out", ["labwc", "--exit"]),
