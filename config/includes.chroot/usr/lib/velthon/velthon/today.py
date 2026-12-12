@@ -6,6 +6,7 @@ import datetime
 import json
 import os
 import shutil
+import sys
 
 import gi
 
@@ -129,7 +130,12 @@ class Today(Gtk.Box):
                 maker = {"month": MonthCard, "todo": TodoCard, "timer": TimerCard, "world": WorldCard, "battery": BatteryCard}.get(key)
                 if not maker:
                     continue
-                w = maker()
+                try:
+                    w = maker()
+                except Exception:          # a card that fails is left out; the desktop keeps running
+                    import traceback
+                    sys.stderr.write(f"velthon-home: the {key} card failed:\n{traceback.format_exc()}")
+                    continue
                 self.extra.append(w)
             col.pack_start(w, False, False, 0)
         edit = Gtk.Button()

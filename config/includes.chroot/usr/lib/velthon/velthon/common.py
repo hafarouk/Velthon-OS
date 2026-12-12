@@ -330,6 +330,7 @@ def apply_css(extra=""):
     menuitem, menuitem label, combobox window menu menuitem label {{ color: {t['text']}; }}
     menuitem:hover, menuitem:hover label {{ background-color: alpha({t['accent']}, 0.22); color: {t['text']}; }}
     menuitem:disabled label {{ color: {t['muted']}; }}
+    menu arrow, .menu arrow, menu > arrow {{ background-color: {t['surface']}; color: {t['text']}; border: none; min-height: 16px; }}
     """ + extra
     css = scale_fonts(css)
     p = Gtk.CssProvider()

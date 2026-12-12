@@ -461,6 +461,8 @@ for a in acts: print(ai.do_action(*a))
 " > $O/ai-actions.log 2>&1 && grep -q "Test the to-do" "$HOME/.local/share/velthon/todo.json" && grep -q Dentist "$HOME/.local/share/velthon/events.json" \
   && log "OK AI actions (to-do, calendar, volume)" || { log "FAIL AI actions"; cat $O/ai-actions.log >> $O/report.txt; }
 pgrep -f velthon/home.py >/dev/null && log "OK desktop: folders shown, Home still running" || log "FAIL desktop: Home stopped after adding folders"
+cp "$HOME/.cache/velthon/home.log" $O/home.log 2>/dev/null
+grep -q "card failed\|Today page failed" $O/home.log 2>/dev/null && { log "FAIL a Today card failed (home.log)"; grep -A12 "failed" $O/home.log | tail -14 | sed 's/^/    /' >> $O/report.txt; }
 vset "vip=['org.xfce.mousepad', 'velthon-calendar', 'firefox-esr']"
 echo '["firefox-esr", "org.xfce.mousepad", "velthon-settings", "thunar"]' > "$HOME/.config/velthon/recent.json"
 velthon-launchpad >/dev/null 2>&1 & shot 45_all_apps 5; pkill -f velthon/launchpad.py

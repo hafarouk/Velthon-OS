@@ -137,6 +137,7 @@ menu, .menu, .context-menu, combobox window menu, window.popup menu {{ backgroun
 popover.background, popover.background contents {{ background-color: {t['surface']}; color: {t['text']}; border-radius: 10px; }}
 menuitem, menuitem label, menu menuitem label, popover label, popover modelbutton {{ color: {t['text']}; }}
 menuitem:disabled label {{ color: {t['muted']}; }}
+menu arrow, .menu arrow, menu > arrow {{ background-color: {t['surface']}; color: {t['text']}; border: none; min-height: 16px; }}
 tooltip label, tooltip * {{ color: #FFFFFF; }}
 menuitem:hover {{ background: alpha({t['accent']}, 0.16); color: {t['text']}; }}
 menu, .menu, .context-menu {{ padding: 4px; border: 1px solid @borders; }}

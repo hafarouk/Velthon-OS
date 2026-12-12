@@ -32,7 +32,7 @@ case "$cmd" in
     /usr/lib/velthon/velthon-sound-fix >/dev/null 2>&1 &
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
-    velthon-home &
+    mkdir -p "$HOME/.cache/velthon"; velthon-home 2>"$HOME/.cache/velthon/home.log" &
     top_bar && waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
     velthon-dock &
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &

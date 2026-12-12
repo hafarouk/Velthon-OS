@@ -125,7 +125,13 @@ class Home(Gtk.Window):
         # the Today page: weather, up next, an important note, indicators and Ask AI (Settings › Appearance)
         self.today = None
         if C.settings().get("desktop_today", True) and self.style_name == "velthon":
-            self.today = today.Today(sh)
+            try:
+                self.today = today.Today(sh)
+            except Exception:             # the Today page must never take the desktop down with it
+                import traceback
+                sys.stderr.write("velthon-home: Today page failed:\n" + traceback.format_exc())
+                self.today = None
+        if self.today is not None:
             overlay.add_overlay(self.today)
             self.items.set_margin_end(today.WIDTH + 36 + 24)      # desktop folders sit just left of the cards
             self.today.connect("size-allocate", lambda w, r: GLib.idle_add(self.items.set_margin_end, r.width + 36 + 24))
