@@ -41,6 +41,8 @@ def how(app):
         return ("web", path, "website app")
     if "/flatpak/exports/" in path:
         return ("flatpak-user" if path.startswith(HOME) else "flatpak-system", base[:-8], "Flathub app")
+    if path.startswith("/var/lib/snapd/desktop/applications/"):
+        return ("snap", base.split("_")[0], "Snap Store app")
     m = re.match(r"waydroid\.(.+)\.desktop$", base)
     if m:
         return ("android", m.group(1), "Android app")
@@ -76,6 +78,9 @@ def _run(kind, target):
                 if f and os.path.exists(f):
                     os.remove(f)
             return True, "Removed."
+        if kind == "snap":
+            r = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "snap-remove", target], capture_output=True, text=True, timeout=600)
+            return r.returncode == 0, "Removed." if r.returncode == 0 else C.friendly_error(r.stdout + r.stderr, "snap remove")
         if kind == "android":
             r = subprocess.run(["waydroid", "app", "remove", target], capture_output=True, text=True, timeout=120)
             return r.returncode == 0, "Removed." if r.returncode == 0 else C.friendly_error(r.stdout + r.stderr, "android remove")

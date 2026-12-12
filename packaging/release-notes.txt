@@ -10,3 +10,5 @@ Android apps: App Center sets up Android support again if it was removed, then G
 Google Chrome is the default browser (installed by itself shortly after the update)
 Store windows for Google Play and Microsoft Store, with their name and icon
 Updates are signed with VELTHON's key: the laptop accepts only genuine VELTHON updates
+App Center searches more stores: Ubuntu's Snap Store and AppImageHub, alongside Debian, Flathub, F-Droid and Windows programs
+App Center shows where each app comes from (from Debian, from Flathub…)

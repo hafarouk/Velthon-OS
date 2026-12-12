@@ -170,6 +170,18 @@ case "$1" in
             apt-get install -y --no-install-recommends "$2"
             mkdir -p /var/lib/velthon; echo "$2" >> /var/lib/velthon/user-debs; sort -u -o /var/lib/velthon/user-debs /var/lib/velthon/user-debs
             apt-get clean ;;
+  snap-install) # snap-install NAME: one app from Ubuntu's Snap Store (the snap service is added the first time)
+            echo "$2" | grep -Eq '^[a-z0-9][a-z0-9-]{0,39}$' || { echo "bad name"; exit 2; }
+            if ! command -v snap >/dev/null; then
+              apt-get update -qq || true
+              apt-get install -y --no-install-recommends snapd || { echo "couldn't add the snap service"; exit 4; }
+            fi
+            systemctl enable --now snapd.socket snapd.apparmor.service >/dev/null 2>&1 || true
+            snap wait system seed.loaded >/dev/null 2>&1 || true
+            snap install "$2" || snap install --classic "$2" || exit 5
+            echo "INSTALLED $2" ;;
+  snap-remove)  echo "$2" | grep -Eq '^[a-z0-9][a-z0-9-]{0,39}$' || { echo "bad name"; exit 2; }
+            snap remove "$2" && echo "REMOVED $2" ;;
   app-remove)   # app-remove PKG: an app you chose to uninstall (App Center › Installed, or right-click › Uninstall).
             # Anything may go except VELTHON itself and what it needs: apt is asked first what the removal would
             # take with it, and it is refused if that includes any of those.

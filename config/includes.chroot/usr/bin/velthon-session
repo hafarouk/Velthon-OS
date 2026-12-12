@@ -23,7 +23,8 @@ case "$cmd" in
     export XDG_CURRENT_DESKTOP=labwc:wlroots XDG_SESSION_DESKTOP=velthon MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" \
            GDK_BACKEND="wayland,x11" SDL_VIDEODRIVER=wayland _JAVA_AWT_WM_NONREPARENTING=1 XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
     # apps added from Flathub (Google Chrome, Spotify…) show in All Apps, search and Default apps
-    export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    export PATH="$PATH:/snap/bin"
+    export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/var/lib/snapd/desktop:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
     # first login: give the user the VELTHON desktop files
     [ -f "$HOME/.config/labwc/rc.xml" ] || { mkdir -p "$HOME/.config"; cp -rn /etc/skel/.config/. "$HOME/.config/"; }
     mkdir -p "$HOME/.cache/velthon"

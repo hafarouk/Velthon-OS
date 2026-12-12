@@ -140,7 +140,7 @@ class Store(Gtk.Window):
             self.note.set_text("You're running VELTHON from the USB stick: apps you add here are removed when you restart. Install VELTHON to keep them.")
         right.pack_start(self.note, False, False, 0)
         # one search across the App Center, Debian, Flathub and F-Droid
-        self.search = Gtk.SearchEntry(placeholder_text="Search every app: Debian, Flathub, F-Droid (Android) and Windows programs")
+        self.search = Gtk.SearchEntry(placeholder_text="Search every app: Debian, Flathub, Snap Store, AppImage, F-Droid (Android) and Windows")
         self.search.connect("activate", lambda e: self.do_search(e.get_text().strip()))
         self.search.set_margin_bottom(10)
         right.pack_start(self.search, False, False, 0)
@@ -200,7 +200,7 @@ class Store(Gtk.Window):
         mine = [it for it in CATALOG if ql in (it[1] + " " + it[2] + " " + ORIGIN.get(it[0], ("",))[0]).lower()]
         for it in mine:
             self.list.pack_start(self.row(it), False, False, 0)
-        wait = Gtk.Label(label=f"Searching Debian, Flathub, F-Droid and Windows programs for “{q}”…", xalign=0)
+        wait = Gtk.Label(label=f"Searching Debian, Flathub, Snap Store, AppImageHub, F-Droid and Windows programs for “{q}”…", xalign=0)
         wait.get_style_context().add_class("ap-note")
         self.list.pack_start(wait, False, False, 10)
         self.list.show_all()
@@ -214,7 +214,7 @@ class Store(Gtk.Window):
     def show_results(self, q, res, err, wait):
         if self.search.get_text().strip() != q:
             return False
-        wait.set_text(f"{len(res)} more from Debian, Flathub, F-Droid and Windows programs" + (f"  ·  couldn't reach {', '.join(e.split(':')[0] for e in err)}" if err else ""))
+        wait.set_text(f"{len(res)} more from Debian, Flathub, Snap Store, AppImageHub, F-Droid and Windows programs" + (f"  ·  couldn't reach {', '.join(e.split(':')[0] for e in err)}" if err else ""))
         for r in res:
             self.list.pack_start(self.result_row(r), False, False, 0)
         self.list.show_all()
@@ -223,7 +223,7 @@ class Store(Gtk.Window):
     def result_row(self, r):
         row = Gtk.Box(spacing=14)
         row.get_style_context().add_class("ap-row")
-        vicon = {"Debian": "Install", "Flathub": "Store", "F-Droid": "Android", "Windows": "Spaces"}.get(r["source"], "Store")
+        vicon = {"Debian": "Install", "Flathub": "Store", "F-Droid": "Android", "Windows": "Spaces", "Snap": "Store", "AppImage": "Download"}.get(r["source"], "Store")
         ic = Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(vicon, 32, C.icon_color()))
         ic.set_valign(Gtk.Align.START)
         row.pack_start(ic, False, False, 0)
@@ -234,7 +234,8 @@ class Store(Gtk.Window):
         d.set_line_wrap(True)
         d.set_max_width_chars(60)
         d.get_style_context().add_class("ap-desc")
-        o = Gtk.Label(label=f"{r['source']}  ·  by {r['maker']}  ·  {r['licence']}", xalign=0)
+        where = {"Snap": "Snap Store (Ubuntu)", "AppImage": "AppImageHub", "Windows": "Windows program"}.get(r["source"], r["source"])
+        o = Gtk.Label(label=f"from {where}  ·  by {r['maker']}  ·  {r['licence']}", xalign=0)
         o.set_ellipsize(Pango.EllipsizeMode.END)
         o.get_style_context().add_class("ap-size")
         for w in (n, d, o):

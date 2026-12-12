@@ -4,6 +4,8 @@
   Flathub   — Linux apps in a sandbox (flathub.org), installed for this user
   F-Droid   — open-source Android apps (f-droid.org), checked against F-Droid's signed list, installed in Android apps
   Windows   — winget's open catalogue (MIT licence); installers from each publisher's own address, checked, run with Wine
+  Snap      — Ubuntu's Snap Store (snapcraft.io); the snap service is added the first time you install a snap
+  AppImage  — AppImageHub (appimage.github.io); the app file comes from its developer's GitHub releases
 
 Nothing here signs in anywhere or reads any store's private data. Each source is asked only when you search."""
 import json
@@ -213,8 +215,93 @@ def windows_install(pid):
     return True, [f"{man.get('PackageName', pid)} by {man.get('Publisher', 'its publisher')} ({man.get('License', 'see the publisher')}) is opening"]
 
 
+# ------------------------------------------------------------------ Snap Store (Ubuntu's store)
+def snap(q, limit=12):
+    url = "https://api.snapcraft.io/v2/snaps/find?" + urllib.parse.urlencode(
+        {"q": q, "fields": "title,summary,publisher,license,confinement"})
+    req = urllib.request.Request(url, headers={**UA, "Snap-Device-Series": "16"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        data = json.loads(r.read())
+    res = []
+    for h in data.get("results", [])[:limit]:
+        sn = h.get("snap", {})
+        res.append({"source": "Snap", "id": h.get("name"), "name": sn.get("title") or h.get("name"),
+                    "summary": sn.get("summary", ""), "maker": (sn.get("publisher") or {}).get("display-name") or "its publisher",
+                    "licence": sn.get("license") or "see the Snap Store"})
+    return res
+
+
+def snap_install(name):
+    if not re.match(r"^[a-z0-9][a-z0-9-]{0,39}$", name or ""):
+        return False, ["bad snap name"]
+    p = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "snap-install", name], capture_output=True, text=True, timeout=7200)
+    return p.returncode == 0, (p.stdout + p.stderr).strip().splitlines()[-1:] or [""]
+
+
+# ------------------------------------------------------------------ AppImageHub
+def _appimage_feed():
+    os.makedirs(CACHE, exist_ok=True)
+    f = os.path.join(CACHE, "appimagehub.json")
+    if not os.path.exists(f) or time.time() - os.path.getmtime(f) > 86400:
+        data = _get("https://appimage.github.io/feed.json", timeout=40)
+        with open(f + ".tmp", "wb") as o:
+            o.write(data)
+        os.replace(f + ".tmp", f)
+    return json.load(open(f)).get("items", [])
+
+
+def _github_repo(item):
+    for l in item.get("links") or []:
+        u = l.get("url", "")
+        if l.get("type") == "GitHub" and re.match(r"^[\w.-]+/[\w.-]+$", u):
+            return u
+        m = re.match(r"^https://github\.com/([\w.-]+/[\w.-]+)", u)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def appimagehub(q, limit=12):
+    ql = q.lower()
+    res = []
+    for it in _appimage_feed():
+        name = it.get("name") or ""
+        text = (name + " " + (it.get("description") or "")).lower()
+        if ql not in text or not _github_repo(it):
+            continue
+        desc = re.sub(r"<[^>]+>", "", it.get("description") or "").strip().split("\n")[0][:160]
+        authors = ", ".join(a.get("name", "") for a in (it.get("authors") or []) if a.get("name")) or "its developer"
+        res.append({"source": "AppImage", "id": _github_repo(it), "name": name, "summary": desc, "maker": authors,
+                    "licence": it.get("license") or "see its licence"})
+    res.sort(key=lambda r: (r["name"].lower() != ql, not r["name"].lower().startswith(ql)))
+    return res[:limit]
+
+
+def appimage_install(repo):
+    """The newest x86_64 AppImage from the developer's GitHub releases, added to All Apps."""
+    if not re.match(r"^[\w.-]+/[\w.-]+$", repo or ""):
+        return False, ["bad address"]
+    rel = json.loads(_get(f"https://api.github.com/repos/{repo}/releases/latest"))
+    assets = [a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".appimage")]
+    pick = ([a for a in assets if re.search(r"x86[_-]64|amd64", a["name"], re.I)] or
+            [a for a in assets if not re.search(r"arm|aarch64|i386|i686", a["name"], re.I)])
+    if not pick:
+        return False, ["This app has no download for this laptop yet."]
+    a = pick[0]
+    d = os.path.expanduser("~/Applications")
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, os.path.basename(a["name"]))
+    data = _get(a["browser_download_url"], timeout=600)
+    with open(path + ".part", "wb") as o:
+        o.write(data)
+    os.replace(path + ".part", path)
+    os.chmod(path, 0o755)
+    p = subprocess.run(["velthon-install-app", "--yes", path], capture_output=True, text=True)
+    return p.returncode == 0, (p.stdout + p.stderr).strip().splitlines()[-1:] or [""]
+
+
 SOURCES = {"Flathub": (flathub, flathub_install), "Debian": (debian, debian_install), "F-Droid": (fdroid, fdroid_install),
-           "Windows": (windows, windows_install)}
+           "Snap": (snap, snap_install), "AppImage": (appimagehub, appimage_install), "Windows": (windows, windows_install)}
 
 
 def search(q, sources=None, limit=8):
@@ -235,7 +322,10 @@ def install(source, app_id):
         import sys
         sys.path.insert(0, sys_path)
         from velthon import installer
-        kind = {"Debian": "deb", "Flathub": "flatpak", "F-Droid": "android", "Windows": "windows"}[source]
+        kind = {"Debian": "deb", "Flathub": "flatpak", "F-Droid": "android", "Windows": "windows",
+                "Snap": "snap", "AppImage": "appimage"}[source]
+        if kind == "appimage":
+            return ok, msg[0] if msg else ""          # velthon-install-app already recorded it
         key = kind + ":" + app_id
         installer.record({"key": key, "kind": kind, "name": app_id, "source": source,
                           **({"package": app_id} if kind == "deb" else {"app": app_id} if kind == "flatpak" else {})})
