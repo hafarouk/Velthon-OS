@@ -22,12 +22,14 @@ case "$cmd" in
   start)
     export XDG_CURRENT_DESKTOP=labwc:wlroots XDG_SESSION_DESKTOP=velthon MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" \
            GDK_BACKEND="wayland,x11" SDL_VIDEODRIVER=wayland _JAVA_AWT_WM_NONREPARENTING=1 XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+    # apps added from Flathub (Google Chrome, Spotify…) show in All Apps, search and Default apps
+    export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
     # first login: give the user the VELTHON desktop files
     [ -f "$HOME/.config/labwc/rc.xml" ] || { mkdir -p "$HOME/.config"; cp -rn /etc/skel/.config/. "$HOME/.config/"; }
     mkdir -p "$HOME/.cache/velthon"
     exec labwc >"$HOME/.cache/velthon/labwc.log" 2>&1 ;;
   autostart)
-    dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP >/dev/null 2>&1
+    dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_DATA_DIRS >/dev/null 2>&1
     velthon-intro &
     /usr/lib/velthon/velthon-sound-fix >/dev/null 2>&1 &
     python3 /usr/lib/velthon/velthon/style.py
@@ -48,7 +50,8 @@ case "$cmd" in
     # web apps made before Chrome or Chromium was added open in that browser now (where your sign-ins are)
     python3 - <<'PY' 2>/dev/null
 import glob, os, shutil
-b = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
+fl = [os.path.expanduser("~/.local/share/flatpak/exports/bin/com.google.Chrome"), "/var/lib/flatpak/exports/bin/com.google.Chrome"]
+b = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or next((x for x in fl if os.path.exists(x)), None) or shutil.which("chromium")
 for f in glob.glob(os.path.expanduser("~/.local/share/applications/velthon-web-*.desktop")) if b else []:
     t = open(f).read()
     if "Exec=firefox-esr --new-window" not in t:
@@ -56,17 +59,23 @@ for f in glob.glob(os.path.expanduser("~/.local/share/applications/velthon-web-*
     url = next((l[8:] for l in t.splitlines() if l.startswith("Comment=")), "")
     key = os.path.basename(f)[:-8]
     if url.startswith("https://"):
-        t = "\n".join((f'Exec={os.path.basename(b)} --app="{url}" --class={key}' if l.startswith("Exec=") else l) for l in t.splitlines()) + "\n"
+        t = "\n".join((f'Exec={b if "/flatpak/" in b else os.path.basename(b)} --app="{url}" --class={key}' if l.startswith("Exec=") else l) for l in t.splitlines()) + "\n"
         open(f, "w").write(t)
 PY
     # Google Chrome (added from its website): start without the "keyring" password question, natively on Wayland
-    for f in /usr/share/applications/google-chrome.desktop /usr/share/applications/com.google.Chrome.desktop; do
+    for f in /usr/share/applications/google-chrome.desktop "$HOME/.local/share/flatpak/exports/share/applications/com.google.Chrome.desktop" \
+             /var/lib/flatpak/exports/share/applications/com.google.Chrome.desktop; do
       [ -f "$f" ] || continue
       o="$HOME/.local/share/applications/$(basename "$f")"
       if [ ! -f "$o" ] || grep -q "VELTHON-auto" "$o"; then
         mkdir -p "$(dirname "$o")"
-        { echo "# VELTHON-auto: Chrome without the keyring password question"; \
-          sed 's#^\(Exec=[^ ]*\)#\1 --password-store=basic --ozone-platform-hint=auto#' "$f"; } > "$o"
+        if grep -q "flatpak run" "$f"; then      # Flathub's Chrome: the options go after the app's name
+          { echo "# VELTHON-auto: Chrome without the keyring password question"; \
+            sed 's#com\.google\.Chrome #com.google.Chrome --password-store=basic --ozone-platform-hint=auto #' "$f"; } > "$o"
+        else
+          { echo "# VELTHON-auto: Chrome without the keyring password question"; \
+            sed 's#^\(Exec=[^ ]*\)#\1 --password-store=basic --ozone-platform-hint=auto#' "$f"; } > "$o"
+        fi
       fi
     done
     /usr/lib/velthon/velthon-update-notify >/dev/null 2>&1 &

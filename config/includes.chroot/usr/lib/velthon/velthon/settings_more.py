@@ -1239,13 +1239,16 @@ class More:
                 if cur and a.get_id() == cur.get_id():
                     cb.set_active(len(ids) - 1)
 
-            def pick(w, ids=ids, types=[main] + more):
+            def pick(w, ids=ids, types=[main] + more, browser=(title == "Web browser")):
                 a = ids[w.get_active()]
                 for t in types:
                     try:
                         a.set_as_default_for_type(t)
                     except Exception:
                         pass
+                if browser:     # the setting browsers themselves read, so Chrome and Firefox agree with VELTHON
+                    subprocess.run(["xdg-settings", "set", "default-web-browser", a.get_id()], capture_output=True)
+                    self.toast(f"{a.get_display_name()} is now your web browser.")
             cb.connect("changed", pick)
             cb.set_size_request(220, -1)
             self.row(title, None, cb, icon)

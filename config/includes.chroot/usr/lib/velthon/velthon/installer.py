@@ -210,9 +210,11 @@ def add_web_app(name, url):
         return False, "That doesn't look like a website address."
     key = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "web"
     # the browser you use: Google Chrome, then Chromium, then Firefox (your sign-ins live in that browser)
-    chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
+    flat = [os.path.expanduser("~/.local/share/flatpak/exports/bin/com.google.Chrome"), "/var/lib/flatpak/exports/bin/com.google.Chrome"]
+    chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or next((f for f in flat if os.path.exists(f)), None)
     if chrome:
-        browser = f'{os.path.basename(chrome)} --app="{url}" --class=velthon-web-{key} --password-store=basic'
+        exe = chrome if "/flatpak/" in chrome else os.path.basename(chrome)
+        browser = f'{exe} --app="{url}" --class=velthon-web-{key} --password-store=basic'
     elif shutil.which("chromium"):
         browser = f'chromium --app="{url}" --class=velthon-web-{key}'
     else:

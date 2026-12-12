@@ -29,3 +29,4 @@ pref("toolkit.telemetry.unified", false);
 pref("app.shield.optoutstudies.enabled", false);
 pref("signon.management.page.breach-alerts.enabled", true);
 pref("network.cookie.cookieBehavior", 5);
+pref("browser.shell.checkDefaultBrowser", false);   // never asks to be the default; choose in Settings › Default apps
