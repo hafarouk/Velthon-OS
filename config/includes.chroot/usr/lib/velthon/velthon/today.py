@@ -390,7 +390,7 @@ class TodoCard(Card):
         add.get_style_context().add_class("v-flat")
         add.add(_label("+  Add a to-do", "td-when"))
         add.set_halign(Gtk.Align.START)
-        add.connect("clicked", lambda *_: self.add())
+        add.connect("clicked", lambda *_: self.new_todo())
         self.box.pack_start(add, False, False, 0)
         self.refresh()
 
@@ -404,7 +404,7 @@ class TodoCard(Card):
         os.makedirs(os.path.dirname(TODO_FILE), exist_ok=True)
         json.dump(items, open(TODO_FILE, "w"))
 
-    def add(self):
+    def new_todo(self):
         # a small window to type in (the desktop itself doesn't take the keyboard)
         d = Gtk.Dialog(title="New to-do")
         d.set_position(Gtk.WindowPosition.CENTER)
