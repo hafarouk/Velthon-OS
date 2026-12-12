@@ -559,6 +559,7 @@ VICONS.update({
     'Lock': ('M5.5 11h13v10h-13z', 'M8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2'),
     'LogOut': ('M10 4H5v16h5', 'M14 8l4 4-4 4M18 12H9'),
     'Firmware': ('M7 7h10v10H7z', 'M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'),
+    'Blank': ('M0 0', 'M0 0'),
 })
 WEB_ICONS = [(("youtube", "video", "netflix", "vimeo", "tv"), "Video"), (("gmail", "outlook", "mail", "proton"), "Mail"),
              (("whatsapp", "telegram", "messenger", "signal", "chat", "discord", "slack"), "Chat"),
@@ -648,6 +649,15 @@ def _tile_color(name):
     return palette[int(hashlib.md5(name.encode()).hexdigest(), 16) % len(palette)]
 
 
+ICON_WEIGHTS = [("thin", "Thin", 0.62), ("light", "Light", 0.8), ("regular", "Regular", 1.0), ("bold", "Bold", 1.25)]
+
+
+def icon_weight():
+    """How thick the lines of VELTHON's icons are (Settings › Appearance › Icon lines); Light by default."""
+    k = settings().get("icon_weight", "light")
+    return next((w for key, _n, w in ICON_WEIGHTS if key == k), 0.8)
+
+
 def vicon_pixbuf(name, size, color, style=None):
     if name.startswith("Letter:"):
         # a website's first letter, drawn in the VELTHON line style
@@ -675,6 +685,7 @@ def vicon_pixbuf(name, size, color, style=None):
         loader.close()
         return loader.get_pixbuf()
     line, accent = VICONS[name]
+    k = icon_weight()
     st = style or icon_style()
     if st in ("glass", "colorglass", "velthon"):
         # the VELTHON launcher's icons: "glass" a frosted tile, lighter at the top, with the symbol in white (or the
@@ -699,7 +710,7 @@ def vicon_pixbuf(name, size, color, style=None):
                f'<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#h)"/>'
                f'<rect x="2.6" y="2.6" width="42.8" height="42.8" rx="12.4" fill="none" stroke="{rim}" stroke-opacity="0.55" stroke-width="1.1"/>'
                f'<g transform="translate(10 10) scale(1.1667)" fill="none" stroke="{sym}" stroke-linecap="round" stroke-linejoin="round">'
-               f'<path d="{line}" stroke-width="1.6"/><path d="{accent}" stroke-width="1.9"/></g></svg>')
+               f'<path d="{line}" stroke-width="{1.6 * k:.2f}"/><path d="{accent}" stroke-width="{1.8 * k:.2f}"/></g></svg>')
         loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
         loader.write(svg.encode())
         loader.close()
@@ -714,14 +725,14 @@ def vicon_pixbuf(name, size, color, style=None):
                f'<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#g)"/>'
                f'<rect x="2.5" y="2.5" width="43" height="43" rx="12.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16"/>'
                f'<g transform="translate(10 10) scale(1.1667)" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">'
-               f'<path d="{line}" stroke-width="1.7"/><path d="{accent}" stroke-width="2"/></g></svg>')
+               f'<path d="{line}" stroke-width="{1.7 * k:.2f}"/><path d="{accent}" stroke-width="{1.9 * k:.2f}"/></g></svg>')
         loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
         loader.write(svg.encode())
         loader.close()
         return loader.get_pixbuf()
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
-           f'stroke-linecap="round" stroke-linejoin="round"><path d="{line}" stroke="{color}" stroke-width="1.6"/>'
-           f'<path d="{accent}" stroke="{color}" stroke-width="1.9"/></svg>')
+           f'stroke-linecap="round" stroke-linejoin="round"><path d="{line}" stroke="{color}" stroke-width="{1.6 * k:.2f}"/>'
+           f'<path d="{accent}" stroke="{color}" stroke-width="{1.8 * k:.2f}"/></svg>')
     loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
     loader.write(svg.encode())
     loader.close()
@@ -774,7 +785,7 @@ def icon(a_or_name, size, gold=None):
         gicon = a_or_name.get_icon() or Gio.ThemedIcon.new("application-x-executable")
         key = (gicon.to_string() or "") + "|" + app_id(a_or_name)    # web apps share one icon name: keep them apart
     color = icon_color()
-    tag = hashlib.md5(f"{key}|{size}|{gold}|{color}|{icon_style()}|{_build()}".encode()).hexdigest()
+    tag = hashlib.md5(f"{key}|{size}|{gold}|{color}|{icon_style()}|{icon_weight()}|{_build()}".encode()).hexdigest()
     cached = os.path.join(CACHE, "icons", tag + ".png")
     if os.path.exists(cached):
         try:
@@ -1074,3 +1085,28 @@ def friendly_error(out, what="That"):
     if "not a valid" in low or "corrupt" in low or "invalid" in low:
         return "The file looks damaged or isn't the right kind of file."
     return "Something went wrong. Try again; the details were saved for VELTHON support."
+
+
+
+def velthon_tile_pixbuf(size):
+    """The VELTHON button for the Dock: the VELTHON mark on a tile in the same design as the other icons."""
+    st = icon_style() if settings().get("gold_icons", True) else "line"
+    t = theme()
+    mark_px = int(size * (0.62 if st in ("glass", "colorglass", "velthon", "tiles") else 0.9))
+    if st in ("glass", "colorglass", "velthon", "tiles"):
+        tile = vicon_pixbuf("Blank", size, icon_color(), style="velthon" if st in ("colorglass", "tiles") else st)
+        mark = "velthon-mark.svg"                      # light V and gold on the dark or frosted tile
+    else:
+        tile = None
+        light_tile = (tile_style(t)[0] or "").upper() in ("#FFFFFF", "RGBA(255,255,255,0.10)") and not t["dark"]
+        mark = "velthon-mark-color.svg" if light_tile or not t["dark"] else "velthon-mark.svg"
+    try:
+        m = GdkPixbuf.Pixbuf.new_from_file_at_size(os.path.join(SHARE, "brand", mark), mark_px, mark_px)
+    except Exception:
+        return tile
+    if tile is None:
+        return m
+    out = tile.copy()
+    x, y = (size - m.get_width()) // 2, (size - m.get_height()) // 2
+    m.composite(out, x, y, m.get_width(), m.get_height(), x, y, 1, 1, GdkPixbuf.InterpType.BILINEAR, 255)
+    return out

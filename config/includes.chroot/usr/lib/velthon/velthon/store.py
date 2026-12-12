@@ -118,7 +118,7 @@ class Store(Gtk.Window):
         h.pack_start(title, False, False, 0)
         side.pack_start(h, False, False, 10)
         self.cats = {}
-        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Games", "Installed", "Added by you"):
+        for cat in ("All apps", "Essentials", "Work", "Internet", "Media", "Games", "Windows programs", "Installed", "Added by you"):
             b = Gtk.Button(label=cat)
             b.get_style_context().add_class("ap-cat")
             b.get_child().set_xalign(0)
@@ -170,6 +170,9 @@ class Store(Gtk.Window):
             self.list.remove(ch)
         if cat == "Added by you":
             self.show_added()
+            return
+        if cat == "Windows programs":
+            self.show_windows()
             return
         if cat == "All apps":
             self.list.pack_start(self.accounts(), False, False, 0)
@@ -379,9 +382,51 @@ class Store(Gtk.Window):
             row.pack_start(self.pill("Sign in again", self.setup_ms, False), False, False, 0)
         else:
             row.pack_start(self.pill("Sign in and add the apps", self.setup_ms, True), False, False, 0)
+        row.pack_start(self.pill("Windows programs", lambda: self.show_cat("Windows programs"), False), False, False, 0)
         m.pack_start(row, False, False, 0)
         box.pack_start(m, True, True, 0)
         return box
+
+    # popular Windows programs from Microsoft's open winget catalogue (installers from each publisher, run with Wine)
+    WIN_POPULAR = ("Notepad++.Notepad++", "7zip.7zip", "IrfanSkiljan.IrfanView", "VideoLAN.VLC", "Audacity.Audacity",
+                   "GIMP.GIMP", "Inkscape.Inkscape", "Mozilla.Firefox", "Zoom.Zoom", "SumatraPDF.SumatraPDF",
+                   "WinMerge.WinMerge", "Greenshot.Greenshot", "PDFsam.PDFsam", "KeePassXCTeam.KeePassXC", "Foxit.FoxitReader")
+
+    def show_windows(self):
+        head = Gtk.Label(label="Windows programs run with Windows apps (Wine). These come from Microsoft's open program "
+                               "catalogue (winget) and each publisher's own download. Search above to find thousands more. "
+                               "Microsoft Store apps need Windows itself and can't be added.", xalign=0)
+        head.set_line_wrap(True)
+        head.get_style_context().add_class("ap-note")
+        self.list.pack_start(head, False, False, 8)
+        if not installed("wine"):
+            it = next(i for i in CATALOG if i[0] == "windows")
+            self.list.pack_start(self.row(it), False, False, 0)
+        wait = Gtk.Label(label="Loading popular Windows programs…", xalign=0)
+        wait.get_style_context().add_class("ap-note")
+        self.list.pack_start(wait, False, False, 6)
+        self.list.show_all()
+
+        def work():
+            res = []
+            try:
+                from velthon import catalog
+                for pid in self.WIN_POPULAR:
+                    res += [r for r in catalog.windows(pid, 20) if r["id"] == pid][:1]
+                err = None
+            except Exception as e:
+                err = C.friendly_error(str(e), "windows catalogue")
+            GLib.idle_add(done, res, err)
+
+        def done(res, err):
+            if self.cat != "Windows programs":
+                return False
+            wait.set_text(err or f"{len(res)} popular Windows programs")
+            for r in res:
+                self.list.pack_start(self.result_row(r), False, False, 0)
+            self.list.show_all()
+            return False
+        threading.Thread(target=work, daemon=True).start()
 
     def pill(self, label, fn, primary):
         b = Gtk.Button(label=label)

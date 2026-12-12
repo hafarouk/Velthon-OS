@@ -32,7 +32,7 @@ class Item:
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         col.set_valign(Gtk.Align.END)
         self.tile = Gtk.Box()
-        self.tile.get_style_context().add_class("v-logo" if kind == "v" else "v-tile")
+        self.tile.get_style_context().add_class("v-tile")      # the VELTHON button looks like the other icons
         self.tile.set_halign(Gtk.Align.CENTER)
         self.img = Gtk.Image()
         self.img.set_halign(Gtk.Align.CENTER)
@@ -55,7 +55,7 @@ class Item:
         size = self.dock.size
         big = int(size * 1.55)
         if self.kind == "v":
-            self.base = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-mark-color.svg", big, big)
+            self.base = C.velthon_tile_pixbuf(big)
         elif self.kind == "trash":
             self.base = C.icon("user-trash", big)
         elif self.kind == "downloads":
@@ -68,7 +68,7 @@ class Item:
         self.scale = scale
         size = self.dock.size
         tile = int(size * scale)
-        inner = int(tile * (0.66 if self.kind == "v" else 0.56))
+        inner = int(tile * 0.56)
         self.tile.set_size_request(tile, tile)
         if self.base is not None:
             self.img.set_from_pixbuf(self.base.scale_simple(max(inner, 8), max(inner, 8), GdkPixbuf.InterpType.BILINEAR))
@@ -172,8 +172,6 @@ class Dock(Gtk.Window):
         .v-dock {{ background: {glass}; border: 1px solid {edge}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
                    box-shadow: {shadow}; margin: 0 {SHADOW}px {SHADOW}px {SHADOW}px; }}
         .v-tile {{ background: {tile}; border: {ring}; border-radius: 30%; }}
-        .v-logo {{ background: #FFFFFF; border: 1px solid rgba(0,0,0,0.08); border-radius: 30%;
-                   box-shadow: 0 2px 8px rgba(0,0,0,0.25); }}
         .v-dot {{ border-radius: 3px; background: transparent; }}
         .v-dot.on {{ background: {t['accent']}; }}
         .v-sep {{ background: {t['edge']}; min-width: 1px; margin: 8px 6px 10px 6px; }}
@@ -213,12 +211,8 @@ class Dock(Gtk.Window):
         row.get_style_context().add_class("v-dock")
         row.set_valign(Gtk.Align.END)
         pins = self.pinned_apps()
-        half = (len(pins) + 1) // 2
-        # left apps · gold V · right apps — like the launcher's orbit around the V
-        for a in pins[:half]:
-            self.add_item(row, Item(self, a))
-        self.add_item(row, Item(self, kind="v"))
-        for a in pins[half:]:
+        # your apps, then (after the line) Downloads, Trash and the VELTHON button, kept apart from the apps
+        for a in pins:
             self.add_item(row, Item(self, a))
         self.extra_box = Gtk.Box(spacing=7)
         row.pack_start(self.extra_box, False, False, 0)
@@ -227,6 +221,7 @@ class Dock(Gtk.Window):
         row.pack_start(sep, False, False, 0)
         self.add_item(row, Item(self, kind="downloads"))
         self.add_item(row, Item(self, kind="trash"))
+        self.add_item(row, Item(self, kind="v"))
         holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         holder.set_size_request(-1, int(self.size * 1.6) + PAD + 16)
         holder.pack_end(row, False, False, 0)

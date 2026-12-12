@@ -449,6 +449,13 @@ class Settings(More, Gtk.Window):
         self.row("Icon design", "As on the VELTHON launcher. Glass: frosted tiles, white symbols (pick another symbol colour "
                  "below). Colour glass: glassy tiles in each app's colour. VELTHON line icons: dark tiles, gold symbols. "
                  "Apps with their own logo keep it, on the same tile.", design, "preferences-desktop-icons")
+        weight = Gtk.ComboBoxText()
+        for code, name, _w in C.ICON_WEIGHTS:
+            weight.append(code, name)
+        weight.set_active_id(s.get("icon_weight", "light"))
+        weight.connect("changed", lambda c: (C.save(icon_weight=c.get_active_id()), self.refresh_icons()))
+        self.row("Icon lines", "How thick the lines of the symbols are: Thin and Light look finer, Bold is easiest to see.",
+                 weight, "Edit")
         self.h2("Symbol colour")
         row = Gtk.Box(spacing=10)
         cur = s.get("icon_color", "theme")
