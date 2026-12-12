@@ -225,13 +225,13 @@ r=$(velthon-install-app --yes "$T/Hello-Test-1.0-x86_64.AppImage" 2>&1 | tail -1
 velthon-install-app --webapp "Test Site" example.com >/dev/null 2>&1
 [ -f "$HOME/.local/share/applications/velthon-web-test-site.desktop" ] && log "OK installer web app" || log "FAIL installer web app"
 mkdir -p "$T/deb/DEBIAN" "$T/deb/usr/share/applications"
-printf 'Package: velthon-hello\nVersion: 1.0\nArchitecture: all\nMaintainer: VELTHON test <test@velthon.tech>\nDescription: Test package\n' > "$T/deb/DEBIAN/control"
-printf '[Desktop Entry]\nType=Application\nName=Hello Deb\nExec=true\n' > "$T/deb/usr/share/applications/velthon-hello.desktop"
-dpkg-deb --build "$T/deb" "$T/velthon-hello.deb" >/dev/null 2>&1
-sudo /usr/lib/velthon/velthon-admin deb-install "$T/velthon-hello.deb" >> $O/report.txt 2>&1
-dpkg -s velthon-hello >/dev/null 2>&1 && log "OK installer .deb installed" || log "FAIL installer .deb not installed"
-sudo /usr/lib/velthon/velthon-admin deb-remove velthon-hello >/dev/null 2>&1
-dpkg -s velthon-hello >/dev/null 2>&1 && log "FAIL installer .deb not removed" || log "OK installer .deb removed"
+printf 'Package: hello-test\nVersion: 1.0\nArchitecture: all\nMaintainer: VELTHON test <test@velthon.tech>\nDescription: Test package\n' > "$T/deb/DEBIAN/control"
+printf '[Desktop Entry]\nType=Application\nName=Hello Deb\nExec=true\n' > "$T/deb/usr/share/applications/hello-test.desktop"
+dpkg-deb --build "$T/deb" "$T/hello-test.deb" >/dev/null 2>&1
+sudo /usr/lib/velthon/velthon-admin deb-install "$T/hello-test.deb" >> $O/report.txt 2>&1
+dpkg -s hello-test >/dev/null 2>&1 && log "OK installer .deb installed" || log "FAIL installer .deb not installed"
+sudo /usr/lib/velthon/velthon-admin deb-remove hello-test >/dev/null 2>&1
+dpkg -s hello-test >/dev/null 2>&1 && log "FAIL installer .deb not removed" || log "OK installer .deb removed"
 velthon-store "Added by you" >/dev/null 2>&1 &
 sleep 5; grim "$O/25_store_added.png" && log "SHOT 25_store_added" || log "NOSHOT 25_store_added"; pkill -f velthon/store.py
 for k in "appimage:hello-test-1-0-x86-64-appimage" "web:test-site"; do velthon-install-app --remove "$k" >/dev/null 2>&1; done
