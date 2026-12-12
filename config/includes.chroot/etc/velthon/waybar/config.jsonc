@@ -29,8 +29,10 @@
   "custom/app": {
     "exec": "/usr/lib/velthon/velthon-focused",
     "interval": 1,
-    "tooltip": false,
-    "on-click": "velthon-launchpad"
+    "format": "{}  ▾",
+    "tooltip-format": "VELTHON menu: All Apps, Settings, Sleep, Restart, Shut down",
+    "on-click": "velthon-menu",
+    "on-click-right": "velthon-launchpad"
   },
   "tray": {
     "icon-size": 15,

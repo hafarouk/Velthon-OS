@@ -470,6 +470,14 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+# message bar at the top: empty hint, a moving message (fading at both ends), and the writing panel
+pkill -f velthon/ticker.py; vset 'ticker_text=""'; sleep 1
+velthon-ticker >/dev/null 2>$O/ticker.log & sleep 3; shot 57_ticker_empty 1
+vset 'ticker_text="Welcome to VELTHON: this line glides across the top bar and fades in and out at both ends. Click it to write your own."'
+sleep 5; shot 57_ticker_moving 1; pkill -f velthon/ticker.py
+VELTHON_TEST_TICKER_EDIT=1 velthon-ticker >/dev/null 2>>$O/ticker.log & sleep 3; shot 57_ticker_write 1; pkill -f velthon/ticker.py
+grep -q Traceback $O/ticker.log && { log "FAIL message bar"; cat $O/ticker.log >> $O/report.txt; } || log "OK message bar (empty, moving, writing)"
+vset 'ticker_text=""'
 # release notes travel inside the update: this version's notes are readable for the update notice and Settings
 wn=$(python3 -I /usr/lib/velthon/velthon/whatsnew.py installed)
 [ "$(echo "$wn" | wc -l)" -ge 2 ] && log "OK release notes in the update ($(echo "$wn" | head -1): $(echo "$wn" | sed -n 2p))" \

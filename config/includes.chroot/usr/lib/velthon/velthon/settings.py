@@ -530,6 +530,13 @@ class Settings(More, Gtk.Window):
                  self.switch(s.get("desktop_today", True), lambda v: C.save(desktop_today=v)), "Calendar")
         self.row("Today cards", "Add a month calendar, to-do list, timer, world clock or battery card, hide the ones you "
                  "don't use and change their order.", self.button("Choose…", lambda: __import__("velthon.today", fromlist=["x"]).edit_cards(self)), "Calendar")
+        self.row("Message bar", "Your own words gliding across the top bar, fading in and out at its ends. Click the "
+                 "bar to write (up to 70 words). It shows with the Dock and Side Dock styles.",
+                 self.switch(s.get("ticker_on", True), lambda v: C.save(ticker_on=v)), "Messages")
+        self.row("Message colour", None, self.combo("ticker_color", [("accent", "Theme colour"), ("white", "White"),
+                 ("gold", "Gold"), ("sky", "Sky blue"), ("mint", "Mint"), ("rose", "Rose"), ("lilac", "Lilac")], "accent"), "Messages")
+        self.row("Message speed", None, self.combo("ticker_speed", [("slow", "Slow"), ("normal", "Normal"), ("fast", "Fast")],
+                 "normal"), "Messages")
         self.row("Weather", "Shows your town's weather on the desktop. To find it, VELTHON asks get.geojs.io for the town "
                  "of your internet address and Open-Meteo for its weather. Off: neither is asked.",
                  self.switch(s.get("weather", True), lambda v: C.save(weather=v)), "weather-few-clouds")

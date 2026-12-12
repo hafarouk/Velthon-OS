@@ -13,3 +13,5 @@ Updates are signed with VELTHON's key: the laptop accepts only genuine VELTHON u
 App Center searches more stores: Ubuntu's Snap Store and AppImageHub, alongside Debian, Flathub, F-Droid and Windows programs
 App Center shows where each app comes from (from Debian, from Flathub…)
 VELTHON AI: Sign in (Settings › AI) with Google, GitHub or email instead of pasting a key; starts with a free AI model
+Message bar: your own words glide across the top bar and fade in and out at both ends; click it to write (up to 70 words); colour and speed in Settings › Appearance
+The VELTHON menu in the top bar looks like a button now (VELTHON ▾): click it for All Apps, Settings, Sleep, Restart and Shut down

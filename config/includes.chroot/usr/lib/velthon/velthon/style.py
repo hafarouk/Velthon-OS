@@ -13,8 +13,11 @@ bar_bg = C.with_alpha(t["bg"], 0.62 if t["dark"] else 0.84)  # the theme's own c
 waybar = f"""
 * {{ font-family: Inter, "Font Awesome", sans-serif; font-size: 13px; min-height: 0; border: none; border-radius: 0; }}
 window#waybar {{ background: {bar_bg}; color: {t['text']}; }}
-#image.velthon {{ padding: 0 10px 0 14px; }}
-#custom-app {{ font-weight: 400; padding: 0 10px; }}
+#image.velthon {{ padding: 0 6px 0 12px; margin: 3px 0 3px 6px; background: alpha({t['accent']}, 0.16);
+                  border-radius: 9px 0 0 9px; }}
+#custom-app {{ font-weight: 400; padding: 0 12px 0 4px; margin: 3px 0; background: alpha({t['accent']}, 0.16);
+               border-radius: 0 9px 9px 0; }}
+#image.velthon:hover, #custom-app:hover {{ background: alpha({t['accent']}, 0.32); }}
 #custom-search, #custom-android, #custom-control, #pulseaudio, #network, #bluetooth, #battery, #clock, #tray {{ padding: 0 9px; color: {t['text']}; }}
 #custom-control {{ color: {t['accent']}; }}
 #battery.warning {{ color: #E5A50A; }}
