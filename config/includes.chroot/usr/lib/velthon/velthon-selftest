@@ -470,6 +470,10 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+# uninstall safety: VELTHON's own parts and anything whose removal takes them along are refused; an ordinary app goes
+sudo /usr/lib/velthon/velthon-admin app-remove labwc >/dev/null 2>&1; r1=$?
+sudo /usr/lib/velthon/velthon-admin app-remove python3-gi >/dev/null 2>&1; r2=$?
+[ $r1 = 3 ] && [ $r2 = 3 ] && dpkg -s labwc >/dev/null 2>&1 && log "OK uninstall refuses VELTHON's own parts" || log "FAIL uninstall safety ($r1 $r2)"
 # store windows: VELTHON's bar reads which app page is open and offers Get on VELTHON
 n1=$(VELTHON_TEST_TITLE="ChatGPT - Free download and Install on Windows | Microsoft Store" velthon-storebar microsoft 2>&1)
 n2=$(VELTHON_TEST_TITLE="WhatsApp Messenger - Apps on Google Play" velthon-storebar play 2>&1)
