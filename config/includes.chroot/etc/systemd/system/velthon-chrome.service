@@ -1,0 +1,19 @@
+[Unit]
+Description=VELTHON: add Google Chrome (the default browser) from Google
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/opt/google/chrome/chrome
+ConditionKernelCommandLine=!boot=live
+ConditionKernelCommandLine=!velthon.test
+
+[Service]
+Type=oneshot
+# a minute after start-up, quietly, so it never slows the start; tries again at the next start if offline
+ExecStartPre=/bin/sleep 60
+ExecStart=/usr/lib/velthon/velthon-admin chrome-install
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=multi-user.target

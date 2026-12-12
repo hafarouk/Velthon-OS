@@ -62,6 +62,30 @@ for f in glob.glob(os.path.expanduser("~/.local/share/applications/velthon-web-*
         t = "\n".join((f'Exec={b if "/flatpak/" in b else os.path.basename(b)} --app="{url}" --class={key}' if l.startswith("Exec=") else l) for l in t.splitlines()) + "\n"
         open(f, "w").write(t)
 PY
+    # Chrome is VELTHON's default browser: once it is on the laptop it opens web links and sits in the Dock in place of
+    # Firefox, until you choose another browser in Settings › Default apps (that choice is kept)
+    python3 - <<'PY' 2>/dev/null
+import os, subprocess, sys
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C
+s = C.settings()
+if not s.get("browser_chosen"):
+    cand = ["google-chrome.desktop", "com.google.Chrome.desktop"]
+    have = [d for d in cand if any(os.path.exists(os.path.join(p, "applications", d)) for p in
+            os.environ.get("XDG_DATA_DIRS", "/usr/share").split(":") + [os.path.expanduser("~/.local/share")])]
+    if have:
+        d = have[0]
+        subprocess.run(["xdg-settings", "set", "default-web-browser", d], capture_output=True)
+        for t in ("x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"):
+            subprocess.run(["xdg-mime", "default", d, t], capture_output=True)
+        pins = list(s.get("dock_pins", []))
+        app = d[:-8]
+        if app not in pins:
+            pins = [app if p == "firefox-esr" else p for p in pins] if "firefox-esr" in pins else [app] + pins
+            C.save(dock_pins=pins, browser_chosen="auto")
+        else:
+            C.save(browser_chosen="auto")
+PY
     # Google Chrome (added from its website): start without the "keyring" password question, natively on Wayland
     for f in /usr/share/applications/google-chrome.desktop "$HOME/.local/share/flatpak/exports/share/applications/com.google.Chrome.desktop" \
              /var/lib/flatpak/exports/share/applications/com.google.Chrome.desktop; do

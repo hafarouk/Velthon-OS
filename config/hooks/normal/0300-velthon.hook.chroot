@@ -30,7 +30,7 @@ done
 # --- boot screen
 plymouth-set-default-theme velthon || true
 # --- services
-for s in keyd zramswap earlyoom tlp lightdm NetworkManager bluetooth velthon-update.timer velthon-cleanup.service velthon-firewall.service apparmor; do systemctl enable $s || true; done
+for s in keyd zramswap earlyoom tlp lightdm NetworkManager bluetooth velthon-update.timer velthon-cleanup.service velthon-firewall.service apparmor velthon-chrome.service; do systemctl enable $s || true; done
 systemctl set-default graphical.target
 echo /usr/sbin/lightdm > /etc/X11/default-display-manager 2>/dev/null || true
 for s in ModemManager cups-browsed avahi-daemon; do systemctl disable $s 2>/dev/null || true; done

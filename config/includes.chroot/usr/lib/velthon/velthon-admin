@@ -236,6 +236,19 @@ UNIT
               firmware) systemctl reboot --firmware-setup ;;
               *) echo "power poweroff|reboot|suspend|firmware"; exit 2 ;;
             esac ;;
+  chrome-install) # Google Chrome, VELTHON's default browser, from Google's own signed repository (never bundled:
+            # Google doesn't allow passing Chrome on). Chrome then keeps itself up to date through that repository.
+            [ -x /opt/google/chrome/chrome ] && { echo "already installed"; exit 0; }
+            ls -d /var/lib/flatpak/app/com.google.Chrome /home/*/.local/share/flatpak/app/com.google.Chrome >/dev/null 2>&1 \
+              && { echo "Chrome is already added (from Flathub)"; exit 0; }
+            grep -q "boot=live" /proc/cmdline && { echo "not on the USB version"; exit 0; }
+            free=$(df --output=avail -k /opt 2>/dev/null | tail -1); [ "${free:-0}" -gt 900000 ] || { echo "Not enough free space for Chrome (needs about 1 GB)."; exit 4; }
+            k=/usr/share/keyrings/google-chrome.gpg
+            curl -fsSL --retry 3 https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor > "$k.new" && [ -s "$k.new" ] && mv "$k.new" "$k" \
+              || { rm -f "$k.new"; echo "Couldn't reach Google. Check the internet connection."; exit 5; }
+            echo "deb [arch=amd64 signed-by=$k] https://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
+            apt-get -o DPkg::Lock::Timeout=900 update -qq -o Dir::Etc::sourcelist=sources.list.d/google-chrome.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+            DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=900 install -y google-chrome-stable && echo "INSTALLED google-chrome" ;;
   firewall) # firewall on | off — VELTHON's firewall (blocks connections the laptop didn't ask for)
             case "$2" in
               on)  systemctl enable velthon-firewall.service && systemctl restart velthon-firewall.service ;;

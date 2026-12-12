@@ -67,9 +67,10 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 systemctl enable velthon-update.timer velthon-cleanup.service >/dev/null 2>&1 || true
 if [ -d /run/systemd/system ]; then systemctl start velthon-update.timer >/dev/null 2>&1 || true; systemctl start --no-block velthon-cleanup.service >/dev/null 2>&1 || true; fi
 # security: firewall on, kernel and network hardening now, private home folders, Debian security fixes daily
-systemctl enable velthon-firewall.service apparmor.service >/dev/null 2>&1 || true
+systemctl enable velthon-firewall.service apparmor.service velthon-chrome.service >/dev/null 2>&1 || true
 if [ -d /run/systemd/system ]; then
   systemctl restart velthon-firewall.service >/dev/null 2>&1 || true
+  systemctl start --no-block velthon-chrome.service >/dev/null 2>&1 || true
   sysctl -q --system >/dev/null 2>&1 || true
 fi
 sed -i 's/^#\\?\\s*HOME_MODE.*/HOME_MODE\\t0700/' /etc/login.defs 2>/dev/null || true
