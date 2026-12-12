@@ -567,7 +567,8 @@ VICONS.update({
     'Firmware': ('M7 7h10v10H7z', 'M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4'),
     'Blank': ('M0 0', 'M0 0'),
 })
-WEB_ICONS = [(("youtube", "video", "netflix", "vimeo", "tv"), "Video"), (("gmail", "outlook", "mail", "proton"), "Mail"),
+WEB_ICONS = [(("google-play", "google play"), "Android"), (("microsoft-store", "microsoft store"), "Spaces"),
+             (("youtube", "video", "netflix", "vimeo", "tv"), "Video"), (("gmail", "outlook", "mail", "proton"), "Mail"),
              (("whatsapp", "telegram", "messenger", "signal", "chat", "discord", "slack"), "Chat"),
              (("teams", "zoom", "meet", "webex"), "Team"), (("classroom", "school", "canvas", "moodle", "brightspace", "d2l", "khan"), "School"),
              (("wikipedia", "wiki", "dictionary", "books"), "Book"), (("drive", "dropbox", "onedrive", "icloud"), "Cloud"),

@@ -354,6 +354,7 @@ class Store(Gtk.Window):
             row.pack_start(self.pill("Register this laptop", self.register_play, False), False, False, 0)
         else:
             row.pack_start(self.pill("Set up Google Play", self.setup_play, True), False, False, 0)
+        row.pack_start(self.pill("Browse Google Play", lambda: self.web_store("Google Play", "play.google.com/store/apps"), False), False, False, 0)
         g.pack_start(row, False, False, 0)
         box.pack_start(g, True, True, 0)
         # Microsoft
@@ -383,6 +384,7 @@ class Store(Gtk.Window):
         else:
             row.pack_start(self.pill("Sign in and add the apps", self.setup_ms, True), False, False, 0)
         row.pack_start(self.pill("Windows programs", lambda: self.show_cat("Windows programs"), False), False, False, 0)
+        row.pack_start(self.pill("Browse Microsoft Store", lambda: self.web_store("Microsoft Store", "apps.microsoft.com/home"), False), False, False, 0)
         m.pack_start(row, False, False, 0)
         box.pack_start(m, True, True, 0)
         return box
@@ -427,6 +429,22 @@ class Store(Gtk.Window):
             self.list.show_all()
             return False
         threading.Thread(target=work, daemon=True).start()
+
+    def web_store(self, name, url):
+        """The store's own web pages in a VELTHON window of its own (its name and icon in the title and the Dock),
+        signed in with your Google or Microsoft account in the browser."""
+        key = name.lower().replace(" ", "-")
+        d = os.path.expanduser(f"~/.local/share/applications/velthon-web-{key}.desktop")
+        subprocess.run(["velthon-install-app", "--webapp", name, url], capture_output=True, text=True)
+        from gi.repository import Gio
+        a = Gio.DesktopAppInfo.new_from_filename(d) if os.path.exists(d) else None
+        if a:
+            C.launch(a)
+        tip = ("Install sends the app to this laptop's Android once you've set up Google Play and signed in with the same "
+               "Google account (pick “VELTHON” as the device)." if name == "Google Play" else
+               "Browse and read about apps here. Microsoft Store apps install only on Windows: for one you want, search "
+               "its name in App Center › Windows programs.")
+        subprocess.Popen(["notify-send", "-a", "App Center", name, tip])
 
     def pill(self, label, fn, primary):
         b = Gtk.Button(label=label)
