@@ -60,6 +60,14 @@ class AllApps(Gtk.Window):
         .lp-head {{ color: {t['text']}; font-size: 26px; font-weight: 400; }}
         .lp-power {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 999px; padding: 10px; }}
         .lp-power:hover {{ background: rgba(229,72,77,0.45); }}
+        .lp-close {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 999px; padding: 8px 16px; }}
+        .lp-close label {{ color: {t['text']}; font-size: 14px; }}
+        .lp-close:hover {{ background: alpha({t['accent']}, 0.22); }}
+        .lp-tool {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 999px; padding: 6px 14px; }}
+        .lp-tool label {{ color: {t['text']}; font-size: 13px; }}
+        .lp-tool:hover {{ background: alpha({t['accent']}, 0.22); }}
+        .lp-dot {{ border-radius: 999px; min-width: 22px; min-height: 22px; padding: 0; border: 2px solid transparent; }}
+        .lp-dot.on {{ border-color: {t['text']}; }}
         .lp-search {{ font-size: 17px; padding: 10px 18px; border-radius: 16px; min-height: 26px; }}
         flowboxchild {{ border-radius: 22px; padding: 12px 8px; min-width: {FOLDER + 16}px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
@@ -87,6 +95,16 @@ class AllApps(Gtk.Window):
         pb.set_margin_end(40)
         pb.connect("clicked", lambda *_: (C.run("velthon-session", "power"), Gtk.main_quit()))
         ov.add_overlay(pb)
+        # Close (top left): All Apps never needs Esc to go away
+        xb = Gtk.Button(label="\u2715  Close")
+        xb.get_style_context().add_class("v-flat")
+        xb.get_style_context().add_class("lp-close")
+        xb.set_halign(Gtk.Align.START)
+        xb.set_valign(Gtk.Align.START)
+        xb.set_margin_top(46)
+        xb.set_margin_start(40)
+        xb.connect("clicked", lambda *_: Gtk.main_quit())
+        ov.add_overlay(xb)
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         col.set_margin_top(48)
         col.set_margin_bottom(30)
@@ -139,6 +157,11 @@ class AllApps(Gtk.Window):
         self.head = Gtk.Label(xalign=0.5)
         self.head.get_style_context().add_class("lp-head")
         col.pack_start(self.head, False, False, 0)
+        # folder tools, the launcher's: Back, colour, add apps, rename (inside a folder) or New folder (on the folders page)
+        self.ftools = Gtk.Box(spacing=10)
+        self.ftools.set_halign(Gtk.Align.CENTER)
+        self.ftools.set_no_show_all(True)
+        col.pack_start(self.ftools, False, False, 0)
         # the launcher's swipe-down panel: your recent apps, light blue, above the folders
         self.recent = Gtk.Box(spacing=18)
         self.recent.set_halign(Gtk.Align.CENTER)
@@ -327,6 +350,7 @@ class AllApps(Gtk.Window):
         q = self.search.get_text().strip().lower()
         self.head.set_text(self.folder or "")
         self.head.set_visible(bool(self.folder))
+        self.fill_tools(q)
         self.fill_recent(not (q or self.mode == "az" or self.folder or getattr(self, "picking", None)))
         if getattr(self, "picking", None):
             self.head.set_text(f"Add apps to {self.picking}  \u00b7  click apps to tick them, Esc when done")
@@ -365,6 +389,52 @@ class AllApps(Gtk.Window):
         self.grid.show_all()
 
     # ---------------------------------------------------------- actions
+    def tool(self, label, fn):
+        b = Gtk.Button(label=label)
+        b.get_style_context().add_class("v-flat")
+        b.get_style_context().add_class("lp-tool")
+        b.connect("clicked", lambda *_: fn())
+        self.ftools.pack_start(b, False, False, 0)
+        return b
+
+    def fill_tools(self, q):
+        for c in self.ftools.get_children():
+            self.ftools.remove(c)
+        picking = getattr(self, "picking", None)
+        if picking:
+            self.tool("\u2713  Done", lambda: self.end_pick())
+        elif self.folder:
+            self.tool("\u2039  Back", lambda: self.back())
+            if self.folder not in ("VIP", "Work"):
+                name = self.folder
+                self.tool("+  Add apps", lambda: self.start_pick(name))
+                self.tool("Rename", lambda: self.ask("Rename " + name, name, lambda v: (C.rename_folder(name, v), self.open_folder(v))))
+                cur = C.folder_color(name)
+                for code, label in C.FOLDER_COLORS:
+                    dot = C.theme()["accent"] if code == "theme" else code
+                    b = Gtk.Button()
+                    b.get_style_context().add_class("lp-dot")
+                    if code == cur:
+                        b.get_style_context().add_class("on")
+                    prov = Gtk.CssProvider()
+                    prov.load_from_data(f"button {{ background: {dot}; }}".encode())
+                    b.get_style_context().add_provider(prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+                    b.connect("clicked", lambda _b, c=code: (self.set_colour(name, c)))
+                    self.ftools.pack_start(b, False, False, 0)
+        elif self.mode == "folders" and not q:
+            self.tool("+  New folder", lambda: self.ask("New folder", "", lambda v: v and self.start_pick(v)))
+        self.ftools.set_visible(bool(self.ftools.get_children()))
+        self.ftools.show_all()
+
+    def back(self):
+        self.folder = None
+        self.search.set_text("")
+        self.render()
+
+    def end_pick(self):
+        self.folder, self.picking = self.picking, None
+        self.render()
+
     def open(self, a):
         C.launch(a)
         Gtk.main_quit()
