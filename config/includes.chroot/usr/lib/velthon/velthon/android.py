@@ -320,11 +320,82 @@ class Wizard(Gtk.Window):
         return False
 
     def after_register(self):
-        subprocess.Popen(["sh", "-c", "waydroid session stop; sleep 3; waydroid session start & sleep 25; "
-                          "waydroid app launch com.android.vending"], start_new_session=True,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.reg_status.set_text("Restarting Android and opening Google Play… sign in with your Google account there.")
+        """After the person registered on Google's page: VELTHON finishes by itself. It waits for Google to accept the
+        laptop, starts Google Play over (its own data only), checks again every few minutes, and says clearly where it
+        is. Nothing else to do but wait or click Check now."""
+        C.save(play_registered_at=int(time.time()))
+        for c in self.reg_area.get_children():
+            self.reg_area.remove(c)
+        self.steps = []
+        for text in ("Registered with Google", "Google accepts this laptop (usually 5–20 minutes, sometimes longer)",
+                     "Google Play starts over on this laptop", "Google Play is ready: sign in"):
+            row = Gtk.Box(spacing=10)
+            mark = Gtk.Label(label="\u2713" if not self.steps else "\u25CB")
+            mark.get_style_context().add_class("a-txt")
+            lab = Gtk.Label(label=text, xalign=0)
+            lab.set_line_wrap(True)
+            lab.get_style_context().add_class("a-txt")
+            row.pack_start(mark, False, False, 0)
+            row.pack_start(lab, True, True, 0)
+            self.reg_area.pack_start(row, False, False, 0)
+            self.steps.append(mark)
+        btns = Gtk.Box(spacing=8)
+        now = Gtk.Button(label="Check now")
+        now.get_style_context().add_class("a-btn")
+        now.connect("clicked", lambda *_: self.play_check(manual=True))
+        again = Gtk.Button(label="Open Google's page again")
+        again.connect("clicked", lambda *_: C.run("xdg-open", "https://www.google.com/android/uncertified"))
+        btns.pack_start(now, False, False, 0)
+        btns.pack_start(again, False, False, 0)
+        self.reg_area.pack_start(btns, False, False, 0)
+        self.reg_area.show_all()
+        self.reg_tries = 0
+        self.reg_status.set_text("Done on your side. VELTHON is finishing the rest: you can leave this window open.")
+        self.play_check()
+        GLib.timeout_add_seconds(240, self.play_check)       # every 4 minutes while this window is open
 
+    def mark(self, i, state):
+        if 0 <= i < len(getattr(self, "steps", [])):
+            self.steps[i].set_text({"done": "\u2713", "busy": "\u25D4", "todo": "\u25CB"}[state])
+
+    def play_check(self, manual=False):
+        if getattr(self, "reg_busy", False):
+            return True
+        self.reg_busy = True
+        self.reg_tries = getattr(self, "reg_tries", 0) + (0 if manual else 1)
+        self.mark(1, "busy")
+        self.reg_status.set_text("Checking with Google…")
+
+        def work():
+            start_session()
+            for _ in range(60):
+                if session_running():
+                    break
+                time.sleep(1)
+            GLib.idle_add(self.mark, 2, "busy")
+            subprocess.run(["pkexec", "/usr/lib/velthon/velthon-android-root", "REFRESH"], capture_output=True, text=True)
+            subprocess.run(["waydroid", "app", "launch", "com.android.vending"], capture_output=True, text=True)
+            time.sleep(40)          # Play asks Google again when it starts
+            r = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-android-root", "CHECK"], capture_output=True, text=True)
+            GLib.idle_add(self.play_checked, (r.stdout or "").strip() == "ok")
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def play_checked(self, ok):
+        self.reg_busy = False
+        if ok:
+            for i in range(4):
+                self.mark(i, "done")
+            self.reg_status.set_text("Google Play is ready. Sign in with your Google account in the Play window.")
+            subprocess.Popen(["notify-send", "-i", "android", "Google Play is ready", "Sign in with your Google account in Play."])
+            return False
+        self.mark(1, "busy")
+        self.mark(2, "todo")
+        mins = int((time.time() - int(C.settings().get("play_registered_at", time.time()))) / 60)
+        self.reg_status.set_text(f"Google hasn't accepted this laptop yet ({mins} min so far). VELTHON checks again every "
+                                 "4 minutes while this window is open. If it's been over an hour, open Google's page "
+                                 "again and make sure the number was registered with the same Google account.")
+        return False
 
 def install_apk(path):
     if not ready():

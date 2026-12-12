@@ -13,6 +13,20 @@ PY
   waydroid shell -- sh -c "sqlite3 /data/data/com.google.android.gsf/databases/gservices.db \"select value from main where name = 'android_id';\"" 2>/dev/null | tr -dc '0-9'
   exit 0
 fi
+if [ "$TYPE" = REFRESH ]; then
+  # after registering with Google: Play starts over (its own data only; the Google number and your account stay)
+  waydroid shell -- sh -c "am force-stop com.android.vending; am force-stop com.google.android.gms; pm clear com.android.vending" >/dev/null 2>&1 || true
+  exit 0
+fi
+if [ "$TYPE" = CHECK ]; then
+  # prints "uncertified" while Android still shows Google's "device isn't Play Protect certified" notice
+  if waydroid shell -- dumpsys notification --noredact 2>/dev/null | grep -qiE "not play protect certified|isn.t play protect certified|device is not certified|isn.t certified"; then
+    echo uncertified
+  else
+    echo ok
+  fi
+  exit 0
+fi
 case "$TYPE" in VANILLA|GAPPS) ;; *) echo "bad type"; exit 2 ;; esac
 modprobe binder_linux devices=binder,hwbinder,vndbinder 2>/dev/null || true
 export PYTHONUNBUFFERED=1      # progress shows as it happens, not in bursts

@@ -223,8 +223,8 @@ class Today(Gtk.Box):
         self.chips.show_all()
         try:
             from velthon import ai
-            ok, who = ai.ready()
-            self.ask_label.set_text(f"Ask {who.split(' (')[0]}…" if ok else "Ask AI anything…")
+            n = ai.short_name()        # follows the AI picked in Settings › AI: "Ask ChatGPT…", "Ask Gemini…"
+            self.ask_label.set_text(f"Ask {n} anything…")
         except Exception:
             pass
         for w in self.extra:
@@ -264,7 +264,7 @@ class Today(Gtk.Box):
 
 
 # ------------------------------------------------------------------ cards you can add (Edit cards)
-CARDS = [("ask", "Ask AI"), ("weather", "Weather"), ("upnext", "Up next"), ("note", "Important note"),
+CARDS = [("ask", "Ask AI (named after the AI you pick)"), ("weather", "Weather"), ("upnext", "Up next"), ("note", "Important note"),
          ("indicators", "Indicators"), ("month", "Month calendar"), ("todo", "To-do list"), ("timer", "Timer"),
          ("world", "World clock"), ("battery", "Battery")]
 DEFAULT_CARDS = ["ask", "weather", "upnext", "note", "indicators"]

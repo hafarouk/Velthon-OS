@@ -2,8 +2,9 @@
 
 Those store pages run in the browser. Microsoft Store apps install only on Windows, so the page only offers
 "Copy link". This small bar sits in the corner while a store window is open, reads which app's page is showing
-(from the window title) and offers what VELTHON can do with it: find the same app in App Center (Linux, Android
-and Windows programs) or add its website as an app. It closes by itself when the store window closes.
+(from the window title) and offers the official way to have it here, one click: the maker's own Linux app (when
+Flathub or the Snap Store has checked the publisher), its website as an app, or its Android app; "More choices"
+searches App Center. It closes by itself when the store window closes.
 
 velthon-storebar microsoft|play"""
 import os
@@ -153,20 +154,89 @@ class Bar(Gtk.Window):
                                "or get it here from App Center.")
         else:
             self.title.set_text(name)
-            self.note.set_text("Microsoft Store apps install only on Windows. Get the same app for VELTHON:"
-                               if self.store == "microsoft" else "Get it on VELTHON:")
-            get = Gtk.Button(label="Get on VELTHON")
-            get.get_style_context().add_class("suggested-action")
-            get.set_tooltip_text("Finds it in App Center: Linux, Android and Windows programs")
-            get.connect("clicked", lambda *_: C.run("velthon-store", "search:" + name))
-            self.buttons.pack_start(get, False, False, 0)
-            url = WEB.get(name.lower()) or WEB.get(re.sub(r"[:(].*$", "", name).strip().lower())
-            if url:
-                web = Gtk.Button(label="Use the website as an app")
-                web.connect("clicked", lambda *_, n=name, u=url: self.add_web(n, u))
-                self.buttons.pack_start(web, False, False, 0)
+            self.note.set_text("Finding the official one for this laptop…")
+            gen = self.gen = getattr(self, "gen", 0) + 1
+            import threading
+            threading.Thread(target=self.find, args=(name, gen), daemon=True).start()
         self.buttons.show_all()
         return True
+
+    def find(self, name, gen):
+        """The best way to have this app here: the maker's own Linux app (store-verified publisher), its official
+        website as an app, or its Android app from Google Play."""
+        from velthon import official
+        entry = official.lookup(name)
+        linux = None
+        try:
+            from velthon import catalog
+            res, _err = catalog.search(name, sources=["Flathub", "Snap"], limit=6)
+            want = name.lower().split(" - ")[0].strip()
+            for r in res:
+                if official.is_official(r, entry) and (want in r["name"].lower() or r["name"].lower() in want):
+                    linux = r
+                    break
+        except Exception:
+            pass
+        GLib.idle_add(self.show_ways, name, gen, entry, linux)
+
+    def show_ways(self, name, gen, entry, linux):
+        if gen != getattr(self, "gen", 0) or name != self.name:
+            return False
+        for b in self.buttons.get_children():
+            self.buttons.remove(b)
+        web = (entry[2] if entry else None) or WEB.get(name.lower()) or WEB.get(re.sub(r"[:(].*$", "", name).strip().lower())
+        play = entry[3] if entry else ""
+        lead = ("Microsoft Store apps need Windows. " if self.store == "microsoft" else "")
+        if linux:
+            self.note.set_text(lead + f"Get the official {name} for this laptop ({linux['source'].replace('Snap', 'Snap Store')}):")
+            b = Gtk.Button(label=f"Get {name}")
+            b.get_style_context().add_class("suggested-action")
+            b.connect("clicked", lambda btn, r=linux: self.install(r, btn))
+            self.buttons.pack_start(b, False, False, 0)
+        elif web:
+            self.note.set_text(lead + f"Use the official {name} in its own window, in All Apps and the Dock:")
+        else:
+            self.note.set_text(lead + "App Center finds the same app for this laptop (Linux, Android or Windows programs):")
+        if web:
+            w = Gtk.Button(label="Use the website as an app" if linux else f"Add {name}")
+            if not linux:
+                w.get_style_context().add_class("suggested-action")
+            w.connect("clicked", lambda *_, n=name, u=web: self.add_web(n, u))
+            self.buttons.pack_start(w, False, False, 0)
+        if play and self.store == "microsoft":
+            g = Gtk.Button(label="Android app")
+            g.set_tooltip_text("The Android app from Google Play")
+            g.connect("clicked", lambda *_: C.run("velthon-store", "search:" + name))
+            self.buttons.pack_start(g, False, False, 0)
+        more = Gtk.Button(label="More choices" if (linux or web) else "Get on VELTHON")
+        if not (linux or web):
+            more.get_style_context().add_class("suggested-action")
+        more.connect("clicked", lambda *_: C.run("velthon-store", "search:" + name))
+        self.buttons.pack_start(more, False, False, 0)
+        self.buttons.show_all()
+        return False
+
+    def install(self, r, btn):
+        btn.set_sensitive(False)
+        btn.set_label("Installing…")
+        self.note.set_text("Installing. You may be asked for your password once. This can take a few minutes.")
+        import threading
+
+        def work():
+            from velthon import catalog
+            try:
+                ok, msg = catalog.install(r["source"], r["id"])
+            except Exception as e:
+                ok, msg = False, str(e)
+            GLib.idle_add(done, ok, msg)
+
+        def done(ok, msg):
+            btn.set_label("Installed \u2713" if ok else "Try again")
+            btn.set_sensitive(not ok)
+            self.note.set_text(f"{r['name']} is in All Apps." if ok else
+                               f"{r['name']} didn't install. " + C.friendly_error(msg, "store install"))
+            return False
+        threading.Thread(target=work, daemon=True).start()
 
     def add_web(self, name, url):
         r = subprocess.run(["velthon-install-app", "--webapp", name, url], capture_output=True, text=True)

@@ -19,16 +19,23 @@ import urllib.request
 
 AI_FILE = os.path.join(os.path.expanduser("~"), ".config", "velthon", "ai.json")
 
-# id, name, default model, needs a key, where to get a key
+# id, name, default model (own key), needs a key, where to get a key
 PROVIDERS = [
-    ("anthropic", "Anthropic Claude", "claude-sonnet-5-5", True, "console.anthropic.com"),
-    ("openai", "OpenAI ChatGPT", "gpt-4o-mini", True, "platform.openai.com/api-keys"),
-    ("gemini", "Google Gemini", "gemini-2.5-flash", True, "aistudio.google.com/apikey"),
+    ("openai", "ChatGPT (OpenAI)", "gpt-4.1-mini", True, "platform.openai.com/api-keys"),
+    ("anthropic", "Claude (Anthropic)", "claude-sonnet-5-5", True, "console.anthropic.com"),
+    ("gemini", "Gemini (Google)", "gemini-2.5-flash", True, "aistudio.google.com/apikey"),
     ("mistral", "Mistral", "mistral-small-latest", True, "console.mistral.ai"),
-    ("openrouter", "OpenRouter (many AI models, one key)", "openrouter/auto", True, "openrouter.ai/keys"),
-    ("ollama", "Ollama on this laptop (free, private)", "llama3.2", False, "ollama.com"),
+    ("openrouter", "Best free AI (chosen automatically)", "openrouter/auto", True, "openrouter.ai/keys"),
+    ("ollama", "Private AI on this laptop (free, offline)", "llama3.2", False, "ollama.com"),
 ]
-SYSTEM = "You are VELTHON AI, a helpful assistant on a VELTHON laptop. Answer clearly and briefly."
+# The short name the desktop shows ("Ask ChatGPT…", the app's name in All Apps) — it follows the service you pick
+SHORT = {"openai": "ChatGPT", "anthropic": "Claude", "gemini": "Gemini", "mistral": "Mistral", "openrouter": "AI",
+         "ollama": "Private AI"}
+# With sign-in, each service is reached through OpenRouter: its models there start with these names
+OR_PREFIX = {"openai": "openai/", "anthropic": "anthropic/", "gemini": "google/", "mistral": "mistralai/", "openrouter": ""}
+OR_DEFAULT = {"openai": "openai/gpt-4.1-mini", "anthropic": "anthropic/claude-sonnet-4.5", "gemini": "google/gemini-2.5-flash",
+              "mistral": "mistralai/mistral-small-3.2-24b-instruct", "openrouter": "openrouter/auto"}
+SYSTEM = "You are {name}, the AI assistant on this VELTHON laptop. Answer clearly and briefly."
 ACTIONS_HELP = """
 You can also act on this laptop. When the person asks you to do something you can do, answer in one short sentence and
 add one line per action, exactly in this form (nothing else on the line):
@@ -55,27 +62,93 @@ def load():
 
 
 def save(cfg):
+    old = load().get("provider")
     os.makedirs(os.path.dirname(AI_FILE), exist_ok=True)
     fd = os.open(AI_FILE + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         json.dump(cfg, f, indent=1)
     os.replace(AI_FILE + ".tmp", AI_FILE)
     os.chmod(AI_FILE, 0o600)
+    if cfg.get("provider") != old:
+        write_launcher_name(cfg)
 
 
 def provider_info(pid):
     return next((p for p in PROVIDERS if p[0] == pid), None)
 
 
+def short_name(cfg=None):
+    """"ChatGPT", "Claude", "Gemini"… — the name the desktop uses for the AI you picked ("AI" before you pick)."""
+    cfg = cfg or load()
+    return SHORT.get(cfg.get("provider", ""), "AI")
+
+
+def signed_in(cfg=None):
+    cfg = cfg or load()
+    return bool(cfg.get("keys", {}).get("signin"))
+
+
+def uses_signin(pid, cfg=None):
+    """True when this service is reached by signing in (no key of your own): the default for every service but the
+    private one. Your own key is used only when you chose "Use my own key" and typed one."""
+    cfg = cfg or load()
+    p = provider_info(pid)
+    if not p or not p[3]:
+        return False
+    return not (cfg.get("via", {}).get(pid) == "key" and cfg.get("keys", {}).get(pid))
+
+
+def model_for(pid, cfg=None):
+    cfg = cfg or load()
+    p = provider_info(pid)
+    if uses_signin(pid, cfg):
+        chosen = cfg.get("signin_models", {}).get(pid)
+        if chosen:
+            return chosen
+        try:       # not chosen yet: the service's free model, from the list saved on this laptop (no waiting)
+            return best_model(pid, net=False)
+        except Exception:
+            return OR_DEFAULT.get(pid, "openrouter/auto")
+    return cfg.get("models", {}).get(pid) or (p[2] if p else "")
+
+
 def ready():
-    """(True, name) when a provider is set up; (False, why) otherwise."""
+    """(True, name) when the AI you picked can answer; (False, what to do) otherwise."""
     cfg = load()
-    p = provider_info(cfg.get("provider", ""))
+    pid = cfg.get("provider", "")
+    p = provider_info(pid)
     if not p:
-        return False, "Choose an AI service in Settings › AI."
-    if p[3] and not cfg.get("keys", {}).get(p[0]):
+        return False, "Choose an AI in Settings › AI."
+    if p[3] and uses_signin(pid, cfg) and not signed_in(cfg):
+        return False, f"Sign in to use {SHORT[pid]} (Settings › AI)."
+    if p[3] and not uses_signin(pid, cfg) and not cfg.get("keys", {}).get(pid):
         return False, f"Add your {p[1]} key in Settings › AI."
-    return True, p[1]
+    return True, SHORT[pid]
+
+
+def write_launcher_name(cfg=None):
+    """All Apps, the Dock and search show the AI app as "Ask ChatGPT" (or Claude, Gemini…): a copy of its launcher in
+    your own apps folder carries the name of the AI you picked."""
+    name = short_name(cfg)
+    d = os.path.join(os.path.expanduser("~"), ".local", "share", "applications")
+    try:
+        src = open("/usr/share/applications/velthon-ai.desktop").read()
+    except OSError:
+        return
+    out = []
+    for line in src.splitlines():
+        if line.startswith("Name="):
+            line = f"Name=Ask {name}" if name != "AI" else "Name=Ask AI"
+        elif line.startswith("Comment="):
+            line = f"Comment=Ask {name} anything, or ask it to do something on this laptop"
+        out.append(line)
+    try:
+        os.makedirs(d, exist_ok=True)
+        tmp = os.path.join(d, "velthon-ai.desktop.tmp")
+        open(tmp, "w").write("\n".join(out) + "\n")
+        os.replace(tmp, os.path.join(d, "velthon-ai.desktop"))
+    except OSError:
+        pass
 
 
 def _post(url, body, headers, timeout=90):
@@ -90,13 +163,19 @@ def _post(url, body, headers, timeout=90):
             msg = msg.get("message", msg) if isinstance(msg, dict) else msg
         except Exception:
             msg = e.reason
+        if e.code == 402 or "credit" in str(msg).lower():
+            raise RuntimeError("This model needs credit on your OpenRouter account (openrouter.ai/credits). "
+                               "Pick a free model in Settings › AI, or add credit.")
+        if e.code == 401:
+            raise RuntimeError("The sign-in has expired or the key was turned off. Sign in again in Settings › AI.")
         raise RuntimeError(f"{e.code}: {msg}")
 
 
 def system_prompt():
     import datetime
+    base = SYSTEM.replace("{name}", short_name() if short_name() != "AI" else "the AI assistant")
     if load().get("actions", True):
-        return SYSTEM + ACTIONS_HELP.replace("{today}", datetime.date.today().strftime("%A %Y-%m-%d"))
+        return base + ACTIONS_HELP.replace("{today}", datetime.date.today().strftime("%A %Y-%m-%d"))
     return SYSTEM
 
 
@@ -108,11 +187,18 @@ def ask(messages, on_text=None):
     pid = cfg.get("provider", "")
     p = provider_info(pid)
     if not p:
-        raise RuntimeError("Choose an AI service in Settings › AI.")
+        raise RuntimeError("Choose an AI in Settings › AI.")
+    ok, why = ready()
+    if not ok:
+        raise RuntimeError(why)
+    model = model_for(pid, cfg)
+    if p[3] and uses_signin(pid, cfg):
+        # signed in: every service is reached through OpenRouter with the key it handed this laptop
+        j = _post("https://openrouter.ai/api/v1/chat/completions",
+                  {"model": model, "messages": [{"role": "system", "content": sysp}] + messages},
+                  {"Authorization": f"Bearer {cfg['keys']['signin']}", "HTTP-Referer": "https://velthon.tech", "X-Title": "VELTHON OS"})
+        return j["choices"][0]["message"]["content"].strip()
     key = cfg.get("keys", {}).get(pid, "")
-    model = cfg.get("models", {}).get(pid) or p[2]
-    if p[3] and not key:
-        raise RuntimeError(f"Add your {p[1]} key in Settings › AI.")
     if pid == "anthropic":
         j = _post("https://api.anthropic.com/v1/messages",
                   {"model": model, "max_tokens": 1500, "system": sysp, "messages": messages},
@@ -134,29 +220,84 @@ def ask(messages, on_text=None):
     return j["choices"][0]["message"]["content"].strip()
 
 
-# ------------------------------------------------------------------ sign in instead of a key (OpenRouter)
-FREE_PREFERRED = ["meta-llama/llama-3.3-70b-instruct:free", "google/gemini-2.0-flash-exp:free",
-                  "deepseek/deepseek-chat-v3-0324:free", "mistralai/mistral-small-3.1-24b-instruct:free"]
+# ------------------------------------------------------------------ sign in instead of a key
+# OpenAI, Anthropic and Google don't offer a sign-in that gives another app its own access. OpenRouter does: one sign-in
+# (Google, GitHub or email, on OpenRouter's own page) hands this laptop a key that reaches ChatGPT, Claude, Gemini,
+# Mistral and many free models. The person never copies a key.
+MODELS_CACHE = os.path.join(os.path.expanduser("~"), ".cache", "velthon", "ai-models.json")
 
 
-def free_model():
-    """A model OpenRouter offers free of charge today (the list changes), or its automatic choice."""
+def all_models(max_age=86400, net=True):
+    """OpenRouter's model list [(id, name, free)], kept for a day. net=False: only the saved list (never waits)."""
+    import time
+    try:
+        if not net or time.time() - os.path.getmtime(MODELS_CACHE) < max_age:
+            return [tuple(m) for m in json.load(open(MODELS_CACHE))]
+    except Exception:
+        if not net:
+            return []
     try:
         with urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=20) as r:
-            ids = [m.get("id", "") for m in json.loads(r.read().decode()).get("data", [])]
+            data = json.loads(r.read().decode()).get("data", [])
     except Exception:
-        return "openrouter/auto"
-    free = [i for i in ids if i.endswith(":free")]
-    return next((m for m in FREE_PREFERRED if m in free), free[0] if free else "openrouter/auto")
+        try:
+            return [tuple(m) for m in json.load(open(MODELS_CACHE))]
+        except Exception:
+            return []
+    out = []
+    for m in data:
+        mid = m.get("id", "")
+        pr = m.get("pricing", {}) or {}
+        free = mid.endswith(":free") or (str(pr.get("prompt", "1")) in ("0", "0.0") and str(pr.get("completion", "1")) in ("0", "0.0"))
+        out.append((mid, m.get("name", mid), free))
+    try:
+        os.makedirs(os.path.dirname(MODELS_CACHE), exist_ok=True)
+        json.dump(out, open(MODELS_CACHE, "w"))
+    except OSError:
+        pass
+    return out
 
 
-def openrouter_signin(timeout=600):
-    """Sign in on OpenRouter's own page (Google, GitHub or email) in the browser. OpenRouter hands this laptop a key
-    for VELTHON (OAuth with PKCE: the password never passes through VELTHON). Returns the key, or raises."""
-    import base64, hashlib, http.server, secrets, socket, subprocess, urllib.parse
+def models_for(pid, net=True):
+    """The models of one service that sign-in can reach, free ones first: [(id, label, free)]."""
+    pre = OR_PREFIX.get(pid)
+    if pre is None:
+        return []
+    ms = all_models(net=net)
+    if pid == "openrouter":
+        ms = [m for m in ms if m[2]] + [("openrouter/auto", "Automatic (OpenRouter picks)", False)]
+    else:
+        ms = [m for m in ms if m[0].startswith(pre)]
+    ms.sort(key=lambda m: (not m[2], m[1].lower()))
+    out = []
+    for mid, name, free in ms:
+        name = name.split(": ", 1)[-1] if ": " in name else name
+        out.append((mid, f"{name} · free" if free else f"{name} · needs credit", free))
+    if not any(m[0] == OR_DEFAULT.get(pid) for m in out) and OR_DEFAULT.get(pid):
+        out.append((OR_DEFAULT[pid], OR_DEFAULT[pid].split("/")[-1] + " · needs credit", False))
+    return out
+
+
+def best_model(pid, net=True):
+    """What a fresh sign-in starts with: the service's own free model when it has one, else its standard model."""
+    ms = models_for(pid, net)
+    free = [m for m in ms if m[2]]
+    if pid == "openrouter":
+        pref = ["meta-llama/llama-3.3-70b-instruct:free", "deepseek/deepseek-chat-v3-0324:free"]
+        return next((p for p in pref if any(m[0] == p for m in free)), free[0][0] if free else "openrouter/auto")
+    return free[0][0] if free else OR_DEFAULT.get(pid, "openrouter/auto")
+
+
+def signin(cancel=None, timeout=300):
+    """Sign in on OpenRouter's page (Google, GitHub or email) in the browser. OpenRouter hands this laptop a key
+    (OAuth with PKCE: the password never passes through VELTHON). cancel: a threading.Event that stops the wait.
+    Keeps the AI you picked; returns the key, or raises."""
+    import base64, hashlib, http.server, secrets, subprocess, time, urllib.parse
     verifier = secrets.token_urlsafe(64)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
     got = {}
+    name = short_name()
+    who = "the AI" if name == "AI" else name
 
     class H(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -166,8 +307,8 @@ def openrouter_signin(timeout=600):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             if "code" in q:
                 got["code"] = q["code"][0]
-            page = ("<html><body style='font-family:sans-serif;background:#111;color:#eee;text-align:center;padding-top:20vh'>"
-                    "<h2 style='font-weight:400'>Signed in to VELTHON AI</h2><p>You can close this tab and go back to VELTHON.</p>"
+            page = ("<html><body style='font-family:sans-serif;background:#F6F1E6;color:#141414;text-align:center;padding-top:20vh'>"
+                    f"<h2 style='font-weight:400'>Signed in</h2><p>VELTHON can now ask {who}. You can close this tab.</p>"
                     "</body></html>")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -180,30 +321,54 @@ def openrouter_signin(timeout=600):
     except OSError:
         srv = http.server.HTTPServer(("127.0.0.1", 0), H)
         port = srv.server_address[1]
-    srv.timeout = 2
+    srv.timeout = 1
     url = "https://openrouter.ai/auth?" + urllib.parse.urlencode(
         {"callback_url": f"http://localhost:{port}/", "code_challenge": challenge, "code_challenge_method": "S256"})
     subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    import time
     end = time.time() + timeout
     try:
         while "code" not in got and time.time() < end:
+            if cancel is not None and cancel.is_set():
+                raise RuntimeError("CANCELLED")
             srv.handle_request()
     finally:
         srv.server_close()
     if "code" not in got:
-        raise RuntimeError("Sign-in wasn't finished. Try again.")
+        raise RuntimeError("The sign-in wasn't finished in 5 minutes. Try again.")
     j = _post("https://openrouter.ai/api/v1/auth/keys",
               {"code": got["code"], "code_verifier": verifier, "code_challenge_method": "S256"}, {})
     key = j.get("key")
     if not key:
-        raise RuntimeError("OpenRouter didn't hand over a key. Try again.")
+        raise RuntimeError("The sign-in didn't finish on their side. Try again.")
     cfg = load()
-    cfg["provider"] = "openrouter"
-    cfg.setdefault("keys", {})["openrouter"] = key
-    cfg.setdefault("models", {})["openrouter"] = free_model()
+    cfg.setdefault("keys", {})["signin"] = key
+    pid = cfg.get("provider") or "openrouter"
+    cfg["provider"] = pid
+    if pid != "ollama":
+        cfg.setdefault("via", {})[pid] = "signin"
+        cfg.setdefault("signin_models", {}).setdefault(pid, best_model(pid))
     save(cfg)
     return key
+
+
+def signout():
+    cfg = load()
+    cfg.get("keys", {}).pop("signin", None)
+    save(cfg)
+
+
+def openrouter_signin(timeout=300):     # older name, kept for anything that still calls it
+    return signin(timeout=timeout)
+
+
+def migrate():
+    """Laptops that signed in before: that key was saved as the OpenRouter key; it is the sign-in key now."""
+    cfg = load()
+    if cfg.get("keys", {}).get("openrouter", "").startswith("sk-or-") and not cfg.get("keys", {}).get("signin") \
+            and cfg.get("provider") == "openrouter" and not cfg.get("via", {}).get("openrouter"):
+        cfg["keys"]["signin"] = cfg["keys"]["openrouter"]
+        cfg.setdefault("signin_models", {})["openrouter"] = cfg.get("models", {}).get("openrouter") or "openrouter/auto"
+        save(cfg)
 
 
 def _ollama(model, messages, on_text=None):
@@ -380,7 +545,7 @@ def do_action(name, arg):
             return "✓ Shutting down"
     except Exception as e:
         return f"✗ {name}: {e}"
-    return f"✗ VELTHON AI can't do “{name}” yet"
+    return f"✗ {short_name()} can't do “{name}” on this laptop yet"
 
 
 # ------------------------------------------------------------------ documents
@@ -461,8 +626,16 @@ def transcribe(path=REC_FILE):
                           {"text": "Write down exactly what is said in this recording, in its own language. Only the words."}]}]},
                       {"x-goog-api-key": key})
             return "".join(x.get("text", "") for x in j["candidates"][0]["content"]["parts"]).strip()
-    raise RuntimeError("Talking to VELTHON AI needs an OpenAI or Google Gemini key in Settings › AI "
-                       "(it can be in addition to the service you chose).")
+    if keys.get("signin"):
+        # signed in: Gemini hears the recording through the same sign-in (no extra key)
+        mid = next((m[0] for m in models_for("gemini") if m[2] and "flash" in m[0]), "google/gemini-2.5-flash")
+        j = _post("https://openrouter.ai/api/v1/chat/completions",
+                  {"model": mid, "messages": [{"role": "user", "content": [
+                      {"type": "text", "text": "Write down exactly what is said in this recording, in its own language. Only the words."},
+                      {"type": "input_audio", "input_audio": {"data": base64.b64encode(data).decode(), "format": "wav"}}]}]},
+                  {"Authorization": f"Bearer {keys['signin']}", "HTTP-Referer": "https://velthon.tech", "X-Title": "VELTHON OS"})
+        return j["choices"][0]["message"]["content"].strip()
+    raise RuntimeError("Talking needs you signed in (Settings › AI), or an OpenAI or Google Gemini key.")
 
 
 def speak(text):
@@ -489,7 +662,7 @@ def main():
     .ai-who {{ color: {t['muted']}; font-size: 11px; }}
     .ai-hint {{ color: {t['muted']}; }}
     """)
-    win = Gtk.Window(title="VELTHON AI")
+    win = Gtk.Window(title="Ask " + short_name())
     win.set_default_size(620, 640)
     win.get_style_context().add_class("ai-win")
     win.connect("destroy", Gtk.main_quit)
@@ -498,6 +671,7 @@ def main():
     win.add(box)
     ok, who = ready()
     head = Gtk.Label(label=("Asking " + who) if ok else who, xalign=0)
+    migrate()
     head.get_style_context().add_class("ai-hint")
     box.pack_start(head, False, False, 0)
     scroll = Gtk.ScrolledWindow()
@@ -595,6 +769,7 @@ def main():
         mic.set_sensitive(True)
         ok2, who2 = ready()
         head.set_text(("Asking " + who2) if ok2 else who2)
+        win.set_title("Ask " + short_name())
         if err:
             bubble(err, False)
         elif txt:

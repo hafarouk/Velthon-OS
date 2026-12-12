@@ -54,7 +54,8 @@ def flathub(q, limit=12):
     for h in data.get("hits", [])[:limit]:
         res.append({"source": "Flathub", "id": h.get("app_id"), "name": h.get("name") or h.get("app_id"),
                     "summary": h.get("summary", ""), "maker": h.get("developer_name") or "its developer",
-                    "licence": h.get("project_license") or "see Flathub"})
+                    "licence": h.get("project_license") or "see Flathub",
+                    "verified": bool(h.get("verification_verified"))})
     return res
 
 
@@ -227,7 +228,8 @@ def snap(q, limit=12):
         sn = h.get("snap", {})
         res.append({"source": "Snap", "id": h.get("name"), "name": sn.get("title") or h.get("name"),
                     "summary": sn.get("summary", ""), "maker": (sn.get("publisher") or {}).get("display-name") or "its publisher",
-                    "licence": sn.get("license") or "see the Snap Store"})
+                    "licence": sn.get("license") or "see the Snap Store",
+                    "verified": ((sn.get("publisher") or {}).get("validation") in ("verified", "starred"))})
     return res
 
 

@@ -305,6 +305,12 @@ for m in student work web; do
 done
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.apply_mode('everyday'); C.save(dock_style='side')"
 velthon-session apply-theme >/dev/null 2>&1; sleep 6; shot 26_dock_side 3
+# the Launcher bar (V Launcher style): faded glass band, centred tiles, a line, then the VELTHON button; light and dark
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(dock_style='shelf')"
+velthon-session apply-theme >/dev/null 2>&1; sleep 6; shot 26b_launcher_bar_dark 3
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.apply_theme_pack('daylight'); C.save(dock_style='shelf', dock_size=34)"
+velthon-session apply-theme >/dev/null 2>&1; rm -rf "$HOME/.cache/velthon/icons"; sleep 6; shot 26c_launcher_bar_light_small 3
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(dock_size=42)"
 velthon-settings modes >/dev/null 2>&1 & shot 26_settings_modes 6; pkill -f velthon/settings.py
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(dock_style='dock', mode_chosen=False)"
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.apply_theme_pack("gold-night")'
@@ -522,6 +528,35 @@ VELTHON_TEST_AI_Q=1 velthon-ai --ask "hi" >/dev/null 2>&1 & sleep 8; shot 50_ai_
 grep -q "Hello from VELTHON" ~/.cache/velthon/ai-test.txt 2>/dev/null && log "OK AI window answers (asked, streamed, shown)" \
   || { log "FAIL AI window did not answer"; cat ~/.cache/velthon/ai-test.txt >> $O/report.txt 2>/dev/null; }
 if [ -f /tmp/ai.json.bak ]; then cp /tmp/ai.json.bak ~/.config/velthon/ai.json; else rm -f ~/.config/velthon/ai.json; fi
+# AI by sign-in: picking ChatGPT names the desktop's Ask box, the app and the menu after it; no key is asked for
+cp ~/.config/velthon/ai.json /tmp/ai.json.bak 2>/dev/null
+air=$(python3 -c "
+import sys; sys.path.insert(0, '/usr/lib/velthon')
+from velthon import ai
+c = ai.load(); c['provider'] = 'openai'; c.setdefault('keys', {}).pop('openai', None); ai.save(c)
+before = ai.ready()[0]
+c = ai.load(); c.setdefault('keys', {})['signin'] = 'sk-or-test'; ai.save(c)
+print(before, ai.ready()[0], ai.short_name(), ai.uses_signin('openai'), ai.model_for('openai').startswith('openai/'))")
+grep -q "^Name=Ask ChatGPT" ~/.local/share/applications/velthon-ai.desktop 2>/dev/null && nm=yes || nm=no
+[ "$air" = "False True ChatGPT True True" ] && [ $nm = yes ] && log "OK AI sign-in: ChatGPT without a key, named Ask ChatGPT" \
+  || log "FAIL AI sign-in naming: [$air] launcher=$nm"
+velthon-settings ai >/dev/null 2>&1 & shot 52b_settings_ai_signed_in 6; pkill -f velthon/settings.py
+python3 -c "
+import sys; sys.path.insert(0, '/usr/lib/velthon')
+from velthon import ai
+c = ai.load(); c['keys'].pop('signin', None); ai.save(c)"
+velthon-settings ai >/dev/null 2>&1 & shot 52c_settings_ai_sign_in 6; pkill -f velthon/settings.py
+if [ -f /tmp/ai.json.bak ]; then cp /tmp/ai.json.bak ~/.config/velthon/ai.json; else rm -f ~/.config/velthon/ai.json; fi
+python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import ai; ai.write_launcher_name()"
+# the official app first: a search for ChatGPT knows OpenAI makes it
+off=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import official as o; print(o.lookup('ChatGPT Desktop')[1], o.lookup('spotify music')[1], o.lookup('wordpress'))")
+[ "$off" = "OpenAI Spotify AB None" ] && log "OK official apps known ($off)" || log "FAIL official apps: [$off]"
+# the VELTHON logo is the official one everywhere (black and gold, never inverted or recoloured)
+lg=$(md5sum /usr/share/velthon/brand/velthon-mark.svg /usr/share/velthon/brand/velthon-mark-color.svg /usr/share/velthon/brand/velthon-mark-ink.svg | awk '{print $1}' | sort -u | wc -l)
+[ "$lg" = 1 ] && log "OK VELTHON mark has one official colouring" || log "FAIL VELTHON mark variants differ ($lg)"
+# readable colours on every theme: a white choice on a light page becomes dark text
+rd=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; t = C.THEMES['daylight']; print(C.readable('#ffffff', t['bg'], 3, t) != '#ffffff', C.readable('#ffffff', '#111216', 3, t) == '#ffffff')")
+[ "$rd" = "True True" ] && log "OK readable colours on light and dark themes" || log "FAIL readable colours [$rd]"
 # drop-down lists must be readable (they showed as an empty pale box): Settings › AI and Appearance with one held open
 for p in ai appearance; do VELTHON_TEST_COMBO=1 velthon-settings $p >/dev/null 2>&1 & shot 52_dropdown_$p 5; pkill -f velthon/settings.py; done
 # shutting down must be allowed for the person at the laptop (b82: "Call to PowerOff failed: Access denied")

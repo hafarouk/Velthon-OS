@@ -829,78 +829,171 @@ class More:
 
     # ------------------------------------------------------------------ AI (any provider you choose)
     def ai_signin(self):
+        """Sign in for the AI picked above: a secure page opens in the browser; Cancel stops waiting."""
         from velthon import ai
-        btn = getattr(self, "signin_btn", None)
-        if btn is not None:
-            btn.set_sensitive(False)
-            btn.set_label("Waiting for sign-in in the browser…")
+        self.ai_cancel = threading.Event()
+        self.ai_waiting = True
+        self.show_panel("ai")
 
         def work():
             try:
-                ai.openrouter_signin()
-                ok, msg = True, "Signed in. VELTHON AI is ready: ask it anything."
+                ai.signin(cancel=self.ai_cancel)
+                ok, msg = True, f"Signed in. Ask {ai.short_name()} anything from the desktop."
             except Exception as e:
-                ok, msg = False, C.friendly_error(str(e), "AI sign-in")
+                ok = False
+                msg = "" if str(e) == "CANCELLED" else C.friendly_error(str(e), "AI sign-in") \
+                    if "urlopen" in str(e).lower() or "resolve" in str(e).lower() else str(e)
             GLib.idle_add(done, ok, msg)
 
         def done(ok, msg):
-            self.toast(msg)
-            self.show_panel("ai")
+            self.ai_waiting = False
+            if msg:
+                self.toast(msg)
+            if self.current == "ai":
+                self.show_panel("ai")
             return False
         threading.Thread(target=work, daemon=True).start()
 
+    def ai_signin_cancel(self):
+        ev = getattr(self, "ai_cancel", None)
+        if ev:
+            ev.set()
+
     def p_ai(self):
         from velthon import ai
-        self.clear("AI")
+        ai.migrate()
         cfg = ai.load()
+        pid = cfg.get("provider", "")
+        p = ai.provider_info(pid)
+        name = ai.short_name(cfg)
+        self.clear("AI")
         prov = Gtk.ComboBoxText()
-        for pid, name, *_ in ai.PROVIDERS:
-            prov.append(pid, name)
-        prov.set_active_id(cfg.get("provider") or "")
+        for i, n, *_ in ai.PROVIDERS:
+            prov.append(i, n)
+        prov.set_active_id(pid or "")
 
         def pick(c):
-            cfg["provider"] = c.get_active_id()
-            ai.save(cfg)
+            c2 = ai.load()
+            c2["provider"] = c.get_active_id()
+            ai.save(c2)
             self.show_panel("ai")
         prov.connect("changed", pick)
-        self.row("AI service", "Ask from the desktop's Ask AI box or the VELTHON AI app. Your key stays on this laptop "
-                 "and is only sent to the service you pick.", prov, "AI")
-        signed = cfg.get("provider") == "openrouter" and cfg.get("keys", {}).get("openrouter")
-        sb = self.button("Sign in again" if signed else "Sign in", self.ai_signin, not signed)
-        self.signin_btn = sb
-        self.row("Sign in instead of a key", "Sign in on OpenRouter's page with Google, GitHub or email: VELTHON gets "
-                 "its own key by itself and starts with a free AI model. Your password is typed only on their page.",
-                 sb, "Contacts")
-        p = ai.provider_info(cfg.get("provider", ""))
+        self.row("AI", "The desktop's Ask box and the Ask app use it and take its name"
+                 + (f" (“Ask {name}”)." if p else "."), prov, "AI")
         if not p:
-            self.ollama_rows()
+            self.row("Pick an AI to start", "ChatGPT, Claude, Gemini and Mistral only need you to sign in. "
+                     "The private one runs on this laptop with no account.", None, "Help")
             return
-        pid, name, default_model, needs_key, where = p
-        if needs_key:
+        needs_key = p[3]
+        signin = ai.uses_signin(pid, cfg)
+        if needs_key and signin:
+            waiting = getattr(self, "ai_waiting", False)
+            if waiting:
+                box = Gtk.Box(spacing=6)
+                sp = Gtk.Spinner()
+                sp.start()
+                box.pack_start(sp, False, False, 0)
+                box.pack_start(self.button("Cancel", self.ai_signin_cancel, False), False, False, 0)
+                self.row("Finish signing in in the browser", "A secure page opened in your browser. Sign in there with "
+                         "Google, GitHub or email, then come back here. Nothing to copy.", box, "Contacts")
+            elif ai.signed_in(cfg):
+                self.row(f"Signed in \u2713", f"VELTHON reaches {name if name != 'AI' else 'the AI'} through OpenRouter, "
+                         "the secure service that connects apps to ChatGPT, Claude, Gemini and others. No key needed.",
+                         self.button("Sign out", lambda: (ai.signout(), self.show_panel("ai")), False), "Contacts")
+            else:
+                self.row(f"Sign in to use {name if name != 'AI' else 'the AI'}",
+                         ("OpenAI, Anthropic and Google don't let other apps sign in with their accounts, so VELTHON uses "
+                          "OpenRouter, which connects to all of them. " if pid != "openrouter" else "")
+                         + "Sign in with Google, GitHub or email on their secure page. Your password is typed only there.",
+                         self.button("Sign in", self.ai_signin), "Contacts")
+            # model: the service's models that sign-in reaches, free ones first
+            mbox = Gtk.ComboBoxText()
+            cur = ai.model_for(pid, cfg)
+            mbox.append(cur, cur.split("/")[-1])
+            mbox.set_active_id(cur)
+            mbox.set_size_request(240, -1)
+
+            def fill():
+                try:
+                    ms = ai.models_for(pid)
+                except Exception:
+                    ms = []
+                GLib.idle_add(show, ms)
+
+            def show(ms):
+                if not ms:
+                    return False
+                mbox.handler_block(hid)
+                mbox.remove_all()
+                for mid, label, _free in ms:
+                    mbox.append(mid, label)
+                pick = cur
+                if not ai.load().get("signin_models", {}).get(pid) and any(m[2] for m in ms):
+                    pick = next(m[0] for m in ms if m[2])        # not chosen yet: start with a free one
+                    c2 = ai.load()
+                    c2.setdefault("signin_models", {})[pid] = pick
+                    ai.save(c2)
+                if not mbox.set_active_id(pick):
+                    mbox.append(cur, cur.split("/")[-1])
+                    mbox.set_active_id(cur)
+                mbox.handler_unblock(hid)
+                return False
+
+            def keep_model(c):
+                c2 = ai.load()
+                c2.setdefault("signin_models", {})[pid] = c.get_active_id()
+                ai.save(c2)
+            hid = mbox.connect("changed", keep_model)
+            threading.Thread(target=fill, daemon=True).start()
+            self.row("Model", "Free models cost nothing. Others need credit on your OpenRouter account "
+                     "(openrouter.ai/credits).", mbox, "Spaces")
+        elif needs_key:
             key = Gtk.Entry(visibility=False, placeholder_text="Paste your key", text=cfg.get("keys", {}).get(pid, ""))
             key.set_width_chars(26)
 
             def keep(e):
-                cfg.setdefault("keys", {})[pid] = e.get_text().strip()
-                ai.save(cfg)
-                self.toast("Key saved.")
+                c2 = ai.load()
+                c2.setdefault("keys", {})[pid] = e.get_text().strip()
+                ai.save(c2)
+                self.toast("Key saved on this laptop.")
             key.connect("activate", keep)
             key.connect("focus-out-event", lambda e, *_: (keep(e), False)[1])
-            self.row(f"{name} key", f"Get one at {where}, paste it here and press Enter.", key, "Vault")
-        model = Gtk.Entry(text=cfg.get("models", {}).get(pid, default_model))
-        model.set_width_chars(22)
+            self.row(f"Your {p[1]} key", f"Get one at {p[4]}, paste it here and press Enter. It stays on this laptop "
+                     "and is sent only to that service.", key, "Vault")
+            model = Gtk.Entry(text=ai.model_for(pid, cfg))
+            model.set_width_chars(22)
 
-        def keep_model(e):
-            cfg.setdefault("models", {})[pid] = e.get_text().strip() or default_model
-            ai.save(cfg)
-        model.connect("activate", keep_model)
-        model.connect("focus-out-event", lambda e, *_: (keep_model(e), False)[1])
-        self.row("Model", f"The model to ask (for example {default_model}).", model, "Spaces")
+            def keep_m(e):
+                c2 = ai.load()
+                c2.setdefault("models", {})[pid] = e.get_text().strip() or p[2]
+                ai.save(c2)
+            model.connect("activate", keep_m)
+            model.connect("focus-out-event", lambda e, *_: (keep_m(e), False)[1])
+            self.row("Model", f"For example {p[2]}.", model, "Spaces")
+        # check: on only when the AI can answer; the answer shows right here
+        ok, why = ai.ready()
         self.test_btn = self.button("Try it", self.ai_test, False)
-        self.row("Check", "Asks a one-line question to make sure everything works.", self.test_btn, "Help")
+        self.test_btn.set_sensitive(ok)
+        self.test_row = self.row("Check", "Asks a one-line question to make sure everything works." if ok else why.replace(" (Settings › AI)", "").replace(" in Settings › AI", ""),
+                                 self.test_btn, "Help")
         if pid == "ollama":
             self.ollama_rows()
-        self.h2("What VELTHON AI can do")
+        if needs_key:
+            # advanced: your own key instead of signing in
+            mine = Gtk.Switch(active=not signin)
+
+            def use_own(on):
+                c2 = ai.load()
+                c2.setdefault("via", {})[pid] = "key" if on else "signin"
+                if on and not c2.get("keys", {}).get(pid):
+                    c2["via"][pid] = "key"
+                ai.save(c2)
+                self.show_panel("ai")
+            mine.connect("notify::active", lambda w, _p: use_own(w.get_active()))
+            self.h2("Advanced")
+            self.row("Use my own key instead", f"For people who already pay for {p[1].split(' (')[0]} through its "
+                     "developer site. Most people just sign in.", mine, "Vault")
+        self.h2(f"What {name if name != 'AI' else 'the AI'} can do")
 
         def flag(k, default):
             def setv(v):
@@ -908,32 +1001,16 @@ class More:
                 c2[k] = v
                 ai.save(c2)
             return self.switch(cfg.get(k, default), setv)
-        self.row("Do things on this laptop", "Ask it to open apps, turn Wi-Fi or Bluetooth on or off, change volume, "
-                 "brightness or theme, set timers, add to-dos and calendar events. Restart and shut down always ask first.",
+        self.row("Do things on this laptop", "Open apps, turn Wi-Fi or Bluetooth on or off, change volume, brightness or "
+                 "theme, set timers, add to-dos and calendar events. Restart and shut down always ask first.",
                  flag("actions", True), "Settings")
-        self.row("Read answers aloud", "Speaks each answer with the laptop's own voice (works offline).",
-                 flag("speak", False), "Speaker")
-        self.row("Documents", "In VELTHON AI, the paper clip attaches a PDF, Word, OpenDocument or text file to "
-                 "summarise or ask about. It is sent to the AI service you chose.", None, "Document")
-        if pid in ("openai", "gemini"):
-            self.row("Talk", "Click Talk in VELTHON AI, or press Super+Shift+J, and speak. "
-                     f"{name} writes down what you say.", None, "Mute")
+        self.row("Read answers aloud", "Uses the laptop's own voice (works offline).", flag("speak", False), "Speaker")
+        self.row("Documents", f"The paper clip in Ask {name} attaches a PDF, Word or text file to summarise or ask about.",
+                 None, "Document")
+        if ai.signed_in(cfg) or pid in ("openai", "gemini") and cfg.get("keys", {}).get(pid):
+            self.row("Talk", f"Click Talk in Ask {name}, or press Super+Shift+J, and speak.", None, "Mute")
         else:
-            vk = Gtk.Entry(visibility=False, placeholder_text="OpenAI or Gemini key",
-                           text=cfg.get("keys", {}).get("gemini") or cfg.get("keys", {}).get("openai") or "")
-            vk.set_width_chars(22)
-
-            def keep_voice(e):
-                k = e.get_text().strip()
-                c2 = ai.load()
-                c2.setdefault("keys", {})["openai" if k.startswith("sk-") else "gemini"] = k
-                ai.save(c2)
-                self.toast("Voice key saved.")
-            vk.connect("activate", keep_voice)
-            vk.connect("focus-out-event", lambda e, *_: (keep_voice(e), False)[1])
-            self.row("Talk (voice key)", f"{name} can't hear voice, so talking uses an OpenAI or Google Gemini key "
-                     "(Gemini has a free tier at aistudio.google.com/apikey). Then click Talk or press Super+Shift+J.",
-                     vk, "Mute")
+            self.row("Talk", "Sign in above to talk instead of typing (Super+Shift+J).", None, "Mute")
 
     OLLAMA_MODELS = (("qwen2.5:0.5b", "Small and quick (0.4 GB)"), ("llama3.2:1b", "Better answers (1.3 GB)"),
                      ("gemma3:1b", "Google Gemma (0.8 GB)"), ("llama3.2", "Best, needs 8 GB of memory (2 GB)"))
@@ -1048,15 +1125,25 @@ class More:
         def work():
             try:
                 a = ai.ask([{"role": "user", "content": "Say hello to a new VELTHON user in one short sentence."}])
-                msg = "It works: " + a[:120]
+                msg = "\u2713 It works: " + a[:120]
             except Exception as e:
-                msg = f"It didn't work: {e}"
+                msg = f"\u2717 It didn't work: {e}"
             GLib.idle_add(done, msg)
 
         def done(msg):
             self.test_btn.set_sensitive(True)
             self.test_btn.set_label("Try it")
-            self.toast(msg)
+            shown = False
+            try:
+                for v in self.test_row.get_children():
+                    if isinstance(v, Gtk.Box) and v.get_orientation() == Gtk.Orientation.VERTICAL:
+                        for w in v.get_children()[1:]:
+                            w.set_text(msg)
+                            shown = True
+            except Exception:
+                pass
+            if not shown:
+                self.toast(msg)
             return False
         threading.Thread(target=work, daemon=True).start()
 

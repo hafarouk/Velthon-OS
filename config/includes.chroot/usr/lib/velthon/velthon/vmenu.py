@@ -26,7 +26,7 @@ ITEMS = [
     ("Display", "About this laptop", ["velthon-settings", "about"]),
     ("Settings", "Settings", ["velthon-settings"]),
     ("AllApps", "All Apps", ["velthon-launchpad"]),
-    ("AI", "VELTHON AI", ["velthon-ai"]),
+    ("AI", "Ask AI", ["velthon-ai"]),          # named after the AI picked in Settings › AI (see ai_label)
     None,
     ("Lock", "Lock screen", ["velthon-session", "lock"]),
     ("Quiet", "Sleep", ["velthon-session", "do-power", "suspend"]),
@@ -34,6 +34,14 @@ ITEMS = [
     ("Power", "Shut down…", ["velthon-session", "power"]),
     ("LogOut", "Log out", ["labwc", "--exit"]),
 ]
+
+
+def ai_label():
+    try:
+        from velthon import ai
+        return "Ask " + ai.short_name()
+    except Exception:
+        return "Ask AI"
 
 
 class Menu(Gtk.Window):
@@ -89,6 +97,8 @@ class Menu(Gtk.Window):
                 box.pack_start(sep, False, False, 0)
                 continue
             icon, label, cmd = it
+            if cmd == ["velthon-ai"]:
+                label = ai_label()
             b = Gtk.Button()
             b.get_style_context().add_class("vm-item")
             row = Gtk.Box(spacing=10)

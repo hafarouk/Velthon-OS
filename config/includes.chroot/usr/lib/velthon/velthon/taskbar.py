@@ -3,8 +3,9 @@
 taskbar  VELTHON Taskbar: a full-width bar like a Windows PC, with the VELTHON button (start) on the left, a search box,
          pinned and open apps with a line under open ones, and on the right Wi-Fi, sound, battery, the clock and
          notifications. There is no top menu bar in this style.
-shelf    VELTHON Shelf: a full-width see-through shelf like a Chromebook — the VELTHON button on the left, apps in the
-         middle, a status pill (clock, Wi-Fi, battery) on the right. No top menu bar.
+shelf    VELTHON Shelf, the V Launcher's bar: a full-width glass band that fades to nothing at both ends, each app
+         centred on its own rounded tile, then a line and the VELTHON button on its own light tile; a status pill
+         (clock, Wi-Fi, battery) on the right. Its height follows the icon size. No top menu bar.
 side     VELTHON Side Dock: a slim column on the left edge of the screen, the menu bar stays at the top.
 """
 import glob
@@ -91,7 +92,34 @@ class Bar(Gtk.Window):
         cr.set_operator(cairo.OPERATOR_CLEAR)
         cr.paint()
         cr.set_operator(cairo.OPERATOR_OVER)
+        if self.style_name == "shelf":
+            self.paint_band(cr)
         return False
+
+    def paint_band(self, cr):
+        """The V Launcher's band: frosted glass across the screen, fully clear at the left and right edges."""
+        import cairo
+        w, h = self.get_allocated_width(), self.get_allocated_height()
+        t = C.theme()
+        op = C.dock_opacity()
+        import re
+        m = re.match(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", C.with_alpha(t["glass"], 1))
+        r, g, b = (int(x) / 255 for x in m.groups()) if m else (0.5, 0.5, 0.5)
+        fade = min(0.22, 260 / max(w, 1))
+        grad = cairo.LinearGradient(0, 0, w, 0)
+        for x, a in ((0, 0), (fade, op), (1 - fade, op), (1, 0)):
+            grad.add_color_stop_rgba(x, r, g, b, a)
+        cr.rectangle(0, 0, w, h)
+        cr.set_source(grad)
+        cr.fill()
+        # a faint light line along the top edge, fading the same way
+        hi = cairo.LinearGradient(0, 0, w, 0)
+        k = 0.16 if t["dark"] else 0.5
+        for x, a in ((0, 0), (fade, k), (1 - fade, k), (1, 0)):
+            hi.add_color_stop_rgba(x, 1, 1, 1, a)
+        cr.rectangle(0, 0, w, 1)
+        cr.set_source(hi)
+        cr.fill()
 
     # ------------------------------------------------------------------ look
     def css(self):
@@ -99,13 +127,17 @@ class Bar(Gtk.Window):
         op = C.dock_opacity()        # see-through level from Settings › Dock & taskbar (50% by default)
         solid = C.with_alpha(t["surface"] if not t["dark"] else t["bg"], op)
         glass = C.with_alpha(t["glass"], op)
-        bar_bg = {"taskbar": solid, "shelf": glass, "side": glass}[self.style_name]
-        border = "border-top: 1px solid %s;" % t["edge"] if self.style_name == "taskbar" else "border: 1px solid %s;" % t["edge"]
+        bar_bg = {"taskbar": solid, "shelf": "transparent", "side": glass}[self.style_name]
+        border = "border-top: 1px solid %s;" % t["edge"] if self.style_name == "taskbar" else \
+            ("border: none;" if self.style_name == "shelf" else "border: 1px solid %s;" % t["edge"])
+        own_tiles = C.tile_style(t)[0] == "rgba(0,0,0,0)"      # the icon design already draws a tile
+        tile_bg = "transparent" if own_tiles else C.with_alpha("#FFFFFF" if t["dark"] else "#FFFFFF", 0.14 if t["dark"] else 0.62)
+        tile_edge = "transparent" if own_tiles else C.with_alpha("#FFFFFF", 0.10 if t["dark"] else 0.7)
         radius = "0" if self.style_name == "taskbar" else ("0" if self.style_name == "shelf" else "18px")
         hover = C.with_alpha(t["text"], 0.08)
         return f"""
         window, window.background, .background {{ background-color: transparent; background-image: none; }}
-        .vb-bar {{ background: {bar_bg}; {border} border-radius: {radius}; padding: {"8px 6px" if self.vertical else "3px 8px"}; }}
+        .vb-bar {{ background: {bar_bg}; {border} border-radius: {radius}; padding: {"8px 6px" if self.vertical else ("0 18px" if self.style_name == "shelf" else "3px 8px")}; }}
         .vb-btn {{ background: transparent; border: none; box-shadow: none; border-radius: 8px; padding: 4px; min-width: 0; min-height: 0; }}
         .vb-btn:hover {{ background: {hover}; }}
         .vb-btn.open {{ background: {C.with_alpha(t["text"], 0.05)}; }}
@@ -121,6 +153,10 @@ class Bar(Gtk.Window):
         .vb-date {{ color: {t["muted"]}; font-size: 11px; }}
         .vb-pill {{ background: {C.with_alpha(t["glass"], 0.85)}; border: 1px solid {t["edge"]}; border-radius: 18px; padding: 4px 12px; }}
         .vb-sep {{ background: {t["edge"]}; min-width: 1px; min-height: 1px; margin: 6px 4px; }}
+        .vb-tile {{ background: {tile_bg}; border: 1px solid {tile_edge}; border-radius: 28%; }}
+        .vb-tbtn {{ background: transparent; border: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; border-radius: 28%; }}
+        .vb-tbtn:hover .vb-tile {{ background: {C.with_alpha(t["text"], 0.16)}; }}
+        .vb-vline {{ background: {C.with_alpha(t["accent"], 0.75)}; min-width: 2px; border-radius: 1px; }}
         """
 
     # ------------------------------------------------------------------ content
@@ -136,6 +172,14 @@ class Bar(Gtk.Window):
         return out
 
     def start_button(self):
+        if self.style_name == "shelf":
+            b = self.shelf_button(C.velthon_tile_pixbuf(self.tile_px()), "VELTHON — all apps · right-click for Shut down")
+            for c in b.get_children()[0].get_children():
+                if "vb-tile" in c.get_style_context().list_classes():
+                    c.get_style_context().remove_class("vb-tile")      # the VELTHON button brings its own light tile
+            b.connect("clicked", lambda *_: C.run("velthon-launchpad"))
+            b.connect("button-press-event", lambda _b, e: (setattr(self, "_menu", C.velthon_menu(e)), True)[1] if e.button == 3 else False)
+            return b
         b = Gtk.Button()
         b.get_style_context().add_class("vb-btn")
         hint.attach(b, "Start — all apps · right-click for Shut down")
@@ -155,7 +199,46 @@ class Bar(Gtk.Window):
         b.connect("button-press-event", lambda _b, e: (setattr(self, "_menu", C.velthon_menu(e)), True)[1] if e.button == 3 else False)
         return b
 
+    def tile_px(self):
+        """Shelf: tile size from the icon size; the icon sits in its middle with even room all round."""
+        return int(round(self.icon_px * 1.42))
+
+    def shelf_button(self, pixbuf, name):
+        tp = self.tile_px()
+        b = Gtk.Button()
+        b.get_style_context().add_class("vb-tbtn")
+        hint.attach(b, name)
+        dot_h, gap = 4, 3
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=gap)
+        top = Gtk.Box()
+        top.set_size_request(-1, dot_h)          # same room above as the dot below: the tile stays centred
+        tile = Gtk.Box()
+        tile.get_style_context().add_class("vb-tile")
+        tile.set_size_request(tp, tp)
+        img = Gtk.Image.new_from_pixbuf(pixbuf)
+        img.set_halign(Gtk.Align.CENTER)
+        img.set_valign(Gtk.Align.CENTER)
+        img.set_hexpand(True)
+        img.set_vexpand(True)
+        tile.add(img)
+        ind = Gtk.Box()
+        ind.get_style_context().add_class("vb-ind")
+        ind.set_size_request(5, dot_h)
+        ind.set_halign(Gtk.Align.CENTER)
+        col.pack_start(top, False, False, 0)
+        col.pack_start(tile, False, False, 0)
+        col.pack_start(ind, False, False, 0)
+        b.add(col)
+        b.ind = ind
+        return b
+
     def app_button(self, a):
+        if self.style_name == "shelf":
+            own = C.tile_style()[0] == "rgba(0,0,0,0)"
+            b = self.shelf_button(C.icon(a, self.tile_px() if own else self.icon_px), a.get_display_name())
+            b.connect("clicked", lambda *_: C.launch(a))
+            b.connect("button-release-event", lambda w, ev: self.menu(a, ev) if ev.button == 3 else False)
+            return b
         b = Gtk.Button()
         b.get_style_context().add_class("vb-btn")
         hint.attach(b, a.get_display_name())
@@ -277,10 +360,29 @@ class Bar(Gtk.Window):
             self.set_size_request(-1, self.icon_px + 18)
             GtkLayerShell.set_exclusive_zone(self, self.icon_px + 18)
         elif self.style_name == "shelf":
-            bar.pack_start(self.start_button(), False, False, 4)
-            bar.set_center_widget(self.apps_box)
-            bar.pack_end(self.tray(), False, False, 4)
-            GtkLayerShell.set_exclusive_zone(self, self.icon_px + 18)
+            # the V Launcher's bar: apps, a line, then the VELTHON button, centred; status on the right
+            tp = self.tile_px()
+            pad = max(6, round(tp * 0.16))
+            band = tp + 2 * (4 + 3) + 2 * pad - 6
+            self.apps_box.set_spacing(max(8, round(tp * 0.22)))
+            self.extra_box.set_spacing(max(8, round(tp * 0.22)))
+            mid = Gtk.Box(spacing=max(8, round(tp * 0.22)))
+            mid.set_valign(Gtk.Align.CENTER)
+            mid.pack_start(self.apps_box, False, False, 0)
+            line = Gtk.Box()
+            line.get_style_context().add_class("vb-vline")
+            line.set_size_request(2, int(tp * 0.62))
+            line.set_valign(Gtk.Align.CENTER)
+            line.set_margin_start(4)
+            line.set_margin_end(4)
+            mid.pack_start(line, False, False, 0)
+            mid.pack_start(self.start_button(), False, False, 0)
+            bar.set_center_widget(mid)
+            tray = self.tray()
+            tray.set_valign(Gtk.Align.CENTER)
+            bar.pack_end(tray, False, False, 4)
+            self.set_size_request(-1, band)
+            GtkLayerShell.set_exclusive_zone(self, band)
         else:  # side
             bar.pack_start(self.start_button(), False, False, 2)
             sep = Gtk.Box()

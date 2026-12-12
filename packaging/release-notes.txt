@@ -2,3 +2,13 @@
 # The build puts these lines into the update itself (signed with VELTHON's key, checked by apt), and laptops show
 # them in the update notice, in Settings › Software updates and once more after the update is installed.
 # Start a fresh list after each published update. Lines starting with # are skipped.
+AI: pick ChatGPT, Claude, Gemini or Mistral and just sign in (Google, GitHub or email), no key to copy. Free models are marked; your own key is under Advanced.
+AI: the desktop's Ask box, the app in All Apps and the VELTHON menu now take the name of the AI you pick ("Ask ChatGPT").
+AI: signing in shows its progress with Cancel, Try it shows the answer right there, and talking works with the same sign-in.
+Settings: Modes, VIP, Wellbeing, Weather and AI have their own icons again.
+Themes: text and icons pick a readable colour on every theme, so nothing is white on white or dark on dark, even in windows left open while you switch.
+The VELTHON logo always shows in its official black and gold, on its own light tile in the bar and the menu bar.
+New Launcher bar (Settings › Dock & taskbar): the V Launcher's glass band that fades out at both ends, apps on centred tiles, then a line and the VELTHON button. Its height follows the icon size.
+App Center: searching a well-known app (ChatGPT, Spotify, WhatsApp, Zoom…) shows the official one first, by its real maker; look-alikes made by others are marked Unofficial.
+Microsoft Store and Google Play pages: the VELTHON bar now offers the official app for this laptop in one click (or its website as an app).
+Google Play: after you register the laptop, VELTHON finishes by itself: it checks with Google every few minutes, restarts Play and tells you when it's ready.

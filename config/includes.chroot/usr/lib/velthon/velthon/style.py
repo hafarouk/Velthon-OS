@@ -13,11 +13,12 @@ bar_bg = C.with_alpha(t["bg"], 0.62 if t["dark"] else 0.84)  # the theme's own c
 waybar = f"""
 * {{ font-family: Inter, "Font Awesome", sans-serif; font-size: 13px; min-height: 0; border: none; border-radius: 0; }}
 window#waybar {{ background: {bar_bg}; color: {t['text']}; }}
-#image.velthon {{ padding: 0 6px 0 12px; margin: 3px 0 3px 6px; background: alpha({t['accent']}, 0.16);
+#image.velthon {{ padding: 0 7px; margin: 3px 0 3px 6px; background: #FFFFFF; border: 1px solid alpha(#F8C400, 0.8);
                   border-radius: 9px 0 0 9px; }}
 #custom-app {{ font-weight: 400; padding: 0 12px 0 4px; margin: 3px 0; background: alpha({t['accent']}, 0.16);
                border-radius: 0 9px 9px 0; }}
-#image.velthon:hover, #custom-app:hover {{ background: alpha({t['accent']}, 0.32); }}
+#image.velthon:hover {{ background: #FFF6D6; }}
+#custom-app:hover {{ background: alpha({t['accent']}, 0.32); }}
 #custom-search, #custom-android, #custom-control, #pulseaudio, #network, #bluetooth, #battery, #clock, #tray {{ padding: 0 9px; color: {t['text']}; }}
 #custom-control {{ color: {t['accent']}; }}
 #battery.warning {{ color: #E5A50A; }}
@@ -206,8 +207,7 @@ try:
     if C.settings().get("clock24"):
         wb = wb.replace("{:%a %b %-d  %-I:%M %p}", "{:%a %b %-d  %H:%M}")
     wb = wb.replace("foreground='#F8C400'", f"foreground='{t['accent']}'")  # notification dot in the theme colour
-    if not t["dark"]:   # the dark V mark on light menu bars (the gold one disappears on them)
-        wb = wb.replace("/usr/share/velthon/brand/velthon-mark.svg", "/usr/share/velthon/brand/velthon-mark-ink.svg")
+    # the VELTHON mark is always the official one (black and gold); on dark bars it sits on its own light tile
     open(os.path.join(d, "waybar.jsonc"), "w").write(wb)
 except Exception:
     pass

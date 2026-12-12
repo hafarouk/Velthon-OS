@@ -3,6 +3,7 @@ The base system stays light; bigger apps (Office, Mail & Calendar, Windows apps�
 Installs run through /usr/lib/velthon/velthon-admin install <id>, which only accepts the ids listed in CATALOG."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -103,6 +104,8 @@ class Store(Gtk.Window):
         .ap-note {{ color: {t['muted']}; font-size: 12px; }}
         .ap-acc {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 14px; padding: 14px; }}
         .ap-acc-t {{ color: {t['text']}; font-size: 15px; font-weight: 400; }}
+        .ap-badge {{ color: {C.readable(t['accent'], t['bg'], 3.0, t)}; font-size: 12px; border: 1px solid alpha({t['accent']}, 0.6);
+                     border-radius: 10px; padding: 1px 8px; }}
         """)
         self.connect("destroy", Gtk.main_quit)
         root = Gtk.Box()
@@ -214,11 +217,83 @@ class Store(Gtk.Window):
     def show_results(self, q, res, err, wait):
         if self.search.get_text().strip() != q:
             return False
+        from velthon import official
+        entry = official.lookup(q)
+        # the maker's own versions first (store-verified publishers), then everything else
+        for r in res:
+            r["official"] = official.is_official(r, entry) and (not entry or official.same_app(r, entry))
+            r["unofficial"] = bool(entry) and official.same_app(r, entry) and not r["official"]
+        res.sort(key=lambda r: (not r["official"], r["unofficial"]))
         wait.set_text(f"{len(res)} more from Debian, Flathub, Snap Store, AppImageHub, F-Droid and Windows programs" + (f"  ·  couldn't reach {', '.join(e.split(':')[0] for e in err)}" if err else ""))
+        if entry:
+            card = self.official_card(entry, [r for r in res if r["official"]])
+            self.list.pack_start(card, False, False, 0)
+            self.list.reorder_child(card, 0)
         for r in res:
             self.list.pack_start(self.result_row(r), False, False, 0)
         self.list.show_all()
         return False
+
+    def official_card(self, entry, verified):
+        """The real app first: who makes it, and the official ways to have it here (its website as an app, the
+        Android app from Google Play, or the maker's own Linux app when a store has checked the publisher)."""
+        name, maker, web, play = entry
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.get_style_context().add_class("ap-acc")
+        head = Gtk.Box(spacing=8)
+        head.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf("Store", 26, C.icon_color())), False, False, 0)
+        t = Gtk.Label(label=name, xalign=0)
+        t.get_style_context().add_class("ap-acc-t")
+        head.pack_start(t, False, False, 0)
+        badge = Gtk.Label(label="\u2713 Official · by " + maker)
+        badge.get_style_context().add_class("ap-badge")
+        head.pack_start(badge, False, False, 6)
+        box.pack_start(head, False, False, 0)
+        ways = []
+        if verified:
+            ways.append(f"{maker}'s own app for this laptop ({verified[0]['source'].replace('Snap', 'Snap Store')})")
+        ways.append("the official website in its own window")
+        if play:
+            ways.append("the Android app from Google Play")
+        d = Gtk.Label(label="Get the real one: " + ", or ".join(ways) + ". Apps below marked “Unofficial” are made by "
+                      "other people.", xalign=0)
+        d.set_line_wrap(True)
+        d.get_style_context().add_class("ap-desc")
+        box.pack_start(d, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        if verified:
+            b = self.pill("Get the app", lambda: None, True)
+            b.connect("clicked", lambda btn, r=verified[0]: self.get_result(r, btn))
+            row.pack_start(b, False, False, 0)
+        row.pack_start(self.pill("Use the website as an app", lambda: self.official_web(name, web), not verified), False, False, 0)
+        if play:
+            row.pack_start(self.pill("Get from Google Play", lambda: self.official_play(name, play), False), False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return box
+
+    def official_web(self, name, url):
+        p = subprocess.run(["velthon-install-app", "--webapp", name, url], capture_output=True, text=True)
+        subprocess.Popen(["notify-send", "-a", "App Center", name,
+                          f"{name} is in All Apps. Right-click it to keep it in the Dock." if p.returncode == 0
+                          else f"{name} couldn't be added. Check the internet connection and try again."])
+        if p.returncode == 0:
+            key = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+            d = os.path.expanduser(f"~/.local/share/applications/velthon-web-{key}.desktop")
+            if os.path.exists(d):
+                from gi.repository import Gio
+                a = Gio.DesktopAppInfo.new_from_filename(d)
+                if a:
+                    C.launch(a)
+
+    def official_play(self, name, pkg):
+        if self.gplay_state() == "play":
+            # straight to the app's page inside Google Play on this laptop
+            subprocess.Popen(["sh", "-c", "waydroid status | grep -q 'Session:.*RUNNING' || { waydroid session start & sleep 12; }; "
+                              f"waydroid shell -- am start -a android.intent.action.VIEW -d 'market://details?id={pkg}' "
+                              "|| waydroid app launch com.android.vending"], start_new_session=True)
+            subprocess.Popen(["notify-send", "-a", "App Center", name, "Opening it in Google Play. Tap Install."])
+        else:
+            self.web_store("Google Play", f"play.google.com/store/apps/details?id={pkg}")
 
     def result_row(self, r):
         row = Gtk.Box(spacing=14)
@@ -235,7 +310,8 @@ class Store(Gtk.Window):
         d.set_max_width_chars(60)
         d.get_style_context().add_class("ap-desc")
         where = {"Snap": "Snap Store (Ubuntu)", "AppImage": "AppImageHub", "Windows": "Windows program"}.get(r["source"], r["source"])
-        o = Gtk.Label(label=f"from {where}  ·  by {r['maker']}  ·  {r['licence']}", xalign=0)
+        tag = "\u2713 Official  ·  " if r.get("official") else ("Unofficial  ·  " if r.get("unofficial") else "")
+        o = Gtk.Label(label=f"{tag}from {where}  ·  by {r['maker']}  ·  {r['licence']}", xalign=0)
         o.set_ellipsize(Pango.EllipsizeMode.END)
         o.get_style_context().add_class("ap-size")
         for w in (n, d, o):
@@ -414,9 +490,9 @@ class Store(Gtk.Window):
         head.pack_start(lab, False, False, 0)
         m.pack_start(head, False, False, 0)
         have = os.path.exists(os.path.expanduser("~/.local/share/applications/velthon-web-outlook.desktop"))
-        d = Gtk.Label(label="Sign in with your Microsoft account to use Outlook, Word, Excel, PowerPoint, OneDrive and Teams "
-                            "as apps. Microsoft Store apps need Windows itself; Windows programs (.exe) from the web run "
-                            "with Windows apps below.", xalign=0)
+        d = Gtk.Label(label="Your Microsoft account gives you Outlook, Word, Excel, PowerPoint, OneDrive and Teams as apps. "
+                            "The Microsoft Store itself installs only on Windows: browse it here and, for any app you open, "
+                            "VELTHON offers the official version that runs on this laptop.", xalign=0)
         d.set_line_wrap(True)
         d.get_style_context().add_class("ap-desc")
         m.pack_start(d, False, False, 0)
@@ -431,7 +507,7 @@ class Store(Gtk.Window):
         else:
             row.pack_start(self.pill("Sign in and add the apps", self.setup_ms, True), False, False, 0)
         row.pack_start(self.pill("Windows programs", lambda: self.show_cat("Windows programs"), False), False, False, 0)
-        row.pack_start(self.pill("Browse Microsoft Store", lambda: self.web_store("Microsoft Store", "apps.microsoft.com/home"), False), False, False, 0)
+        row.pack_start(self.pill("Find apps in the Microsoft Store", lambda: self.web_store("Microsoft Store", "apps.microsoft.com/home"), False), False, False, 0)
         m.pack_start(row, False, False, 0)
         box.pack_start(m, True, True, 0)
         return box

@@ -36,7 +36,9 @@ def clip(text):
 
 
 def colour(name):
-    hexs = COLOURS.get(name) or C.theme()["accent"]
+    t = C.theme()
+    hexs = COLOURS.get(name) or t["accent"]
+    hexs = C.readable(hexs, t["bg"], 3.0, t)        # white on a light bar would vanish: the theme text instead
     rgba = Gdk.RGBA()
     rgba.parse(hexs)
     return rgba

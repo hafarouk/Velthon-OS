@@ -2,6 +2,25 @@
 
 ## 0.1 Preview (unreleased)
 
+- AI by sign-in for every service: ChatGPT, Claude, Gemini and Mistral are reached through one OpenRouter sign-in
+  (OAuth with PKCE), with a model list per service (free ones first, the rest marked "needs credit"); own keys moved to
+  Advanced. The AI's short name follows the choice everywhere (Today's Ask box, "Ask ChatGPT" in All Apps through a
+  per-user launcher copy, the VELTHON menu, the AI window title). Sign-in has a waiting state with Cancel and a 5-minute
+  limit; Try it shows its result inline; voice goes through the sign-in (Gemini audio). Old sign-ins migrate.
+- Readable colours: apply_css sets the GTK light/dark look of the running app to the theme and sets text colours on
+  windows, lists, buttons, combo boxes and headers; C.readable()/C.contrast() keep chosen colours (message bar, line
+  icons, light-theme glass symbols) above 3:1 against their background.
+- VELTHON logo rule: velthon-mark, -ink and logo-dark are now the official black-and-gold artwork; the Dock, taskbar,
+  Launcher bar and menu bar show it on its own light tile (never inverted or recoloured).
+- Launcher bar (shelf style redone after the V Launcher): full-width glass band fading out at both ends, centred app
+  tiles, accent line, then the VELTHON button; height from the icon size.
+- App Center: official.py lists the real makers of popular apps; search shows an Official card (website as an app,
+  Google Play, or a store-verified Linux app) and marks look-alikes Unofficial. Flathub and Snap results carry the
+  store's publisher verification. The store bar on Microsoft Store and Google Play pages offers the official app in one
+  click.
+- Google Play: after registering, the window checks every 4 minutes (restarts Play's own data, reads Android's
+  "not certified" notice) and shows each step's progress.
+
 - Fixed: installing on a UEFI PC failed at "Create file system fat32": the image lacked dosfstools, the tool that formats
   the start-up partition. Fixed too: the installer made a swap partition (8 GB on a 32 GB eMMC); VELTHON's own disk
   settings now reach it. Every build now installs VELTHON with the installer onto a ChromeOS eMMC disk (4 GB and 2 GB

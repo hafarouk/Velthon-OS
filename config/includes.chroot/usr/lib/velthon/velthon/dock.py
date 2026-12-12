@@ -33,7 +33,9 @@ class Item:
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         col.set_valign(Gtk.Align.END)
         self.tile = Gtk.Box()
-        self.tile.get_style_context().add_class("v-tile")      # the VELTHON button looks like the other icons
+        if kind != "v":
+            self.tile.get_style_context().add_class("v-tile")
+        # the VELTHON button brings its own light tile with the official mark (never recoloured)
         self.tile.set_halign(Gtk.Align.CENTER)
         self.img = Gtk.Image()
         self.img.set_halign(Gtk.Align.CENTER)
@@ -69,7 +71,7 @@ class Item:
         self.scale = scale
         size = self.dock.size
         tile = int(size * scale)
-        inner = int(tile * 0.56)
+        inner = tile if self.kind == "v" else int(tile * 0.56)
         self.tile.set_size_request(tile, tile)
         if self.base is not None:
             self.img.set_from_pixbuf(self.base.scale_simple(max(inner, 8), max(inner, 8), GdkPixbuf.InterpType.BILINEAR))

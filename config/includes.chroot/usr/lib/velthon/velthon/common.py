@@ -105,7 +105,7 @@ def gtk_icon_theme(t=None):
 DOCK_STYLES = [
     ("dock", "VELTHON Dock", "Floating Dock at the bottom with the gold V in the middle, menu bar at the top"),
     ("taskbar", "VELTHON Taskbar", "Full-width bar like a Windows PC: VELTHON start button, search, apps, clock and tray"),
-    ("shelf", "VELTHON Shelf", "See-through shelf like a Chromebook: start on the left, apps in the middle, status on the right"),
+    ("shelf", "VELTHON Launcher bar", "The V Launcher's bar: a glass band that fades out at both ends, apps on tiles, then the VELTHON button; status on the right"),
     ("side", "VELTHON Side Dock", "Slim column on the left edge, menu bar at the top"),
 ]
 WINDOW_BUTTONS = [
@@ -241,9 +241,15 @@ def icon_color():
     c = settings().get("icon_color", "theme")
     if c == "theme":
         # the launcher's Glass icons have white symbols unless you choose a colour
-        return "#FFFFFF" if icon_style() == "glass" else theme()["accent"]
+        # (on a light theme the glass tile is pale, so the symbol takes the theme's dark text colour instead)
+        if icon_style() == "glass":
+            return "#FFFFFF" if theme()["dark"] else theme()["text"]
+        return theme()["accent"]
     if c == "#F4EFE2" and not theme()["dark"]:
         return "#3A362F"          # cream would vanish on light tiles
+    if icon_style() not in ("glass", "colorglass", "velthon", "tiles"):
+        t = theme()
+        return readable(c, t["bg"], 2.6, t)     # line icons sit straight on the page: never white on white
     return c
 
 
@@ -304,11 +310,67 @@ def tile_style(t=None):
     return tile, ring
 
 
+def contrast(a, b):
+    """WCAG contrast ratio of two colours ("#RRGGBB" or "rgba(...)"), 1 to 21."""
+    def lum(c):
+        c = with_alpha(c, 1)
+        m = re.match(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", c)
+        if not m:
+            return 0.5
+        out = []
+        for v in (int(x) / 255 for x in m.groups()):
+            out.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2]
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def readable(fg, bg, need=3.0, t=None):
+    """fg if it reads well on bg; otherwise the theme's text colour, or black or white, whichever reads best.
+    Used wherever a colour you pick (message bar, icons, labels) could land on a background of the same lightness."""
+    t = t or theme()
+    if contrast(fg, bg) >= need:
+        return fg
+    return max((t["text"], "#141414", "#FFFFFF"), key=lambda c: contrast(c, bg))
+
+
+def _sync_gtk_look(t):
+    """Every VELTHON window uses the light or dark GTK look of the theme in use, even if it was open when the theme
+    changed: a light page never gets the dark look's white text (or the other way round)."""
+    try:
+        gs = Gtk.Settings.get_default()
+        gs.set_property("gtk-application-prefer-dark-theme", bool(t["dark"]))
+        gs.set_property("gtk-theme-name", "Adwaita-dark" if t["dark"] else "Adwaita")
+    except Exception:
+        pass
+
+
 def apply_css(extra=""):
     t = theme()
     tile, ring = tile_style(t)
+    _sync_gtk_look(t)
     css = f"""
     * {{ font-family: Inter, sans-serif; }}
+    /* text always set from the theme, never left to the GTK look: no white on white or black on black */
+    window, .background, dialog, popover, assistant {{ color: {t['text']}; }}
+    list, listview, treeview, treeview.view, iconview, viewport, notebook > stack, scrolledwindow > viewport {{ color: {t['text']}; }}
+    list, treeview.view, iconview {{ background-color: transparent; }}
+    treeview.view:selected, list row:selected, iconview:selected {{ background-color: alpha({t['accent']}, 0.25); color: {t['text']}; }}
+    label, checkbutton label, radiobutton label, expander title label {{ color: inherit; }}
+    label:disabled {{ color: {t['muted']}; }}
+    button {{ color: {t['text']}; }}
+    combobox button, combobox cellview {{ color: {t['text']}; }}
+    combobox button {{ background: {t['card']}; border: 1px solid {t['edge']}; box-shadow: none; }}
+    headerbar, headerbar label, .titlebar label {{ color: {t['text']}; }}
+    popover {{ background-color: {t['surface']}; border: 1px solid {t['edge']}; }}
+    spinbutton, spinbutton entry {{ background-color: {t['surface']}; color: {t['text']}; }}
+    switch {{ background: alpha({t['muted']}, 0.35); border: none; }}
+    switch slider {{ background: #FFFFFF; }}
+    switch:checked {{ background: {t['accent']}; }}
+    progressbar trough {{ background: alpha({t['muted']}, 0.25); }}
+    progressbar progress {{ background: {t['accent']}; }}
+    link, *:link {{ color: {t['accent']}; }}
+    selection {{ background-color: alpha({t['accent']}, 0.30); color: {t['text']}; }}
     .v-glass {{ background: {t['glass']}; border: 1px solid {t['edge']}; border-radius: 22px; }}
     .v-card {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 16px; }}
     .v-text {{ color: {t['text']}; }}
@@ -551,6 +613,7 @@ VICONS = {'Phone': ('M6 3h3l1.5 5-2 1.5a12 12 0 0 0 6 6l1.5-2 5 1.5v3a2 2 0 0 1-
 
 # VELTHON's own drawings for websites added as apps, so each web app has its own icon instead of the same globe.
 VICONS.update({
+    'Heart': ('M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z', 'M7.5 12h2.5l1.2-2.2 1.8 4 1.2-1.8h2.3'),
     'AI': ('M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z', 'M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z'),
     'Note': ('M5 4h14v12l-4 4H5z', 'M15 20v-4h4M8 9h8M8 13h5'),
     'Video': ('M3 6h18v12H3z', 'M10 9.5v5l4.5-2.5z'),
@@ -814,6 +877,13 @@ def icon(a_or_name, size, gold=None):
             pb = info.load_icon()
     except Exception:
         pb = None
+    if pb is None and isinstance(a_or_name, str) and a_or_name in VICONS:
+        # VELTHON's own symbols (Modes, VIP, Wellbeing, AI…) when the theme's icon set has no such icon:
+        # drawn as line icons in the theme colour instead of a blank "program" icon
+        try:
+            return vicon_pixbuf(a_or_name, size, t["accent"], style="line")
+        except Exception:
+            pass
     if pb is None:
         try:
             pb = theme_.load_icon("application-x-executable", size, Gtk.IconLookupFlags.FORCE_SIZE)
@@ -1100,24 +1170,28 @@ def friendly_error(out, what="That"):
 
 
 def velthon_tile_pixbuf(size):
-    """The VELTHON button for the Dock: the VELTHON mark on a tile in the same design as the other icons."""
-    st = icon_style() if settings().get("gold_icons", True) else "line"
-    t = theme()
-    mark_px = int(size * (0.62 if st in ("glass", "colorglass", "velthon", "tiles") else 0.9))
-    if st in ("glass", "colorglass", "velthon", "tiles"):
-        tile = vicon_pixbuf("Blank", size, icon_color(), style="velthon" if st in ("colorglass", "tiles") else st)
-        mark = "velthon-mark.svg"                      # light V and gold on the dark or frosted tile
-    else:
-        tile = None
-        light_tile = (tile_style(t)[0] or "").upper() in ("#FFFFFF", "RGBA(255,255,255,0.10)") and not t["dark"]
-        mark = "velthon-mark-color.svg" if light_tile or not t["dark"] else "velthon-mark.svg"
+    """The VELTHON button (Dock, taskbar, shelf): the official VELTHON mark, always in its own colours (black and
+    gold, never inverted or recoloured), on a light tile so it reads on any dark or light bar. The tile is a different
+    colour from the app tiles, so the VELTHON button stands apart."""
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
+           '<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/>'
+           '<stop offset="1" stop-color="#F3EEE2"/></linearGradient></defs>'
+           '<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#p)"/>'
+           '<rect x="2.5" y="2.5" width="43" height="43" rx="12.5" fill="none" stroke="#F8C400" stroke-opacity="0.85" stroke-width="1.2"/></svg>')
     try:
-        m = GdkPixbuf.Pixbuf.new_from_file_at_size(os.path.join(SHARE, "brand", mark), mark_px, mark_px)
+        loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        loader.write(svg.encode())
+        loader.close()
+        tile = loader.get_pixbuf().copy()
+    except Exception:
+        tile = None
+    mark_px = int(size * 0.64)
+    try:
+        m = GdkPixbuf.Pixbuf.new_from_file_at_size(os.path.join(SHARE, "brand", "velthon-mark.svg"), mark_px, mark_px)
     except Exception:
         return tile
     if tile is None:
         return m
-    out = tile.copy()
     x, y = (size - m.get_width()) // 2, (size - m.get_height()) // 2
-    m.composite(out, x, y, m.get_width(), m.get_height(), x, y, 1, 1, GdkPixbuf.InterpType.BILINEAR, 255)
-    return out
+    m.composite(tile, x, y, m.get_width(), m.get_height(), x, y, 1, 1, GdkPixbuf.InterpType.HYPER, 255)
+    return tile

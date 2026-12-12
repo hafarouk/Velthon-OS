@@ -21,7 +21,7 @@ PANELS = [
     ("setup", "Set up VELTHON", "emblem-default", ""),
     ("wifi", "Wi‑Fi", "network-wireless", "Network"), ("bluetooth", "Bluetooth", "bluetooth", "Network"),
     ("modes", "Modes", "Spaces", "Personal"), ("launcher", "VIP & quiet hours", "AllApps", "Personal"),
-    ("wellbeing", "Wellbeing", "Weather", "Personal"),
+    ("wellbeing", "Wellbeing", "Heart", "Personal"),
     ("weather", "Weather", "Weather", "Personal"), ("ai", "AI", "AI", "Personal"),
     ("appearance", "Appearance", "preferences-desktop-theme", "Personal"), ("dock", "Dock & taskbar", "user-desktop", "Personal"),
     ("notifications", "Notifications", "preferences-system-notifications", "Personal"), ("sound", "Sound", "audio-volume-high", "Personal"),

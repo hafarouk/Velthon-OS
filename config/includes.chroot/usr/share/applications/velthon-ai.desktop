@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=VELTHON AI
-Comment=Ask the AI service you choose (Claude, ChatGPT, Gemini, Mistral, OpenRouter or Ollama)
+Name=Ask AI
+Comment=Ask the AI you choose in Settings › AI (ChatGPT, Claude, Gemini, Mistral, a free one or a private one)
 Exec=velthon-ai
 Icon=velthon-ai
 Categories=Utility;
