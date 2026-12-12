@@ -377,6 +377,10 @@ class Bar(Gtk.Window):
         add("Remove from VIP" if C.is_vip(a) else "Add to VIP  \u2605", lambda: C.toggle_vip(a))
         if C.is_running(a, C.running_ids()):
             add("Close", lambda: C.close_app(a))
+        from velthon import uninstall
+        if uninstall.how(a):
+            m.append(Gtk.SeparatorMenuItem())
+            add("Uninstall…", lambda: subprocess.Popen(["velthon-uninstall", aid], start_new_session=True))
         m.show_all()
         m.popup_at_pointer(ev)
         return True

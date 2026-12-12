@@ -4,6 +4,7 @@ Gold VELTHON icons on dark glass tiles, the gold V in the middle opens All Apps,
 icons grow under the pointer, a gold dot marks open apps, right-click to keep or remove.
 """
 import os
+import subprocess
 import sys
 
 import gi
@@ -348,6 +349,10 @@ class Dock(Gtk.Window):
         if item in self.extras or C.is_running(item.app, C.running_ids()):
             m.append(Gtk.SeparatorMenuItem())
             add("Quit", lambda: C.close_app(item.app))
+        from velthon import uninstall
+        if uninstall.how(item.app):
+            m.append(Gtk.SeparatorMenuItem())
+            add("Uninstall…", lambda: subprocess.Popen(["velthon-uninstall", aid], start_new_session=True))
         m.show_all()
         m.popup_at_pointer(ev)
 

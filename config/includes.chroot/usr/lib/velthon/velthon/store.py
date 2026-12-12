@@ -174,6 +174,9 @@ class Store(Gtk.Window):
         if cat == "Windows programs":
             self.show_windows()
             return
+        if cat == "Installed":
+            self.show_installed()
+            return
         if cat == "All apps":
             self.list.pack_start(self.accounts(), False, False, 0)
         for it in CATALOG:
@@ -301,6 +304,49 @@ class Store(Gtk.Window):
                 b.set_valign(Gtk.Align.CENTER)
                 b.connect("clicked", lambda *_, k=e["key"]: self.remove_added(k))
                 r.pack_end(b, False, False, 0)
+            self.list.pack_start(r, False, False, 0)
+        self.list.show_all()
+
+    def show_installed(self):
+        """Every app you added, from anywhere, with Uninstall (VELTHON's own apps can be hidden, not removed)."""
+        from velthon import uninstall
+        head = Gtk.Label(label="Apps you added: from here, Flathub, Google Play, Windows programs, website apps and files "
+                               "you opened. Uninstall removes one; you can also right-click any app in All Apps or the Dock.",
+                         xalign=0)
+        head.set_line_wrap(True)
+        head.get_style_context().add_class("ap-note")
+        self.list.pack_start(head, False, False, 8)
+        rows = []
+        for a in sorted(C.all_apps(include_hidden=True), key=lambda x: x.get_display_name().lower()):
+            h = uninstall.how(a)
+            if h:
+                rows.append((a, h))
+        if not rows:
+            lab = Gtk.Label(label="Nothing added yet. Apps you install show up here.", xalign=0)
+            lab.get_style_context().add_class("ap-note")
+            self.list.pack_start(lab, False, False, 12)
+        for a, h in rows:
+            r = Gtk.Box(spacing=14)
+            r.get_style_context().add_class("ap-row")
+            r.pack_start(Gtk.Image.new_from_pixbuf(C.icon(a, 32)), False, False, 0)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            n = Gtk.Label(label=a.get_display_name(), xalign=0)
+            n.get_style_context().add_class("ap-name")
+            d = Gtk.Label(label=h[2][:1].upper() + h[2][1:], xalign=0)
+            d.get_style_context().add_class("ap-desc")
+            v.pack_start(n, False, False, 0)
+            v.pack_start(d, False, False, 0)
+            r.pack_start(v, True, True, 0)
+            op = Gtk.Button(label="Open")
+            op.get_style_context().add_class("ap-open")
+            op.set_valign(Gtk.Align.CENTER)
+            op.connect("clicked", lambda *_, a=a: C.launch(a))
+            un = Gtk.Button(label="Uninstall")
+            un.get_style_context().add_class("ap-open")
+            un.set_valign(Gtk.Align.CENTER)
+            un.connect("clicked", lambda *_, a=a: uninstall.confirm(self, a, lambda ok, msg: (self.show_cat("Installed"), False)[1]))
+            r.pack_end(un, False, False, 0)
+            r.pack_end(op, False, False, 0)
             self.list.pack_start(r, False, False, 0)
         self.list.show_all()
 

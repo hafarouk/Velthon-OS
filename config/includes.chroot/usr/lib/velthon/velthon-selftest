@@ -478,6 +478,22 @@ for a in power-off power-off-multiple-sessions reboot reboot-multiple-sessions s
   pkcheck --action-id org.freedesktop.login1.$a --process $$ >/dev/null 2>$O/pkcheck.err && log "OK allowed: $a" \
     || { log "FAIL not allowed: $a ($(head -c 120 $O/pkcheck.err))"; loginctl show-session "$XDG_SESSION_ID" >> $O/report.txt 2>&1; }
 done
+# uninstall: a website app added, found as removable, removed; VELTHON's own apps are never removable
+velthon-install-app --webapp "Uninstall test" example.com >/dev/null 2>&1
+python3 -c "
+import sys, time; sys.path.insert(0, '/usr/lib/velthon')
+import gi; gi.require_version('Gtk', '3.0')
+from gi.repository import Gio
+from velthon import uninstall, common as C
+time.sleep(1)
+a = next(x for x in C.all_apps(include_hidden=True) if C.app_id(x).startswith('velthon-web-uninstall-test'))
+assert uninstall.how(a)[0] == 'web'
+s = next(x for x in C.all_apps(include_hidden=True) if C.app_id(x) == 'velthon-settings')
+assert uninstall.how(s) is None
+print(uninstall._run(*uninstall.how(a)[:2]))
+" > $O/uninstall.log 2>&1 && [ ! -e "$HOME/.local/share/applications/velthon-web-uninstall-test.desktop" ] \
+  && log "OK uninstall (website app removed; VELTHON's own apps protected)" || { log "FAIL uninstall"; cat $O/uninstall.log >> $O/report.txt; }
+VELTHON_TEST_STORE=Installed velthon-store Installed >/dev/null 2>&1 & shot 54_app_center_installed 6; pkill -f velthon/store.py
 # power menu: Lock, Sleep, Log out, Restart, Shut down and Restart to firmware setup (opened, shown, closed; nothing pressed)
 velthon-session power >/dev/null 2>$O/power.log & shot 51_power_menu 5
 pgrep -f velthon/power.py >/dev/null && log "OK power menu opens" || { log "FAIL power menu"; cat $O/power.log >> $O/report.txt; }

@@ -3,6 +3,7 @@ Description=VELTHON: add Google Chrome (the default browser) from Google
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=!/opt/google/chrome/chrome
+ConditionPathExists=!/var/lib/velthon/no-chrome
 ConditionKernelCommandLine=!boot=live
 ConditionKernelCommandLine=!velthon.test
 

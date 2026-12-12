@@ -474,9 +474,10 @@ class AllApps(Gtk.Window):
         mv.set_submenu(sub)
         m.append(mv)
         add("Hide from All Apps", lambda: (C.hide_app(a), self.apps.remove(a) if a in self.apps else None, self.render()))
-        if C.auto_folder(a) == "Android":
-            pkg = aid.split(".", 1)[1] if "." in aid else aid
-            add("Uninstall", lambda: (subprocess.Popen(["waydroid", "app", "remove", pkg]), Gtk.main_quit()))
+        from velthon import uninstall
+        if uninstall.how(a):
+            m.append(Gtk.SeparatorMenuItem())
+            add("Uninstall…", lambda: (subprocess.Popen(["velthon-uninstall", aid], start_new_session=True), Gtk.main_quit()))
         m.show_all()
         m.popup_at_pointer(e)
 

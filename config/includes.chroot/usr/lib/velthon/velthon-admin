@@ -165,6 +165,26 @@ case "$1" in
             apt-get install -y --no-install-recommends "$2"
             mkdir -p /var/lib/velthon; echo "$2" >> /var/lib/velthon/user-debs; sort -u -o /var/lib/velthon/user-debs /var/lib/velthon/user-debs
             apt-get clean ;;
+  app-remove)   # app-remove PKG: an app you added (App Center, Store search, a .deb you opened, or Chrome).
+            # VELTHON itself and the apps it needs to work can't be removed this way.
+            echo "$2" | grep -Eq '^[a-z0-9][a-z0-9+.-]+$' || { echo "bad name"; exit 2; }
+            ok=0
+            grep -qx "$2" /var/lib/velthon/user-debs 2>/dev/null && ok=1
+            case "$2" in
+              wine|wine64|wine32|libreoffice-*|abiword|gnumeric|evolution|evolution-ews|thunderbird|remmina|remmina-plugin-*|\
+              chromium|telegram-desktop|vlc|gimp|inkscape|shotcut|keepassxc|gnome-disk-utility|timeshift|deja-dup|kdeconnect|\
+              google-chrome-stable|waydroid) ok=1 ;;
+              velthon-*|firefox-esr|thunar|foot|labwc|lightdm*|network-manager|pipewire*|wireplumber|systemd*|sudo|apt|dpkg|python3*) ok=0 ;;
+            esac
+            [ $ok = 1 ] || { echo "refused: part of VELTHON"; exit 3; }
+            case "$2" in
+              libreoffice-*) apt-get remove -y 'libreoffice-*' ;;
+              wine|wine64|wine32) apt-get remove -y wine wine64 'wine32:i386' libwine fonts-wine 2>/dev/null || apt-get remove -y wine wine64 ;;
+              google-chrome-stable) apt-get remove -y google-chrome-stable; touch /var/lib/velthon/no-chrome ;;
+              *) apt-get remove -y "$2" ;;
+            esac
+            apt-get -y autoremove; apt-get clean
+            sed -i "/^$2\$/d" /var/lib/velthon/user-debs 2>/dev/null; echo "REMOVED $2" ;;
   deb-remove)   # only packages that were added through the VELTHON Installer or Store search
             echo "$2" | grep -Eq '^[a-z0-9][a-z0-9+.-]+$' || { echo "bad name"; exit 2; }
             grep -qx "$2" /var/lib/velthon/user-debs 2>/dev/null || { echo "refused: not added through the VELTHON Installer"; exit 3; }
@@ -239,6 +259,7 @@ UNIT
   chrome-install) # Google Chrome, VELTHON's default browser, from Google's own signed repository (never bundled:
             # Google doesn't allow passing Chrome on). Chrome then keeps itself up to date through that repository.
             [ -x /opt/google/chrome/chrome ] && { echo "already installed"; exit 0; }
+            [ -e /var/lib/velthon/no-chrome ] && { echo "Chrome was removed by you: not added again"; exit 0; }
             ls -d /var/lib/flatpak/app/com.google.Chrome /home/*/.local/share/flatpak/app/com.google.Chrome >/dev/null 2>&1 \
               && { echo "Chrome is already added (from Flathub)"; exit 0; }
             grep -q "boot=live" /proc/cmdline && { echo "not on the USB version"; exit 0; }
