@@ -1,0 +1,48 @@
+Flathub	org.onlyoffice.desktopeditors	ONLYOFFICE Desktop Editors	ONLYOFFICE	AGPL-3.0-only
+Flathub	org.gnome.TextEditor	Text Editor	The GNOME Project	GPL-3.0-or-later
+Flathub	org.openshot.OpenShot	OpenShot Video Editor	OpenShot Studios, LLC	GPL-3.0-or-later
+Flathub	net.code_industry.MasterPDFEditor	Master PDF Editor	Code Industry	LicenseRef-proprietary
+Flathub	io.github.word_sys.word-sys-pdf-editor	word-sys PDF Editor	Barın Güzeldemirci (word-sys)	GPL-3.0-or-later
+Flathub	ca.desrt.dconf-editor	Dconf Editor	The GNOME Project	GPL-3.0+
+Flathub	me.broken_by.PdfMetadataEditor	Pdf Metadata Editor	Svetlozar Argirov	GPL-3.0-or-later
+Flathub	io.github.zyedidia.micro	Micro Text Editor	Zachary Yedidia	MIT
+Debian	editorconfig	editorconfig	Debian	see its licence
+Debian	hx	hx	Debian	see its licence
+Debian	le	le	Debian	see its licence
+Debian	mg	mg	Debian	see its licence
+Debian	ne	ne	Debian	see its licence
+Debian	chr	chr	Debian	see its licence
+Debian	jed	jed	Debian	see its licence
+Debian	lpe	lpe	Debian	see its licence
+F-Droid	com.jkcarino.ankieditor	AnkiEditor	Jhon Kenneth Cariño	GPL-3.0-or-later
+F-Droid	com.apk.editor	APK Explorer & Editor	sunilpaulmathew	GPL-3.0-or-later
+F-Droid	org.exbin.bined.editor.android	BinEd - Hex Editor	its developer	Apache-2.0
+F-Droid	eu.artectrex.bunny	Bunny Media Editor	artectrex	GPL-3.0-or-later
+F-Droid	tech.brianrayburn.csv_editor	CSV Editor	Brian Rayburn	GPL-3.0-only
+F-Droid	org.billthefarmer.editor	Editor	Bill Farmer	GPL-3.0-only
+F-Droid	org.godotengine.editor.v3	Godot Editor 3	The Godot Foundation	MIT
+F-Droid	com.kompact	Kompact - Image Editor	Naxod	AGPL-3.0-or-later
+Snap	code	code	Visual Studio Code	Proprietary
+Snap	beekeeper-studio	Beekeeper Studio	Beekeeper Studio	MIT
+Snap	sublime-text	Sublime Text	Snapcrafters	Proprietary
+Snap	emacs	GNU Emacs	Alex Murray	GPL-3.0+
+Snap	notepad-plus-plus	Notepad++ (WINE)	Taqi Raza	LGPL-2.1+ OR LGPL-3.0+
+Snap	gimp	GNU Image Manipulation Program	GIMP team	GPL-3.0+ AND LGPL-3.0+
+Snap	kstars	kstars	KDE	GPL-2.0+
+Snap	gitkraken	GitKraken Desktop	gitkraken	Proprietary
+AppImage	cook-md/editor	Editor	cook-md	AGPL-3.0
+AppImage	adriandeleon/Editora	Editora	adriandeleon	MIT
+AppImage	ericpzh/AC27LevelEditor	AC27LevelEditor	ericpzh	MIT
+AppImage	chadnickbok/ai-canvas	AI_Canvas	chadnickbok	AGPL-3.0
+AppImage	kefir500/apk-editor-studio	APK_Editor_Studio	kefir500	GPL-3.0
+AppImage	Comett1225/AbsentMotion	AbsentMotion	Comett1225	GPL-3.0
+AppImage	toim22/AnyVector	AnyVector	toim22	LicenseRef-proprietary
+AppImage	akhater/Argentum	Argentum	akhater	AGPL-3.0
+Windows	SweetScape.010Editor	010 Editor	SweetScape	see the publisher
+Windows	usagirei.3DSThemeEditor	3DS Theme Editor	usagirei	see the publisher
+Windows	ACDSystems.ACDSeeGemstone	ACDSee Gemstone Photo Editor 15	ACDSystems	see the publisher
+Windows	AlexanderGorishnyak.APKEditorStudio	APK Editor Studio	AlexanderGorishnyak	see the publisher
+Windows	AlexanderGorishnyak.APKIconEditor	APK Icon Editor	AlexanderGorishnyak	see the publisher
+Windows	Ascensio.AVSAudioEditor	AVS Audio Editor	Ascensio	see the publisher
+Windows	Ascensio.AVSVideoEditor	AVS Video Editor	Ascensio	see the publisher
+Windows	AnalogWay.EdidEditor	AW EDID Editor	AnalogWay	see the publisher

@@ -1,0 +1,1 @@
+WARNING ../src/libaudgui/init.cc:355 [audgui_init]: X11/XWayland was not detected. This is unsupported, please do not report bugs.

@@ -1,0 +1,127 @@
+libEGL warning: egl: failed to create dri2 screen
+00:00:00.287 [ERROR] [EGL] command: eglInitialize, error: EGL_NOT_INITIALIZED (0x3001), message: "DRI2: failed to create screen"
+libEGL warning: egl: failed to create dri2 screen
+00:00:00.289 [ERROR] [EGL] command: eglInitialize, error: EGL_NOT_INITIALIZED (0x3001), message: "DRI2: failed to create screen"
+libEGL warning: NEEDS EXTENSION: falling back to kms_swrast
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 19:53:19.580: configModel.vala:297: Loading Config: "/etc/velthon/swaync/config.json"
+** Message: 19:53:19.580: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 19:53:19.581: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+** Message: 19:53:19.585: factory.vala:44: Loading widget: title
+** Message: 19:53:19.585: factory.vala:44: Loading widget: dnd
+** Message: 19:53:19.585: factory.vala:44: Loading widget: buttons-grid
+** Message: 19:53:19.590: factory.vala:44: Loading widget: volume
+
+** (swaync:1792): WARNING **: 19:53:19.591: backlightUtil.vala:41: Could not find device /sys/class/backlight/intel_backlight/brightness
+
+** Message: 19:53:19.600: factory.vala:44: Loading widget: backlight
+** Message: 19:53:19.612: factory.vala:44: Loading widget: mpris
+/usr/lib/velthon/velthon/dock.py:14: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+[2026-12-12 19:53:19.940] [info] Using configuration file /home/velthon/.config/velthon/waybar.jsonc
+[2026-12-12 19:53:20.285] [info] Discovered appearance 'dark'
+[2026-12-12 19:53:20.285] [info] Using CSS file /home/velthon/.config/velthon/waybar.css
+[2026-12-12 19:53:20.302] [warning] no bluetooth controller found
+[2026-12-12 19:53:20.416] [warning] No batteries.
+[2026-12-12 19:53:20.487] [error] clock: chrono format error: invalid  specifier in chrono-specs
+[2026-12-12 19:53:20.491] [info] Bar configured (width: 1280, height: 28) for output: Virtual-1
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+[2026-12-12 19:54:00.470] [error] clock: chrono format error: invalid  specifier in chrono-specs
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+[2026-12-12 19:55:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+[2026-12-12 19:56:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+
+** (swaync:1792): WARNING **: 19:56:56.810: backlightUtil.vala:62: Could not find device /sys/class/backlight/intel_backlight/brightness
+
+yes && echo true || echo false': 1: Syntax error: Unterminated quoted string
+[2026-12-12 19:57:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+[2026-12-12 19:58:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+[2026-12-12 19:59:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+[2026-12-12 20:00:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+pkill: killing pid 1345 failed: Operation not permitted
+Refusing to try glamor on llvmpipe
+XWAYLAND: Disabling GLAMOR support
+EGL setup failed, disabling glamor
+Failed to initialize glamor, falling back to sw
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Unsupported maximum keycode 708, clipping.
+>                   X11 cannot support keycodes above 255.
+> Warning:          Could not resolve keysym XF86KbdInputAssistPrevgrou
+> Warning:          Could not resolve keysym XF86KbdInputAssistNextgrou
+Errors from xkbcomp are not fatal to the X server
+[2026-12-12 20:01:00.000] [error] clock: chrono format error: invalid  specifier in chrono-specs
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+[2026-12-12 20:01:05.029] [info] Received new appearance 'light'
+[2026-12-12 20:01:05.029] [info] Using CSS file /home/velthon/.config/velthon/waybar.css
+** Message: 20:01:05.626: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:01:05.628: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:01:15.186: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:01:15.188: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:01:24.589: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:01:24.591: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:01:52.727: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:01:52.729: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:02:02.138: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:02:02.140: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:02:30.642: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:02:30.644: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:02:45.134: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:02:45.136: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:02:59.658: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:02:59.660: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:03:14.190: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:03:14.192: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:03:28.746: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:03:28.748: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"

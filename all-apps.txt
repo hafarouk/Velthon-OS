@@ -1,0 +1,37 @@
+velthon-launchpad.desktop	/usr/share/applications/velthon-launchpad.desktop	All Apps
+velthon-android.desktop	/usr/share/applications/velthon-android.desktop	Android apps
+velthon-store.desktop	/usr/share/applications/velthon-store.desktop	App Center
+velthon-ai.desktop	/usr/share/applications/velthon-ai.desktop	Ask AI
+audacious.desktop	/usr/share/applications/audacious.desktop	Audacious
+velthon-calculator.desktop	/usr/share/applications/velthon-calculator.desktop	Calculator
+velthon-calendar.desktop	/usr/share/applications/velthon-calendar.desktop	Calendar
+io.github.celluloid_player.Celluloid.desktop	/usr/share/applications/io.github.celluloid_player.Celluloid.desktop	Celluloid
+velthon-clock.desktop	/usr/share/applications/velthon-clock.desktop	Clock
+network.cycles.wdisplays.desktop	/usr/share/applications/network.cycles.wdisplays.desktop	Displays
+simple-scan.desktop	/usr/share/applications/simple-scan.desktop	Document Scanner
+org.gnome.Evince.desktop	/usr/share/applications/org.gnome.Evince.desktop	Document Viewer
+firefox-esr.desktop	/usr/share/applications/firefox-esr.desktop	Firefox ESR Web Browser
+foot.desktop	/usr/share/applications/foot.desktop	Foot
+velthon-web-gmail.desktop	/home/velthon/.local/share/applications/velthon-web-gmail.desktop	Gmail
+velthon-web-google-classroom.desktop	/home/velthon/.local/share/applications/velthon-web-google-classroom.desktop	Google Classroom
+guvcview.desktop	/usr/share/applications/guvcview.desktop	guvcview
+velthon-help.desktop	/usr/share/applications/velthon-help.desktop	Help and tips
+velthon-install.desktop	/usr/share/applications/velthon-install.desktop	Install VELTHON
+org.xfce.mousepad.desktop	/usr/share/applications/org.xfce.mousepad.desktop	Mousepad
+velthon-notes.desktop	/usr/share/applications/velthon-notes.desktop	Notes
+velthon-web-outlook.desktop	/home/velthon/.local/share/applications/velthon-web-outlook.desktop	Outlook
+system-config-printer.desktop	/usr/share/applications/system-config-printer.desktop	Print Settings
+thunar-volman-settings.desktop	/usr/share/applications/thunar-volman-settings.desktop	Removable Drives and Media
+org.xfce.ristretto.desktop	/usr/share/applications/org.xfce.ristretto.desktop	Ristretto Image Viewer
+velthon-settings.desktop	/usr/share/applications/velthon-settings.desktop	Settings
+lxtask.desktop	/usr/share/applications/lxtask.desktop	Task Manager
+velthon-web-teams.desktop	/home/velthon/.local/share/applications/velthon-web-teams.desktop	Teams
+org.xfce.mousepad-settings.desktop	/usr/share/applications/org.xfce.mousepad-settings.desktop	Text Editor Settings
+thunar.desktop	/usr/share/applications/thunar.desktop	Thunar File Manager
+velthon-search.desktop	/usr/share/applications/velthon-search.desktop	VELTHON Search
+velthon-recorder.desktop	/usr/share/applications/velthon-recorder.desktop	Voice Recorder
+org.pulseaudio.pavucontrol.desktop	/usr/share/applications/org.pulseaudio.pavucontrol.desktop	Volume Control
+Waydroid.desktop	/usr/share/applications/Waydroid.desktop	Waydroid
+velthon-web-whatsapp.desktop	/home/velthon/.local/share/applications/velthon-web-whatsapp.desktop	WhatsApp
+velthon-web-wikipedia.desktop	/home/velthon/.local/share/applications/velthon-web-wikipedia.desktop	Wikipedia
+velthon-web-youtube.desktop	/home/velthon/.local/share/applications/velthon-web-youtube.desktop	YouTube

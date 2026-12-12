@@ -1,0 +1,809 @@
+19:53:45 == VELTHON self-test
+Linux velthon 6.12.121+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.121-1 (2026-12-06) x86_64 GNU/Linux
+19:53:52 OK running: labwc
+19:53:52 OK running: waybar
+19:53:52 OK running: swaync
+19:53:52 OK running: velthon/dock.py
+19:53:52 OK running: velthon/home.py
+19:53:52 OK running: lxpolkit
+19:53:52 OK hardware detected: QEMU Standard PC (Q35 + ICH9, 2009) 3.3 GB light
+19:53:52 OK keyboard map left alone
+19:53:52 OK hardware report
+19:53:52 OK flatpak present
+19:53:52 OK handler velthon-appimage
+19:53:52 OK handler velthon-apk
+19:53:52 OK handler velthon-exe
+19:53:54 SHOT 01_first_login
+19:53:54 PERF desktop ready 10 s after the kernel started (virtual laptop, 2 cores)
+Startup finished in 3.256s (kernel) + 5.074s (userspace) = 8.330s 
+19:54:12 SHOT 01b_desktop_clock
+Roboto Condensed:style=Bold
+19:54:19 SHOT 01c_clock_navy
+19:54:33 PERF memory in use at idle: 753 MB of 3411 MB
+19:54:43 PERF processor busy at idle: 1% (effects: reduced)
+-- biggest programs (memory KB, processor %)
+  RSS %CPU COMMAND
+157988 10.5 labwc
+93348  0.7 python3 /usr/lib/velthon/velthon/dock.py
+89616  2.0 /usr/bin/python3 /usr/lib/velthon/velthon/home.py
+59472  0.0 /usr/libexec/xdg-desktop-portal-wlr
+57932  0.3 python3 /usr/lib/velthon/velthon/ticker.py
+53896  0.2 waybar -c /home/velthon/.config/velthon/waybar.jsonc -s /home/velthon/.config/velthon/waybar.css
+50004  0.2 python3 /usr/lib/velthon/velthon/reminders.py
+36864  0.2 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+25412  0.0 swaync -c /etc/velthon/swaync/config.json -s /home/velthon/.config/velthon/swaync.css
+22620  0.0 /usr/libexec/xdg-desktop-portal-gtk
+21544  0.0 lxpolkit
+-- slowest start-up services
+2.463s live-config.service
+ 828ms ldconfig.service
+ 619ms dev-sr0.device
+ 490ms console-setup.service
+ 314ms dev-loop0.device
+ 298ms velthon-hwdetect.service
+ 262ms lxc.service
+ 242ms velthon-firewall.service
+ 240ms udisks2.service
+ 232ms systemd-modules-load.service
+ 191ms user@1000.service
+ 189ms NetworkManager-wait-online.service
+19:55:02 PERF processor busy, living sky, full effects: 4%
+19:55:20 PERF processor busy, living sky, light mode: 1%
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+19:55:25 OK folders: Favourites, Internet, Media, Photos, System, Tools, VELTHON, Work
+19:55:31 SHOT 03b_folders_custom
+19:55:37 SHOT 03c_folder_open
+19:55:43 SHOT 03d_tiles_desktop
+19:55:49 SHOT 03e_tiles_all_apps
+19:55:53 OK installer AppImage: OK Hello-Test-1.0 is in All Apps.
+19:55:53 OK installer web app
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  hello-test
+0 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.
+Need to get 0 B/804 B of archives.
+After this operation, 0 B of additional disk space will be used.
+Get:1 /var/cache/velthon/install.deb hello-test all 1.0 [804 B]
+Selecting previously unselected package hello-test.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 226135 files and directories currently installed.)
+Preparing to unpack /var/cache/velthon/install.deb ...
+Unpacking hello-test (1.0) ...
+Setting up hello-test (1.0) ...
+Processing triggers for desktop-file-utils (0.28-1) ...
+INSTALLED hello-test
+19:55:56 OK installer .deb installed
+19:55:57 OK installer .deb removed
+19:56:02 SHOT 25_store_added
+19:56:02 OK installer remove
+19:56:13 OK store search Debian: 8 results
+19:56:13 OK store search Flathub: 8 results
+19:56:13 OK store search Snap: 8 results
+19:56:13 OK store search AppImage: 8 results
+19:56:13 OK store search F-Droid: 8 results
+19:56:13 OK store search Windows: 8 results
+19:56:34 SHOT 26_store_search
+19:56:37 SHOT 02_home_dock
+19:56:43 SHOT 03_launchpad
+19:56:49 SHOT 04_search_sum
+19:56:56 SHOT 05_search_apps
+19:56:59 SHOT 06_control_center
+19:57:03 SHOT 07_velthon_menu
+19:57:04 OK VELTHON menu closes
+19:57:09 SHOT 08_settings_setup
+19:57:14 SHOT 08_settings_modes
+19:57:19 SHOT 08_settings_launcher
+19:57:24 SHOT 08_settings_wellbeing
+19:57:29 SHOT 08_settings_weather
+19:57:34 SHOT 08_settings_ai
+19:57:39 SHOT 08_settings_security
+19:57:44 SHOT 08_settings_battery
+19:57:49 SHOT 08_settings_wifi
+19:57:54 SHOT 08_settings_appearance
+19:57:59 SHOT 08_settings_dock
+19:58:04 SHOT 08_settings_android
+19:58:10 SHOT 08_settings_keyboard
+19:58:15 SHOT 08_settings_about
+19:58:20 SHOT 08_settings_thispc
+19:58:25 SHOT 08_settings_mouse
+19:58:30 SHOT 08_settings_datetime
+19:58:35 SHOT 08_settings_users
+19:58:40 SHOT 08_settings_accounts
+19:58:45 SHOT 08_settings_notifications
+19:58:50 SHOT 08_settings_storage
+19:58:55 SHOT 08_settings_printers
+19:59:00 SHOT 08_settings_defaults
+19:59:05 SHOT 08_settings_updates
+19:59:11 SHOT 08_settings_apps
+19:59:16 SHOT 08_settings_windows
+19:59:21 SHOT 08_settings_legal
+19:59:28 SHOT 08_settings_licences
+19:59:33 SHOT 19_app_notes
+19:59:38 SHOT 19_app_calendar
+19:59:43 SHOT 19_app_clock
+19:59:56 SHOT 23_mission_control
+20:00:01 SHOT 09_android_setup
+20:00:07 SHOT 10_files
+20:00:11 SHOT 11_terminal
+20:00:36 SHOT 12_firefox
+20:01:02 SHOT 16_installer
+20:01:04 SHOT 13_notification
+20:01:13 SHOT 14_theme_ivory
+20:01:23 SHOT 15_theme_royal_launchpad
+20:01:32 SHOT 17_icons_silver
+20:01:38 SHOT 18_settings_icon_colours
+20:01:46 SHOT 21_dock_gold_glass
+20:01:51 SHOT 21_dock_clear_white
+20:02:00 SHOT 22_text_icons_larger
+20:02:10 SHOT 20_wallpaper_gold-silk
+20:02:16 SHOT 20_wallpaper_ivory
+20:02:22 SHOT 20_wallpaper_14213D
+20:02:29 SHOT 20_wallpaper_dusk
+20:02:40 SHOT 24_pack_daylight_launchpad
+20:02:43 SHOT 24_pack_daylight_desktop
+20:02:55 SHOT 24_pack_midnight_launchpad
+20:02:58 SHOT 24_pack_midnight_desktop
+20:03:09 SHOT 24_pack_ocean_launchpad
+20:03:12 SHOT 24_pack_ocean_desktop
+20:03:24 SHOT 24_pack_graphite_launchpad
+20:03:27 SHOT 24_pack_graphite_desktop
+20:03:38 SHOT 24_pack_ivory-light_launchpad
+20:03:41 SHOT 24_pack_ivory-light_desktop
+20:03:48 SHOT 25_app_center
+20:04:02 SHOT 26_mode_student
+20:04:02 OK mode student: Dock or taskbar running
+20:04:16 SHOT 26_mode_work
+20:04:16 OK mode work: Dock or taskbar running
+20:04:29 SHOT 26_mode_web
+20:04:29 OK mode web: Dock or taskbar running
+20:04:40 SHOT 26_dock_side
+20:04:50 SHOT 26b_launcher_bar_dark
+20:05:00 SHOT 26c_launcher_bar_light_small
+20:05:13 SHOT 27_weather_snow
+20:05:25 SHOT 27_weather_storm
+20:05:38 SHOT 27_weather_hot
+20:05:50 SHOT 27_weather_wind
+20:05:50 OK weather kinds (storm snow hot wind None)
+20:05:56 SHOT 26_settings_modes
+20:06:02 == Android support
+binder_linux          237568  0
+crw------- 1 root root 10, 260 Dec 12 19:53 /dev/binder
+crw------- 1 root root 10, 261 Dec 12 19:53 /dev/hwbinder
+crw------- 1 root root 10, 262 Dec 12 19:53 /dev/vndbinder
+1.6.3
+20:06:02 == hardware and drivers
+00:00.0 Host bridge: Intel Corporation 82G33/G31/P35/P31 Express DRAM Controller
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+00:01.0 Ethernet controller: Red Hat, Inc. Virtio network device
+	Subsystem: Red Hat, Inc. Device 0001
+	Kernel driver in use: virtio-pci
+00:02.0 SD Host controller: Red Hat, Inc. PCI SD Card Host Controller Interface
+	Subsystem: Red Hat, Inc. Device 1100
+	Kernel driver in use: sdhci-pci
+	Kernel modules: sdhci_pci
+00:03.0 VGA compatible controller: Red Hat, Inc. Virtio 1.0 GPU (rev 01)
+	Subsystem: Red Hat, Inc. QEMU
+	Kernel driver in use: virtio-pci
+00:04.0 USB controller: Red Hat, Inc. QEMU XHCI Host Controller (rev 01)
+	Subsystem: Red Hat, Inc. Device 1100
+	Kernel driver in use: xhci_hcd
+	Kernel modules: xhci_pci
+00:05.0 SCSI storage controller: Red Hat, Inc. Virtio block device
+	Subsystem: Red Hat, Inc. Device 0002
+	Kernel driver in use: virtio-pci
+00:06.0 SCSI storage controller: Red Hat, Inc. Virtio block device
+	Subsystem: Red Hat, Inc. Device 0002
+	Kernel driver in use: virtio-pci
+00:1f.0 ISA bridge: Intel Corporation 82801IB (ICH9) LPC Interface Controller (rev 02)
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+	Kernel driver in use: lpc_ich
+	Kernel modules: lpc_ich
+00:1f.2 SATA controller: Intel Corporation 82801IR/IO/IH (ICH9R/DO/DH) 6 port SATA Controller [AHCI mode] (rev 02)
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+	Kernel driver in use: ahci
+	Kernel modules: ahci
+00:1f.3 SMBus: Intel Corporation 82801I (ICH9 Family) SMBus Controller (rev 02)
+	Subsystem: Red Hat, Inc. QEMU Virtual Machine
+	Kernel driver in use: i801_smbus
+	Kernel modules: i2c_i801
+3com
+advansys
+agere_ap_fw.bin
+agere_sta_fw.bin
+airoha
+amd
+amdgpu
+amdnpu
+amdtee
+amd-ucode
+amphion
+ar3k
+ar5523.bin
+arm
+as102_data1_st.hex
+as102_data2_st.hex
+ath10k
+ath11k
+ath12k
+ath3k-1.fw
+ath6k
+av7110
+BCM2033-FW.bin
+BCM2033-MD.hex
+brcm
+cadence
+cirrus
+cis
+cnm
+cs42l43.bin
+ctefx.bin
+ctspeq.bin
+cxgb3
+cxgb4
+cypress
+dabusb
+dsp56k
+dvb-fe-xc4000-1.4.1.fw
+dvb-fe-xc5000-1.6.114.fw
+dvb-fe-xc5000c-4.1.30.7.fw
+dvb-usb-dib0700-1.20.fw
+dvb-usb-it9135-01.fw
+dvb-usb-it9135-02.fw
+dvb-usb-terratec-h5-drxk.fw
+ene-ub6250
+f2255usb.bin
+go7007
+htc_7010.fw
+htc_9271.fw
+i915
+/lib/firmware/iwlwifi-7260-17.ucode
+active
+active
+active
+active
+active
+inactive
+active
+               total        used        free      shared  buff/cache   available
+Mem:            3411        1237        1000         421        1823        2174
+Swap:           3411           0        3411
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         1.7G  373M  1.4G  22% /
+PRETTY_NAME="VELTHON OS 0.1 Preview"
+NAME="VELTHON OS"
+VERSION_ID="0.1"
+VERSION="0.1 (Preview)"
+VERSION_CODENAME=trixie
+ID=velthon
+ID_LIKE=debian
+HOME_URL="https://velthon.tech"
+SUPPORT_URL="https://velthon.tech"
+LOGO=start-here
+/usr/lib/velthon/velthon-selftest: 336: plymouth-set-default-theme: not found
+/usr/share/icons:
+Adwaita
+default
+elementary-xfce
+elementary-xfce-dark
+elementary-xfce-hidpi
+hicolor
+locolor
+Numix
+Numix-Circle
+Numix-Circle-Light
+Numix-Light
+Papirus
+Papirus-Dark
+Papirus-Light
+
+/usr/share/themes:
+Default
+Emacs
+VELTHON-Classic-Dark
+VELTHON-Classic-Light
+VELTHON-Dark
+VELTHON-Greeter
+VELTHON-Light
+20:06:02 == installing onto an eMMC disk that held ChromeOS (H's Acer)
+20:06:13 INFO mounted by the live system on its own: nothing; swap: /dev/zram0 
+20:06:14 INFO installer disk steps with a partition still mounted and swap on: failed at step 1
+Checking that no-one is using this disk right now ... FAILED
+NAME          SIZE TYPE FSTYPE   MOUNTPOINTS
+loop0         1.2G loop squashfs /run/live/rootfs/filesystem.squashfs
+sr0           1.3G rom  iso9660  /run/live/medium
+sr1          1024M rom           
+mmcblk0        16G disk          
+├─mmcblk0p1    64M part          
+├─mmcblk0p2     1G part ext4     
+├─mmcblk0p3    64M part          
+├─mmcblk0p4     1G part swap     [SWAP]
+├─mmcblk0p5   512B part          
+├─mmcblk0p6   512B part          
+├─mmcblk0p7    16M part ext4     
+├─mmcblk0p8   512B part          
+├─mmcblk0p9   512B part          
+├─mmcblk0p10  512B part          
+├─mmcblk0p11   64M part vfat     
+└─mmcblk0p12 13.8G part ext4     /tmp/vt-state
+zram0         3.3G disk swap     [SWAP]
+vda           900M disk vfat     
+vdb            16G disk          
+Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	3493672		0		100
+/dev/mmcblk0p4                          partition	1048572		0		-2
+swap off on /dev/mmcblk0p4
+unmounted /dev/mmcblk0p12 from /tmp/vt-state
+RELEASED (live disk: /dev/sr0)
+20:06:33 OK installer disk steps on the eMMC disk after VELTHON frees it: new table, EFI FAT32, system ext4
+NAME         SIZE FSTYPE PARTTYPENAME
+mmcblk0       16G        
+├─mmcblk0p1  300M vfat   EFI System
+└─mmcblk0p2    8G ext4   Linux filesystem
+20:06:33 == the installer at laptop size: maximised, no Dock
+20:06:42 OK installer open in 1 s
+20:06:42 OK no Dock while the installer runs
+20:06:44 SHOT 29_installer_laptop
+io.calamares.calamares: VELTHON OS Installer
+20:06:50 OK Dock back after the installer closed
+20:06:50 == battery charge limit (issue #25) on a pretend battery
+LIMIT 80 on 1 battery
+20:06:50 OK charge limit: battery stops at 80% now, and TLP sets it again after a restart
+20:06:50 OK charge limit off: back to 100%
+20:06:50 OK charge limit refuses 30%
+20:06:50 == every app in All Apps opens (issue #8)
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+20:06:51 OK opens: Ask AI in 1 s
+20:06:53 SHOT 28_app_velthon-ai
+20:06:55 OK opens: Audacious in 1 s
+20:06:57 SHOT 28_app_audacious
+20:06:59 OK opens: Calculator in 1 s
+20:07:02 SHOT 28_app_velthon-calculator
+20:07:04 OK opens: Calendar in 1 s
+20:07:06 SHOT 28_app_velthon-calendar
+20:07:32 INFO Celluloid: no window through All Apps after 25 s; trying its command: celluloid
+20:07:34 OK opens: Celluloid in 2 s
+20:07:36 SHOT 28_app_io.github.celluloid_player.Celluloid
+20:07:38 OK opens: Clock in 1 s
+20:07:40 SHOT 28_app_velthon-clock
+20:07:42 OK opens: Displays in 1 s
+20:07:44 SHOT 28_app_network.cycles.wdisplays
+20:07:47 OK opens: Document Scanner in 1 s
+20:07:49 SHOT 28_app_simple-scan
+20:07:51 OK opens: Document Viewer in 1 s
+20:07:53 SHOT 28_app_org.gnome.Evince
+20:07:56 OK opens: Firefox ESR Web Browser in 2 s
+20:07:58 SHOT 28_app_firefox-esr
+20:08:00 OK opens: Foot in 1 s
+20:08:02 SHOT 28_app_foot
+20:08:05 OK opens: Gmail in 2 s
+20:08:07 SHOT 28_app_velthon-web-gmail
+20:08:09 OK opens: Google Classroom in 1 s
+20:08:11 SHOT 28_app_velthon-web-google-classroom
+20:08:14 OK opens: guvcview in 1 s
+20:08:16 SHOT 28_app_guvcview
+20:08:18 OK opens: Help and tips in 1 s
+20:08:20 SHOT 28_app_velthon-help
+20:08:22 OK opens: Mousepad in 1 s
+20:08:24 SHOT 28_app_org.xfce.mousepad
+20:08:26 OK opens: Notes in 1 s
+20:08:28 SHOT 28_app_velthon-notes
+20:08:30 OK opens: Outlook in 1 s
+20:08:32 SHOT 28_app_velthon-web-outlook
+20:08:35 OK opens: Print Settings in 1 s
+20:08:37 SHOT 28_app_system-config-printer
+20:08:39 OK opens: Removable Drives and Media in 1 s
+20:08:41 SHOT 28_app_thunar-volman-settings
+20:08:43 OK opens: Ristretto Image Viewer in 1 s
+20:08:45 SHOT 28_app_org.xfce.ristretto
+20:08:47 OK opens: Task Manager in 1 s
+20:08:49 SHOT 28_app_lxtask
+20:08:51 OK opens: Teams in 1 s
+20:08:53 SHOT 28_app_velthon-web-teams
+20:08:56 OK opens: Text Editor Settings in 1 s
+20:08:58 SHOT 28_app_org.xfce.mousepad-settings
+20:09:00 OK opens: Thunar File Manager in 1 s
+20:09:02 SHOT 28_app_thunar
+20:09:04 OK opens: Voice Recorder in 1 s
+20:09:06 SHOT 28_app_velthon-recorder
+20:09:08 OK opens: Volume Control in 1 s
+20:09:10 SHOT 28_app_org.pulseaudio.pavucontrol
+20:09:12 OK opens: Waydroid in 1 s
+20:09:14 SHOT 28_app_Waydroid
+20:09:17 OK opens: WhatsApp in 1 s
+20:09:19 SHOT 28_app_velthon-web-whatsapp
+20:09:21 OK opens: Wikipedia in 1 s
+20:09:23 SHOT 28_app_velthon-web-wikipedia
+20:09:25 OK opens: YouTube in 1 s
+20:09:27 SHOT 28_app_velthon-web-youtube
+20:09:28 OK apps: 31 of 31 opened
+20:09:28 == VELTHON packages and updates (issue #5)
+velthon-app-layers 0.1~preview+b109
+velthon-archive-keyring 0.1~preview+b109
+velthon-branding 0.1~preview+b109
+velthon-defaults 0.1~preview+b109
+velthon-desktop 0.1~preview+b109
+velthon-hwdetect 0.1~preview+b109
+velthon-os 0.1~preview+b109
+20:09:28 OK image built from packages: 0.1~preview+b109
+20:09:29 INFO updates offered by Settings: 6 (VELTHON's and Debian's)
+20:09:34 SHOT 27a_settings_before_update
+20:09:38 PERF update installed in 4 s (exit 0)
+velthon-app-layers 0.1~preview+b109.1
+velthon-archive-keyring 0.1~preview+b109
+velthon-branding 0.1~preview+b109.1
+velthon-defaults 0.1~preview+b109.1
+velthon-desktop 0.1~preview+b109.1
+velthon-hwdetect 0.1~preview+b109.1
+velthon-os 0.1~preview+b109.1
+20:09:38 OK update: VELTHON 0.1~preview+b109 -> 0.1~preview+b109.1 through Settings > Software updates
+20:09:43 SHOT 27b_settings_after_update
+20:09:43 == desktop folders, All Apps, Dock names
+20:09:52 SHOT 44_desktop_folders
+20:10:00 SHOT 53_today_all_cards
+20:10:03 OK AI actions (to-do, calendar, volume)
+20:10:03 OK desktop: folders shown, Home still running
+20:10:09 SHOT 45_all_apps
+20:10:15 SHOT 48_all_apps_glass_icons
+20:10:20 SHOT 57_ticker_empty
+20:10:27 SHOT 57_ticker_moving
+20:10:31 SHOT 57_ticker_write
+20:10:31 OK message bar (empty, moving, writing)
+20:10:32 OK release notes in the update (0.1~preview+b109.1: AI: pick ChatGPT, Claude, Gemini or Mistral and just sign in (Google, GitHub or email), no key to copy. Free models are marked; your own key is under Advanced.)
+20:10:38 SHOT 56_settings_whats_new
+20:10:38 OK uninstall refuses VELTHON's own parts
+20:10:39 OK store bar reads app pages
+20:10:45 SHOT 55_store_bar
+20:10:55 SHOT 50_ai_window
+20:10:55 OK AI window answers (asked, streamed, shown)
+20:10:55 OK AI sign-in: ChatGPT without a key, named Ask ChatGPT
+20:11:01 SHOT 52b_settings_ai_signed_in
+20:11:07 SHOT 52c_settings_ai_sign_in
+20:11:07 OK Windows app needs (corefonts vcrun2022 dotnetdesktop8)
+20:11:13 SHOT 53b_settings_windows
+20:11:13 OK official apps known (OpenAI Spotify AB None)
+20:11:13 OK VELTHON mark has one official colouring
+20:11:14 OK readable colours on light and dark themes
+20:11:19 SHOT 52_dropdown_ai
+20:11:24 SHOT 52_dropdown_appearance
+20:11:24 OK allowed: power-off
+20:11:24 OK allowed: power-off-multiple-sessions
+20:11:24 OK allowed: reboot
+20:11:24 OK allowed: reboot-multiple-sessions
+20:11:24 OK allowed: suspend
+20:11:25 OK uninstall (website app removed; VELTHON's own apps protected)
+20:11:31 SHOT 54_app_center_installed
+20:11:36 SHOT 51_power_menu
+20:11:36 OK power menu opens
+20:11:36 OK firewall on
+20:11:36 OK kernel hardening
+20:11:36 OK power key opens the power menu
+20:11:47 OK dock: one Firefox window shows as one open app
+20:11:49 SHOT 46_dock_one_browser
+20:12:01 SHOT 49_files_hover
+20:12:01 == lock screen
+20:12:06 SHOT 40_lock_screen
+20:12:14 OK lock: VELTHON lock screen holds the session lock
+20:12:15 SHOT 41_lock_locked
+20:12:20 SHOT 42_lock_wrong
+20:12:20 OK lock: a wrong password keeps it locked
+20:12:25 OK lock: the right password unlocks
+20:12:26 SHOT 43_lock_unlocked
+20:12:26 == disk use (what VELTHON takes on a 16 GB eMMC)
+300995	firefox-esr
+187357	papirus-icon-theme
+126696	libllvm19
+114123	firmware-iwlwifi
+109159	linux-image-6.12.121+deb13-amd64
+97239	firmware-atheros
+91908	firmware-amd-graphics
+81104	mesa-vulkan-drivers
+67818	elementary-xfce-icon-theme
+49361	numix-icon-theme
+46319	firmware-mediatek
+42551	fonts-noto-core
+41615	mesa-libgallium
+37371	libicu76
+35000	firmware-sof-signed
+30916	libgtk-3-common
+29322	libperl5.40
+28978	firmware-intel-graphics
+28506	speech-dispatcher
+27558	libflite1
+27142	libz3-4
+25950	samba-libs
+24034	espeak-ng-data
+24015	numix-icon-theme-circle
+23094	iso-codes
+20:12:26 INFO all packages: 3.1 GB
+20:12:26 == errors
+--- /tmp/vt/ai-actions.log
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+✓ Added to your to-do list: Test the to-do
+✓ Added to Calendar: Dentist on 2030-01-02 09:30
+✓ Volume 40%
+--- /tmp/vt/android.log
+/usr/lib/velthon/velthon/android.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+--- /tmp/vt/app-audacious.desktop.log
+WARNING ../src/libaudgui/init.cc:355 [audgui_init]: X11/XWayland was not detected. This is unsupported, please do not report bugs.
+--- /tmp/vt/app-firefox-esr.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-foot.desktop.log
+warn: wayland.c:1734: compositor does not implement the XDG toplevel icon protocol
+warn: terminal.c:2015: slave exited with signal 1 (Hangup)
+--- /tmp/vt/app-guvcview.desktop.log
+GUVCVIEW: couldn't open /home/velthon/.config/guvcview2/video0 for read: No such file or directory
+V4L2_CORE: ERROR opening V4L interface: No such file or directory
+GUVCVIEW (1): Guvcview error
+	 no video device (/dev/video0) found
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:17: not a number
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:31: Using Pango syntax for the font: style property is deprecated; please use CSS syntax
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:17: not a number
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:32: Using Pango syntax for the font: style property is deprecated; please use CSS syntax
+GUVCVIEW: version 2.2.1
+--- /tmp/vt/app-io.github.celluloid_player.Celluloid.desktop.log
+
+(io.github.celluloid_player.Celluloid:15327): Gtk-WARNING **: 20:07:32.517: Theme parser error: gtk.css:15:5-24: No property named "-gtk-outline-radius"
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+
+(io.github.celluloid_player.Celluloid:15327): Adwaita-WARNING **: 20:07:32.940: Using GtkSettings:gtk-application-prefer-dark-theme with libadwaita is unsupported. Please use AdwStyleManager:color-scheme instead.
+
+(io.github.celluloid_player.Celluloid:15327): celluloid-WARNING **: 20:07:34.106: Failed to open script options directory: /home/velthon/.config/celluloid/script-opts
+Cannot load libcuda.so.1
+--- /tmp/vt/app-network.cycles.wdisplays.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-org.gnome.Evince.desktop.log
+
+(org.gnome.Evince:15704): Handy-WARNING **: 20:07:50.215: Using GtkSettings:gtk-application-prefer-dark-theme together with HdyStyleManager is unsupported. Please use HdyStyleManager:color-scheme instead.
+--- /tmp/vt/app-org.pulseaudio.pavucontrol.desktop.log
+
+(pavucontrol:18634): Gtk-WARNING **: 20:09:07.699: Theme parser error: gtk.css:15:5-24: No property named "-gtk-outline-radius"
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-simple-scan.desktop.log
+
+(simple-scan:15607): Gtk-WARNING **: 20:07:46.020: Theme parser error: gtk.css:15:5-24: No property named "-gtk-outline-radius"
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-system-config-printer.desktop.log
+/usr/share/system-config-printer/system-config-printer.py:325: DeprecationWarning: Gtk.ActionGroup.list_actions is deprecated
+  for action in printer_manager_action_group.list_actions ():
+/usr/share/system-config-printer/system-config-printer.py:326: DeprecationWarning: Gtk.Action.set_sensitive is deprecated
+  action.set_sensitive (False)
+/usr/share/system-config-printer/system-config-printer.py:334: DeprecationWarning: Gtk.ActionGroup.get_action is deprecated
+  act = printer_manager_action_group.get_action (action)
+/usr/share/system-config-printer/system-config-printer.py:364: DeprecationWarning: Gtk.UIManager.ensure_update is deprecated
+  self.ui_manager.ensure_update ()
+/usr/share/system-config-printer/system-config-printer.py:365: DeprecationWarning: Gtk.UIManager.get_accel_group is deprecated
+  self.PrintersWindow.add_accel_group (self.ui_manager.get_accel_group ())
+/usr/share/system-config-printer/system-config-printer.py:374: DeprecationWarning: Gtk.UIManager.get_action is deprecated
+  action = self.ui_manager.get_action ("/new-printer")
+/usr/share/system-config-printer/system-config-printer.py:375: DeprecationWarning: Gtk.Action.create_menu_item is deprecated
+  newprinteritem = action.create_menu_item ()
+/usr/share/system-config-printer/system-config-printer.py:673: DeprecationWarning: Gtk.Action.get_proxies is deprecated
+  for widget in action.get_proxies ():
+/usr/share/system-config-printer/system-config-printer.py:2253: DeprecationWarning: Gdk.threads_enter is deprecated
+  Gdk.threads_enter ()
+/usr/share/system-config-printer/system-config-printer.py:2257: DeprecationWarning: Gdk.threads_leave is deprecated
+  Gdk.threads_leave ()
+--- /tmp/vt/app-velthon-web-gmail.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-velthon-web-google-classroom.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-velthon-web-outlook.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-velthon-web-teams.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-velthon-web-whatsapp.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-velthon-web-wikipedia.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/app-velthon-web-youtube.desktop.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+--- /tmp/vt/home.log
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/home.py:19: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+--- /tmp/vt/installer.log
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+Authorization required, but no authorization protocol specified
+
+Cannot open display ":0"
+Terminated
+--- /tmp/vt/labwc.log
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:02:30.642: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:02:30.644: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:02:45.134: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:02:45.136: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:02:59.658: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:02:59.660: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:03:14.190: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:03:14.192: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+** Message: 20:03:28.746: functions.vala:98: Loading CSS: "/etc/xdg/swaync/style.css"
+** Message: 20:03:28.748: functions.vala:112: Loading CSS: "/home/velthon/.config/velthon/swaync.css"
+--- /tmp/vt/launchpad.log
+/usr/lib/velthon/velthon/launchpad.py:13: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+--- /tmp/vt/lock-check.log
+ii  gir1.2-gtksessionlock-0.1  0.2.0-2      amd64        Wayland screen locker library using ext-session-lock-v1 (gir bindings)
+ii  libgtk-session-lock0:amd64 0.2.0-2      amd64        Wayland screen locker library using ext-session-lock-v1 (shared library)
+labwc 0.8.3
+session lock supported: True
+--- /tmp/vt/lock.log
+velthon-lock: password not accepted
+velthon-lock: password accepted
+--- /tmp/vt/modes.log
+<name>VELTHON-Classic-Dark</name>
+<layout>:iconify,max,close</layout>
+<name>Inter</name>
+<name>Inter</name>
+<name>Inter</name>
+<name>Inter</name>
+/usr/lib/velthon/velthon/common.py:16: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+== mode web
+1345 /usr/bin/earlyoom -m 4 -s 10 -r 0 --avoid (^|/)(labwc|waybar|swaync|Xwayland|python3)$ --prefer (^|/)(Web Content|Isolated Web Co|firefox-esr)$
+12465 waybar -c /home/velthon/.config/velthon/waybar.jsonc -s /home/velthon/.config/velthon/waybar.css
+12474 python3 /usr/lib/velthon/velthon/dock.py
+/usr/lib/velthon/velthon/dock.py:14: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
+<name>VELTHON-Light</name>
+<layout>close,iconify,max:</layout>
+<name>Inter</name>
+<name>Inter</name>
+<name>Inter</name>
+<name>Inter</name>
+--- /tmp/vt/power.log
+/usr/lib/velthon/velthon/power.py:15: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
+--- /tmp/vt/search.log
+/usr/lib/velthon/velthon/search.py:13: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+--- /tmp/vt/settings-about.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-accounts.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-ai.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-android.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-appearance.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-apps.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-battery.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-datetime.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-defaults.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-dock.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-keyboard.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-launcher.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-legal.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-modes.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-mouse.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-notifications.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-printers.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-security.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-setup.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-storage.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-thispc.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-updates.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-users.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-weather.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-wellbeing.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-wifi.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/settings-windows.log
+/usr/lib/velthon/velthon/settings.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/spaces.log
+/usr/lib/velthon/velthon/spaces.py:11: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
+--- /tmp/vt/store.log
+/usr/lib/velthon/velthon/store.py:15: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+--- /tmp/vt/ticker.log
+/usr/lib/velthon/velthon/ticker.py:14: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/ticker.py:14: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # noqa: E402
+/usr/lib/velthon/velthon/ticker.py:188: DeprecationWarning: GtkLayerShell.set_keyboard_interactivity is deprecated
+  GtkLayerShell.set_keyboard_interactivity(self, True)
+--- /tmp/vt/uninstall.log
+(True, 'Removed.')
+-- No entries --
+Dec 12 20:07:07 velthon celluloid[14979]: Theme parser error: gtk.css:15:5-24: No property named "-gtk-outline-radius"
+Dec 12 20:08:34 velthon gvfsd-network[17686]: Couldn't create directory monitor on wsdd:///. Error: Automount failed: Failed to spawn the underlying wsdd daemon.
+Dec 12 20:09:36 velthon gvfsd-network[17686]: Couldn't create directory monitor on wsdd:///. Error: Automount failed: Failed to spawn the underlying wsdd daemon.
+20:12:26 == done
+20:12:26 results disk /dev/vda

@@ -1,0 +1,4 @@
+
+(simple-scan:15607): Gtk-WARNING **: 20:07:46.020: Theme parser error: gtk.css:15:5-24: No property named "-gtk-outline-radius"
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen

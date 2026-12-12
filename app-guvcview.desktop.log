@@ -1,0 +1,13 @@
+GUVCVIEW: couldn't open /home/velthon/.config/guvcview2/video0 for read: No such file or directory
+V4L2_CORE: ERROR opening V4L interface: No such file or directory
+GUVCVIEW (1): Guvcview error
+	 no video device (/dev/video0) found
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:17: not a number
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:31: Using Pango syntax for the font: style property is deprecated; please use CSS syntax
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:17: not a number
+
+(guvcview:16959): Gtk-WARNING **: 20:08:13.114: Theme parsing error: <data>:1:32: Using Pango syntax for the font: style property is deprecated; please use CSS syntax
+GUVCVIEW: version 2.2.1
