@@ -134,6 +134,78 @@ def ask(messages, on_text=None):
     return j["choices"][0]["message"]["content"].strip()
 
 
+# ------------------------------------------------------------------ sign in instead of a key (OpenRouter)
+FREE_PREFERRED = ["meta-llama/llama-3.3-70b-instruct:free", "google/gemini-2.0-flash-exp:free",
+                  "deepseek/deepseek-chat-v3-0324:free", "mistralai/mistral-small-3.1-24b-instruct:free"]
+
+
+def free_model():
+    """A model OpenRouter offers free of charge today (the list changes), or its automatic choice."""
+    try:
+        with urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=20) as r:
+            ids = [m.get("id", "") for m in json.loads(r.read().decode()).get("data", [])]
+    except Exception:
+        return "openrouter/auto"
+    free = [i for i in ids if i.endswith(":free")]
+    return next((m for m in FREE_PREFERRED if m in free), free[0] if free else "openrouter/auto")
+
+
+def openrouter_signin(timeout=600):
+    """Sign in on OpenRouter's own page (Google, GitHub or email) in the browser. OpenRouter hands this laptop a key
+    for VELTHON (OAuth with PKCE: the password never passes through VELTHON). Returns the key, or raises."""
+    import base64, hashlib, http.server, secrets, socket, subprocess, urllib.parse
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    got = {}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            if "code" in q:
+                got["code"] = q["code"][0]
+            page = ("<html><body style='font-family:sans-serif;background:#111;color:#eee;text-align:center;padding-top:20vh'>"
+                    "<h2 style='font-weight:400'>Signed in to VELTHON AI</h2><p>You can close this tab and go back to VELTHON.</p>"
+                    "</body></html>")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(page.encode())
+
+    port = 3000
+    try:
+        srv = http.server.HTTPServer(("127.0.0.1", port), H)
+    except OSError:
+        srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+        port = srv.server_address[1]
+    srv.timeout = 2
+    url = "https://openrouter.ai/auth?" + urllib.parse.urlencode(
+        {"callback_url": f"http://localhost:{port}/", "code_challenge": challenge, "code_challenge_method": "S256"})
+    subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    import time
+    end = time.time() + timeout
+    try:
+        while "code" not in got and time.time() < end:
+            srv.handle_request()
+    finally:
+        srv.server_close()
+    if "code" not in got:
+        raise RuntimeError("Sign-in wasn't finished. Try again.")
+    j = _post("https://openrouter.ai/api/v1/auth/keys",
+              {"code": got["code"], "code_verifier": verifier, "code_challenge_method": "S256"}, {})
+    key = j.get("key")
+    if not key:
+        raise RuntimeError("OpenRouter didn't hand over a key. Try again.")
+    cfg = load()
+    cfg["provider"] = "openrouter"
+    cfg.setdefault("keys", {})["openrouter"] = key
+    cfg.setdefault("models", {})["openrouter"] = free_model()
+    save(cfg)
+    return key
+
+
 def _ollama(model, messages, on_text=None):
     """Free, private AI on this laptop. Checks Ollama is running and the model is downloaded, then streams the answer
     word by word (on a slow laptop the first answer can take minutes while the model loads; the window says so)."""

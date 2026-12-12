@@ -828,6 +828,27 @@ class More:
             self.row(a.get_display_name(), "Hidden from All Apps", self.button("Show", lambda a=a: (C.hide_app(a, False), self.show_panel("launcher")), False), None)
 
     # ------------------------------------------------------------------ AI (any provider you choose)
+    def ai_signin(self):
+        from velthon import ai
+        btn = getattr(self, "signin_btn", None)
+        if btn is not None:
+            btn.set_sensitive(False)
+            btn.set_label("Waiting for sign-in in the browser…")
+
+        def work():
+            try:
+                ai.openrouter_signin()
+                ok, msg = True, "Signed in. VELTHON AI is ready: ask it anything."
+            except Exception as e:
+                ok, msg = False, C.friendly_error(str(e), "AI sign-in")
+            GLib.idle_add(done, ok, msg)
+
+        def done(ok, msg):
+            self.toast(msg)
+            self.show_panel("ai")
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
     def p_ai(self):
         from velthon import ai
         self.clear("AI")
@@ -844,6 +865,12 @@ class More:
         prov.connect("changed", pick)
         self.row("AI service", "Ask from the desktop's Ask AI box or the VELTHON AI app. Your key stays on this laptop "
                  "and is only sent to the service you pick.", prov, "AI")
+        signed = cfg.get("provider") == "openrouter" and cfg.get("keys", {}).get("openrouter")
+        sb = self.button("Sign in again" if signed else "Sign in", self.ai_signin, not signed)
+        self.signin_btn = sb
+        self.row("Sign in instead of a key", "Sign in on OpenRouter's page with Google, GitHub or email: VELTHON gets "
+                 "its own key by itself and starts with a free AI model. Your password is typed only on their page.",
+                 sb, "Contacts")
         p = ai.provider_info(cfg.get("provider", ""))
         if not p:
             self.ollama_rows()
