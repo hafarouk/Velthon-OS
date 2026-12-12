@@ -153,7 +153,7 @@ def install_flatpak(path):
     p = subprocess.run(["flatpak", "install", "--user", "-y", "--noninteractive", flag, path], capture_output=True, text=True)
     new = [a for a in flatpak_apps() if a not in before]
     if p.returncode != 0 and not new:
-        return False, "It wasn't installed: " + ((p.stderr or p.stdout).strip().splitlines() or ["unknown error"])[-1]
+        return False, "It wasn't installed. " + C.friendly_error(p.stderr or p.stdout, "install")
     for a in new or []:
         record({"key": "flatpak:" + a, "kind": "flatpak", "name": a, "app": a})
     return True, "Installed. It's in All Apps."

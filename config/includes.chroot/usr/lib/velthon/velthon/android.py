@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 import gi
 
@@ -126,14 +127,56 @@ class Wizard(Gtk.Window):
         self.pulse = GLib.timeout_add(150, lambda: (self.bar.pulse(), True)[1])
         typ = "GAPPS" if gapps else "VANILLA"
 
+        what = "Android with Google Play" if gapps else "Android"
+        self.status.set_text(f"Getting ready to download {what}…")
+        started = time.time()
+
+        def show(line):
+            """A friendly message for each step; the technical output only goes to the log."""
+            import re
+            m = re.search(r"([\d.]+)\s*MB\s*/\s*([\d.]+)\s*MB(?:\s+([\d.]+)\s*(MB|kB)/s)?", line)
+            if m:
+                done, total = float(m.group(1)), float(m.group(2)) or 1
+                speed = float(m.group(3) or 0) / (1000 if m.group(4) == "kB" else 1)
+                if self.pulse:
+                    GLib.source_remove(self.pulse)
+                    self.pulse = None
+                self.bar.set_fraction(min(1, done / total))
+                left = (total - done) / speed if speed > 0.05 else 0
+                eta = f" · about {max(1, round(left / 60))} min left" if left else ""
+                self.status.set_text(f"Downloading {what}… {round(100 * done / total)}%  ({done:.0f} of {total:.0f} MB){eta}")
+                return False
+            low = line.lower()
+            for key, msg in (("validat", "Checking the download…"), ("extract", "Unpacking Android…"),
+                             ("unpack", "Unpacking Android…"), ("starting the android", "Starting Android…"),
+                             ("init", None), ("done", "Almost ready…")):
+                if key in low and msg:
+                    if not self.pulse:
+                        self.pulse = GLib.timeout_add(150, lambda: (self.bar.pulse(), True)[1])
+                    self.status.set_text(msg)
+                    return False
+            if time.time() - started > 90 and "Downloading" not in self.status.get_text():
+                self.status.set_text(f"Setting up {what}… this can take 15–40 minutes on a slow connection.")
+            return False
+
         def work():
-            p = subprocess.Popen(["pkexec", "/usr/lib/velthon/velthon-android-root", typ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            p = subprocess.Popen(["pkexec", "/usr/lib/velthon/velthon-android-root", typ], stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, bufsize=1)
             self.log = []
-            for line in p.stdout:
-                line = line.strip()
-                if line:
-                    self.log.append(line)
-                    GLib.idle_add(self.status.set_text, line[-120:])
+            buf = ""
+            while True:
+                ch = p.stdout.read(1)
+                if not ch:
+                    break
+                if ch in "\r\n":           # downloads redraw their progress with \r, not new lines
+                    line = buf.strip()
+                    buf = ""
+                    if line:
+                        if ch == "\n":
+                            self.log.append(line)
+                        GLib.idle_add(show, line)
+                else:
+                    buf += ch
             ok = p.wait() == 0
             try:
                 open(os.path.expanduser("~/android-setup.log"), "w").write("\n".join(self.log) + "\n")
@@ -143,7 +186,9 @@ class Wizard(Gtk.Window):
         threading.Thread(target=work, daemon=True).start()
 
     def finish(self, ok, gapps):
-        GLib.source_remove(self.pulse)
+        if self.pulse:
+            GLib.source_remove(self.pulse)
+            self.pulse = None
         if not ok:
             self.clear()
             self.label("Couldn’t set up Android", "a-h1")
@@ -158,13 +203,15 @@ class Wizard(Gtk.Window):
             elif "not authorized" in low or "dismissed" in low:
                 why = "The administrator password wasn't accepted."
             else:
-                why = "Something went wrong while setting up Android. The details are below and saved in your Home folder (android-setup.log)."
+                why = "Something went wrong while setting up Android. Try again; if it happens again, send VELTHON the file android-setup.log from your Home folder."
             self.label(why, "a-txt")
             d = Gtk.Label(label=tail, xalign=0)
             d.set_line_wrap(True)
             d.set_selectable(True)
             d.get_style_context().add_class("a-sub")
-            self.box.pack_start(d, False, False, 0)
+            more = Gtk.Expander(label="Technical details")
+            more.add(d)
+            self.box.pack_start(more, False, False, 0)
             b = Gtk.Button(label="Try again")
             b.connect("clicked", lambda *_: self.choose_view() or self.box.show_all())
             self.box.pack_start(b, False, False, 0)
@@ -203,7 +250,7 @@ def install_apk(path):
     r = subprocess.run(["waydroid", "app", "install", path], capture_output=True, text=True)
     ok = r.returncode == 0
     C.run("notify-send", "-i", "android", "Android app installed" if ok else "Couldn’t install the app",
-          "Find it in All Apps → Android" if ok else (r.stderr or r.stdout)[-160:])
+          "Find it in All Apps → Android" if ok else C.friendly_error(r.stderr or r.stdout, "Android app"))
 
 
 def main():

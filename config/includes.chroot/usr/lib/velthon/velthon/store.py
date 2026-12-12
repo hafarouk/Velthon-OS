@@ -514,7 +514,7 @@ class Store(Gtk.Window):
             self.after_android = False
             C.run("velthon-android", "--gapps")          # Google Play straight after Android is added
         subprocess.Popen(["notify-send", "-a", "App Center", name + (" is ready" if ok else " didn't install"),
-                          "Find it in All Apps." if ok else (out.strip().splitlines() or ["Check the internet connection."])[-1]])
+                          "Find it in All Apps." if ok else C.friendly_error(out, name)])
         self.show_cat(self.cat)
         return False
 

@@ -279,7 +279,7 @@ class More:
             return
 
         def done(code, out):
-            self.toast(f"{full or user} can now sign in." if code == 0 else "Couldn't add that person: " + out.strip()[-120:])
+            self.toast(f"{full or user} can now sign in." if code == 0 else "Couldn't add that person. " + C.friendly_error(out, "add person"))
             self.p_users()
             self.body.show_all()
         self.admin("adduser", user, full, stdin=pw + "\n", done=done)
@@ -342,7 +342,7 @@ class More:
 
         def done(code, out):
             self.toast(f"Work profile “{name}” is ready. Sign out and choose it to set up your work accounts." if code == 0
-                       else "Couldn't create the work profile: " + out.strip()[-120:])
+                       else "Couldn't create the work profile. " + C.friendly_error(out, "work profile"))
         self.admin("adduser", user, name, stdin=pw + "\n", done=done)
 
     # ------------------------------------------------------------------ Modes and Dock styles
@@ -758,7 +758,7 @@ class More:
                 v = out.strip().splitlines()[-1].replace("UPDATED", "").strip() if out.strip() else ""
                 self.set_upd(f"Update installed{' — VELTHON ' + v if v else ''}. Sign out and in again (or restart) to see it.")
             else:
-                self.set_upd("That update didn't install: " + (out.strip().splitlines() or ["unknown error"])[-1])
+                self.set_upd("That update didn't install. " + C.friendly_error(out, "update"))
         self.admin("update-file", path, done=done)
 
     # ------------------------------------------------------------------ VIP, hidden apps, quiet hours (launcher)
@@ -947,7 +947,7 @@ class More:
         def installed(code, out):
             if code != 0 and not os.path.exists("/usr/local/bin/ollama"):
                 btn.set_sensitive(True)
-                self.ol_status.set_text((out.strip().splitlines() or ["Ollama wasn't installed."])[-1])
+                self.ol_status.set_text("Ollama wasn't installed. " + C.friendly_error(out, "ollama"))
                 return False
             self.ol_status.set_text(f"Downloading the {model} model…")
             pull()

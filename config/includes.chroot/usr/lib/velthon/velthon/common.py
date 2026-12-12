@@ -1047,3 +1047,30 @@ def velthon_menu(ev):
     m.show_all()
     m.popup_at_pointer(ev)
     return m
+
+
+def friendly_error(out, what="That"):
+    """A plain-language reason for a failed task; the technical output is kept in ~/.cache/velthon/errors.log."""
+    text = (out or "").strip()
+    try:
+        os.makedirs(os.path.join(HOME, ".cache", "velthon"), exist_ok=True)
+        with open(os.path.join(HOME, ".cache", "velthon", "errors.log"), "a") as f:
+            import time as _t
+            f.write(f"--- {_t.strftime('%Y-%m-%d %H:%M')} {what}\n{text[-4000:]}\n")
+    except OSError:
+        pass
+    low = text.lower()
+    if any(k in low for k in ("not authorized", "dismissed", "authentication failure")):
+        return "The password wasn't accepted, so nothing was changed."
+    if any(k in low for k in ("no space left", "errno 28", "not enough free space", "disk full")):
+        return "There isn't enough free space. Free some in Settings › Storage › Free up space."
+    if any(k in low for k in ("could not resolve", "temporary failure", "failed to fetch", "connection", "timed out",
+                              "network is unreachable", "urlopen", "name or service not known", "403", "404")):
+        return "It couldn't reach the internet or the download server. Check the Wi-Fi and try again."
+    if "could not get lock" in low or "dpkg was interrupted" in low or "lock-frontend" in low:
+        return "Another install or update is running. Try again in a few minutes."
+    if "unmet dependencies" in low or "broken packages" in low or "held broken" in low:
+        return "Something it needs couldn't be added. Install the latest VELTHON update, then try again."
+    if "not a valid" in low or "corrupt" in low or "invalid" in low:
+        return "The file looks damaged or isn't the right kind of file."
+    return "Something went wrong. Try again; the details were saved for VELTHON support."
