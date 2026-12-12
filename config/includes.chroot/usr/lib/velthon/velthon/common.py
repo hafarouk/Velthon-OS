@@ -670,16 +670,16 @@ def vicon_pixbuf(name, size, color, style=None):
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
                    f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{bg}" fill-opacity="{op}"/>'
                    f'<rect x="2.6" y="2.6" width="42.8" height="42.8" rx="12.4" fill="none" stroke="{fg}" stroke-opacity="0.55" stroke-width="1.1"/>'
-                   f'<text x="24" y="32" text-anchor="middle" font-family="Noto Sans" font-weight="600" font-size="22" fill="{fg}">{ch}</text></svg>')
+                   f'<text x="24" y="32" text-anchor="middle" font-family="Noto Sans" font-weight="400" font-size="22" fill="{fg}">{ch}</text></svg>')
         elif (style or icon_style()) == "tiles":
             base = _tile_color(ch)
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 48 48">'
                    f'<rect x="2" y="2" width="44" height="44" rx="13" fill="{base}"/>'
-                   f'<text x="24" y="32.5" text-anchor="middle" font-family="Inter" font-weight="700" font-size="24" fill="#FFFFFF">{ch}</text></svg>')
+                   f'<text x="24" y="32.5" text-anchor="middle" font-family="Inter" font-weight="400" font-size="24" fill="#FFFFFF">{ch}</text></svg>')
         else:
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">'
                    f'<rect x="3" y="3" width="18" height="18" rx="5.5" stroke="{color}" stroke-width="1.6"/>'
-                   f'<text x="12" y="16.3" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10.5" fill="{color}">{ch}</text></svg>')
+                   f'<text x="12" y="16.3" text-anchor="middle" font-family="Inter" font-weight="400" font-size="10.5" fill="{color}">{ch}</text></svg>')
         loader = GdkPixbuf.PixbufLoader.new_with_type("svg")
         loader.write(svg.encode())
         loader.close()

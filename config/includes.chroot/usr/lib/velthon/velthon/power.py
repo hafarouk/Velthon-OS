@@ -109,7 +109,7 @@ class Power(Gtk.Window):
                     min-width: 84px; min-height: 84px; }}
         .pw-btn:hover .pw-ring, .pw-btn:focus .pw-ring {{ background: rgba(255,255,255,0.22); border-color: {acc}; }}
         .pw-btn.pw-danger:hover .pw-ring, .pw-btn.pw-danger:focus .pw-ring {{ background: rgba(229,72,77,0.45); border-color: #E5484D; }}
-        .pw-lab {{ color: #FFFFFF; font-size: 14px; font-weight: 500; }}
+        .pw-lab {{ color: #FFFFFF; font-size: 14px; font-weight: 400; }}
         .pw-link {{ background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px;
                     padding: 6px 16px; color: #FFFFFF; box-shadow: none; }}
         .pw-link:hover, .pw-link:focus {{ background: rgba(255,255,255,0.18); border-color: {acc}; }}

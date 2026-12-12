@@ -91,18 +91,18 @@ class Store(Gtk.Window):
         C.apply_css(f"""
         window {{ background: {t['bg']}; }}
         .ap-side {{ background: {t['surface']}; border-right: 1px solid {t['edge']}; }}
-        .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
+        .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 400; }}
         .ap-cat {{ color: {t['muted']}; font-size: 13px; background: transparent; border: none; box-shadow: none; padding: 6px 12px; border-radius: 8px; }}
         .ap-cat.on {{ color: {t['text']}; background: alpha({t['accent']}, 0.16); }}
         .ap-row {{ padding: 14px 6px; border-bottom: 1px solid {t['edge']}; }}
-        .ap-name {{ color: {t['text']}; font-size: 14px; font-weight: 600; }}
+        .ap-name {{ color: {t['text']}; font-size: 14px; font-weight: 400; }}
         .ap-desc {{ color: {t['muted']}; font-size: 12px; }}
         .ap-size {{ color: {t['muted']}; font-size: 11px; }}
-        .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; font-weight: 600; box-shadow: none; }}
+        .ap-get {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; font-weight: 400; box-shadow: none; }}
         .ap-open {{ background: alpha({t['text']}, 0.08); color: {t['text']}; border: none; border-radius: 999px; padding: 2px 18px; min-height: 26px; box-shadow: none; }}
         .ap-note {{ color: {t['muted']}; font-size: 12px; }}
         .ap-acc {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 14px; padding: 14px; }}
-        .ap-acc-t {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
+        .ap-acc-t {{ color: {t['text']}; font-size: 15px; font-weight: 400; }}
         """)
         self.connect("destroy", Gtk.main_quit)
         root = Gtk.Box()

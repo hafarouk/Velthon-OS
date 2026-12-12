@@ -45,10 +45,10 @@ class Home(Gtk.Window):
         self.light = C.settings().get("wallpaper", "dusk") in C.LIGHT_WALLPAPERS
         C.apply_css(f"""
         .h-clock {{ font-family: "Sofia Sans Extra Condensed", Inter; font-size: 128px; color: #FFFFFF; text-shadow: 0 2px 18px rgba(0,0,0,0.45); }}
-        .h-date {{ color: {t['accent']}; font-size: 15px; letter-spacing: 1px; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }}
+        .h-date {{ color: {t['accent']}; font-size: 15px; letter-spacing: 1px; font-weight: 400; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }}
         .h-wx {{ color: rgba(255,255,255,0.95); font-size: 15px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         .h-pill {{ background: rgba(0,0,0,0.36); border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 9px 16px; color: rgba(255,255,255,0.8); font-size: 13px; }}
-        .h-setup {{ background: alpha({t['accent']}, 0.92); border-radius: 18px; padding: 8px 16px; color: {t['ink']}; font-size: 13px; font-weight: 600; }}
+        .h-setup {{ background: alpha({t['accent']}, 0.92); border-radius: 18px; padding: 8px 16px; color: {t['ink']}; font-size: 13px; font-weight: 400; }}
         .h-greet {{ color: rgba(255,255,255,0.92); font-size: 16px; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }}
         """ + ("""
         .h-clock { color: #15130F; text-shadow: none; }
@@ -70,7 +70,7 @@ class Home(Gtk.Window):
         .vc-sep {{ color: {accent}; font-size: 18px; font-weight: 300; margin: 0 12px; }}
         .vc-greet {{ color: {muted}; font-size: 15px; text-shadow: {shade}; }}
         .vc-hi {{ color: {ink}; font-size: 20px; font-weight: 400; text-shadow: {shade}; }}
-        .vc-when {{ color: {accent}; font-size: 16px; font-weight: 600; }}
+        .vc-when {{ color: {accent}; font-size: 16px; font-weight: 400; }}
         .vc-what {{ color: {ink}; font-size: 16px; text-shadow: {shade}; }}
         .vc-bar {{ color: {muted}; margin: 0 12px; font-size: 18px; font-weight: 300; }}
         """)

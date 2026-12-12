@@ -66,13 +66,13 @@ class Today(Gtk.Box):
         self.set_size_request(WIDTH, -1)
         C.apply_css(f"""
         .td-card {{ background: rgba(12,14,22,0.46); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; padding: 12px 14px; }}
-        .td-head {{ color: {t['accent']}; font-size: 11px; font-weight: 600; letter-spacing: 1px; }}
+        .td-head {{ color: {t['accent']}; font-size: 11px; font-weight: 400; letter-spacing: 1px; }}
         .td-big {{ color: #FFFFFF; font-size: 30px; font-weight: 300; }}
         .td-txt {{ color: rgba(255,255,255,0.92); font-size: 14px; }}
         .td-sub {{ color: rgba(255,255,255,0.62); font-size: 12px; }}
-        .td-when {{ color: {t['accent']}; font-size: 13px; font-weight: 600; }}
+        .td-when {{ color: {t['accent']}; font-size: 13px; font-weight: 400; }}
         .td-chip {{ background: rgba(255,255,255,0.08); border-radius: 12px; padding: 6px 8px; }}
-        .td-chipv {{ color: #FFFFFF; font-size: 12px; font-weight: 500; }}
+        .td-chipv {{ color: #FFFFFF; font-size: 12px; font-weight: 400; }}
         .td-ask {{ background: rgba(255,255,255,0.10); border: 1px solid alpha({t['accent']}, 0.55); border-radius: 22px; padding: 9px 14px; }}
         .td-ask label {{ color: rgba(255,255,255,0.85); font-size: 14px; }}
         """)
@@ -350,8 +350,8 @@ class MonthCard(Card):
     def __init__(self):
         super().__init__("This month", "Calendar", lambda: C.run("velthon-calendar"))
         C.apply_css(f".td-day {{ color: rgba(255,255,255,0.85); font-size: 12px; min-width: 30px; min-height: 22px; }}"
-                    f" .td-today {{ background: {C.theme()['accent']}; color: {C.theme()['ink']}; border-radius: 11px; font-weight: 600; }}"
-                    f" .td-busy {{ color: {C.theme()['accent']}; font-weight: 600; }}"
+                    f" .td-today {{ background: {C.theme()['accent']}; color: {C.theme()['ink']}; border-radius: 11px; font-weight: 400; }}"
+                    f" .td-busy {{ color: {C.theme()['accent']}; font-weight: 400; }}"
                     " .td-dim { color: rgba(255,255,255,0.45); font-size: 11px; min-width: 30px; }")
         self.grid = Gtk.Grid(row_spacing=2, column_spacing=2)
         self.box.pack_start(self.grid, False, False, 0)
@@ -584,7 +584,7 @@ class Quick(Gtk.Box):
         self.set_halign(Gtk.Align.START)
         self.set_margin_top(16)
         C.apply_css("""
-        .qk-lab { font-size: 11px; font-weight: 600; letter-spacing: 1px; min-width: 64px; }
+        .qk-lab { font-size: 11px; font-weight: 400; letter-spacing: 1px; min-width: 64px; }
         .qk-recent { color: #8FD0FF; } .qk-vip { color: #F2B640; } .qk-quick { color: rgba(255,255,255,0.75); }
         .qk-btn { background: rgba(12,14,22,0.40); border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; padding: 4px; }
         .qk-btn:hover { background: rgba(255,255,255,0.16); }

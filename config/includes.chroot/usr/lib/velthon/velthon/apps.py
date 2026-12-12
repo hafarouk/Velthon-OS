@@ -56,19 +56,19 @@ class App(Gtk.Window):
         C.apply_css(f"""
         .ap-main {{ background: {t['bg']}; }}
         .ap-side {{ background: {t['surface']}; }}
-        .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
+        .ap-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 400; }}
         .ap-big {{ color: {t['text']}; font-family: 'Sofia Sans Extra Condensed', Inter; font-size: 80px; }}
-        .ap-mid {{ color: {t['text']}; font-size: 18px; font-weight: 600; }}
+        .ap-mid {{ color: {t['text']}; font-size: 18px; font-weight: 400; }}
         .ap-txt {{ color: {t['text']}; font-size: 14px; }}
         .ap-sub {{ color: {t['muted']}; font-size: 12px; }}
         .ap-h2 {{ color: {t['accent']}; font-size: 11px; letter-spacing: 1px; }}
         .ap-card {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 10px; padding: 7px 12px; }}
-        .ap-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 3px 12px; font-weight: 600; box-shadow: none; }}
+        .ap-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 3px 12px; font-weight: 400; box-shadow: none; }}
         .ap-btn2 {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; padding: 3px 12px; box-shadow: none; }}
         .ap-day {{ color: {t['text']}; border-radius: 12px; padding: 6px; background: transparent; border: none; box-shadow: none; }}
         .ap-day:hover {{ background: alpha({t['accent']}, 0.14); }}
         .ap-day.other {{ color: alpha({t['muted']}, 0.5); }}
-        .ap-day.today {{ background: {t['accent']}; color: {t['ink']}; font-weight: 600; }}
+        .ap-day.today {{ background: {t['accent']}; color: {t['ink']}; font-weight: 400; }}
         .ap-day.sel {{ border: 1px solid {t['accent']}; }}
         .ap-dot {{ color: {t['accent']}; font-size: 9px; }}
         .ap-tab {{ color: {t['muted']}; background: transparent; border: none; box-shadow: none; padding: 6px 14px; border-radius: 10px; }}

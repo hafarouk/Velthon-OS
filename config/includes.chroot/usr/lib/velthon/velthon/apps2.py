@@ -71,8 +71,8 @@ class Calculator(App):
         .ca-res {{ color: {t['text']}; font-size: 44px; font-weight: 300; }}
         .ca-key {{ background: {t['card']}; color: {t['text']}; border: 1px solid {t['edge']}; border-radius: 16px; font-size: 20px; box-shadow: none; }}
         .ca-key:hover {{ background: alpha({t['accent']}, 0.12); }}
-        .ca-op {{ color: {t['accent']}; font-weight: 600; }}
-        .ca-eq {{ background: {t['accent']}; color: {t['ink']}; font-weight: 600; border: none; }}
+        .ca-op {{ color: {t['accent']}; font-weight: 400; }}
+        .ca-eq {{ background: {t['accent']}; color: {t['ink']}; font-weight: 400; border: none; }}
         """)
         self.expr, self.just = "", False
         self.history = load("calculator.json", [])
@@ -189,8 +189,8 @@ class Recorder(App):
         os.makedirs(self.DIR, exist_ok=True)
         t = self.t
         C.apply_css(f"""
-        .rc-time {{ color: {t['text']}; font-family: 'Roboto Condensed', Inter; font-size: 56px; font-weight: 600; }}
-        .rc-rec {{ background: #E5484D; color: #FFFFFF; border-radius: 40px; border: none; box-shadow: none; min-width: 80px; min-height: 80px; font-weight: 600; }}
+        .rc-time {{ color: {t['text']}; font-family: 'Roboto Condensed', Inter; font-size: 56px; font-weight: 400; }}
+        .rc-rec {{ background: #E5484D; color: #FFFFFF; border-radius: 40px; border: none; box-shadow: none; min-width: 80px; min-height: 80px; font-weight: 400; }}
         .rc-rec.on {{ background: {t['card']}; color: #E5484D; border: 2px solid #E5484D; }}
         .rc-dot {{ color: #E5484D; font-size: 13px; }}
         """)
@@ -360,7 +360,7 @@ class Help(App):
         self.set_default_size(820, 560)
         t = self.t
         C.apply_css(f"""
-        .hp-key {{ color: {t['text']}; background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 8px; padding: 3px 9px; font-weight: 600; font-size: 12px; }}
+        .hp-key {{ color: {t['text']}; background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 8px; padding: 3px 9px; font-weight: 400; font-size: 12px; }}
         """)
         box = Gtk.Box()
         side = Gtk.ListBox(); side.get_style_context().add_class("ap-side"); side.set_size_request(220, -1)
@@ -380,7 +380,7 @@ class Help(App):
                 kl = self.label(k, "hp-key" if title == "Keyboard shortcuts" else "ap-mid", xalign=0)
                 if title != "Keyboard shortcuts":
                     kl.get_style_context().remove_class("ap-mid"); kl.get_style_context().add_class("ap-txt")
-                    kl.set_markup(f"<b>{GLib.markup_escape_text(k)}</b>")
+                    kl.set_text(k)
                 kl.set_halign(Gtk.Align.START); kl.set_valign(Gtk.Align.START)
                 cell = Gtk.Box(); cell.set_size_request(230 if title == "Keyboard shortcuts" else 200, -1)
                 cell.pack_start(kl, False, False, 0)

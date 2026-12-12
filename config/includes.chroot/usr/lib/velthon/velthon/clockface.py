@@ -34,7 +34,7 @@ class Clock(Gtk.DrawingArea):
         lay = PangoCairo.create_layout(ctx_or_widget) if not isinstance(ctx_or_widget, Gtk.Widget) else ctx_or_widget.create_pango_layout("")
         fd = Pango.FontDescription()
         fd.set_family(FAMILY)
-        fd.set_weight(Pango.Weight.SEMIBOLD)
+        fd.set_weight(Pango.Weight.NORMAL)      # no bold anywhere (the owner's wish)
         fd.set_absolute_size(size * Pango.SCALE)
         lay.set_font_description(fd)
         attrs = Pango.AttrList()

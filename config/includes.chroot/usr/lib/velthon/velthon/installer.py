@@ -273,11 +273,11 @@ class Installer(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window {{ background: {t['surface']}; }}
-        .in-title {{ color: {t['text']}; font-size: 18px; font-weight: 600; }}
-        .in-kind {{ color: {t['accent']}; font-size: 12px; font-weight: 600; letter-spacing: 1px; }}
+        .in-title {{ color: {t['text']}; font-size: 18px; font-weight: 400; }}
+        .in-kind {{ color: {t['accent']}; font-size: 12px; font-weight: 400; letter-spacing: 1px; }}
         .in-fact {{ color: {t['muted']}; font-size: 13px; }}
         .in-warn {{ color: {t['text']}; font-size: 13px; background: {C.with_alpha(t['accent'], 0.10)}; border-radius: 10px; padding: 10px 12px; }}
-        .in-go {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 16px; padding: 4px 18px; font-weight: 600; }}
+        .in-go {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 16px; padding: 4px 18px; font-weight: 400; }}
         """)
         kind, what, risk = kind_of(path)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)

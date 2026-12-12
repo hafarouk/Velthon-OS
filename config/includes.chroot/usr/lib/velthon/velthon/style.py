@@ -14,13 +14,13 @@ waybar = f"""
 * {{ font-family: Inter, "Font Awesome", sans-serif; font-size: 13px; min-height: 0; border: none; border-radius: 0; }}
 window#waybar {{ background: {bar_bg}; color: {t['text']}; }}
 #image.velthon {{ padding: 0 10px 0 14px; }}
-#custom-app {{ font-weight: 600; padding: 0 10px; }}
+#custom-app {{ font-weight: 400; padding: 0 10px; }}
 #custom-search, #custom-android, #custom-control, #pulseaudio, #network, #bluetooth, #battery, #clock, #tray {{ padding: 0 9px; color: {t['text']}; }}
 #custom-control {{ color: {t['accent']}; }}
 #battery.warning {{ color: #E5A50A; }}
 #battery.critical {{ color: #E5484D; }}
 #battery.charging {{ color: {t['accent']}; }}
-#clock {{ padding-right: 14px; font-weight: 500; }}
+#clock {{ padding-right: 14px; font-weight: 400; }}
 tooltip {{ background: {t['surface']}; border: 1px solid {t['edge']}; border-radius: 10px; }}
 tooltip label {{ color: {t['text']}; }}
 """
@@ -30,7 +30,7 @@ swaync = f"""
 /* one clean panel; sections divided by thin lines, no boxes */
 .control-center {{ background: {C.with_alpha(t['glass'], 0.97)}; border: 1px solid {t['edge']}; border-radius: 16px; color: {t['text']}; margin: 6px; padding: 6px 4px; }}
 .control-center .widget-title {{ margin: 6px 14px 2px 14px; }}
-.control-center .widget-title > label {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
+.control-center .widget-title > label {{ color: {t['text']}; font-size: 15px; font-weight: 400; }}
 .control-center .widget-title > button {{ background: transparent; color: {t['accent']}; border: none; box-shadow: none; font-size: 12px; padding: 2px 6px; }}
 .control-center .widget-title > button:hover {{ background: alpha({t['accent']}, 0.12); border-radius: 8px; }}
 .widget-dnd {{ margin: 4px 14px 8px 14px; padding-bottom: 10px; border-bottom: 1px solid {t['edge']}; }}
@@ -55,7 +55,7 @@ scale slider {{ background: #FFFFFF; min-width: 14px; min-height: 14px; border-r
 .control-center .notification-row .notification-background {{ background: transparent; border: none; box-shadow: none; padding: 0; margin: 0 8px; }}
 .control-center .notification-row .notification-background .notification {{ background: transparent; border: none; border-bottom: 1px solid {t['edge']};
    border-radius: 0; box-shadow: none; padding: 8px 6px; color: {t['text']}; }}
-.notification .summary {{ color: {t['text']}; font-weight: 600; font-size: 13px; }}
+.notification .summary {{ color: {t['text']}; font-weight: 400; font-size: 13px; }}
 .notification .body {{ color: {t['muted']}; font-size: 12px; }}
 .notification .time {{ color: {t['muted']}; font-size: 11px; margin-right: 6px; }}
 .notification-row .close-button {{ background: transparent; color: {t['muted']}; border: none; box-shadow: none; }}
@@ -123,7 +123,7 @@ button:not(.flat):not(.suggested-action):not(.destructive-action):not(.titlebutt
 button:not(.flat):not(.suggested-action):not(.destructive-action):not(.titlebutton):hover {{ background-color: alpha({t['accent']}, 0.14); border-color: alpha({t['accent']}, 0.55); }}
 button label, button:disabled label {{ color: inherit; }}
 button:disabled {{ color: alpha({t['text']}, 0.55); }}
-button.default, dialog .dialog-action-area button.default, .dialog-action-box button.default {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; font-weight: 600; }}
+button.default, dialog .dialog-action-area button.default, .dialog-action-box button.default {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; font-weight: 400; }}
 button.default:hover {{ background-color: shade({t['accent']}, 1.08); }}
 button.destructive-action {{ background: #E5484D; color: #FFFFFF; border: none; }}
 entry {{ border-radius: 9px; }}
@@ -139,6 +139,8 @@ menuitem, menuitem label, menu menuitem label, popover label, popover modelbutto
 menuitem:disabled label {{ color: {t['muted']}; }}
 menu arrow, .menu arrow, menu > arrow {{ background-color: {t['surface']}; color: {t['text']}; border: none; min-height: 16px; }}
 tooltip label, tooltip * {{ color: #FFFFFF; }}
+* {{ font-weight: normal; }}
+label, .title, headerbar .title, .heading, button, entry, menuitem, row label, tab label {{ font-weight: normal; }}
 menuitem:hover {{ background: alpha({t['accent']}, 0.16); color: {t['text']}; }}
 menu, .menu, .context-menu {{ padding: 4px; border: 1px solid @borders; }}
 menuitem {{ padding: 5px 10px; border-radius: 6px; }}
@@ -187,6 +189,7 @@ if os.path.exists(rc):
     if "velthon-ai" not in x and "<keyboard>" in x:
         x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="W-j"><action name="Execute" command="velthon-ai"/></keybind>'
                       '\n    <keybind key="W-S-j"><action name="Execute" command="velthon-ai --listen"/></keybind>', 1)
+    x = x.replace("<weight>bold</weight>", "")          # no bold window titles
     open(rc, "w").write(x)
 
 # menu-bar clock: 12 or 24 hours (Settings › Date & time)

@@ -117,7 +117,7 @@ class Bar(Gtk.Window):
                       padding: 4px 14px; color: {t["muted"]}; font-size: 13px; }}
         .vb-tray {{ color: {t["text"]}; font-size: 13px; }}
         .vb-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 13px; color: {t["text"]}; }}
-        .vb-time {{ color: {t["text"]}; font-size: 12px; font-weight: 600; }}
+        .vb-time {{ color: {t["text"]}; font-size: 12px; font-weight: 400; }}
         .vb-date {{ color: {t["muted"]}; font-size: 11px; }}
         .vb-pill {{ background: {C.with_alpha(t["glass"], 0.85)}; border: 1px solid {t["edge"]}; border-radius: 18px; padding: 4px 12px; }}
         .vb-sep {{ background: {t["edge"]}; min-width: 1px; min-height: 1px; margin: 6px 4px; }}

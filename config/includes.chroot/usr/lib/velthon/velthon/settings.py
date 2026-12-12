@@ -60,12 +60,12 @@ class Settings(More, Gtk.Window):
         C.apply_css(f"""
         .st-side {{ background: {t['surface']}; }}
         .st-main {{ background: {t['bg']}; }}
-        .st-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
+        .st-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 400; }}
         .st-h2 {{ color: {t['accent']}; font-size: 11px; letter-spacing: 1px; }}
         .st-row {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 10px; padding: 7px 12px; }}
         .st-txt {{ color: {t['text']}; font-size: 13px; }}
         .st-sub {{ color: {t['muted']}; font-size: 11px; }}
-        .st-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 3px 12px; font-weight: 600; box-shadow: none; }}
+        .st-btn {{ background: {t['accent']}; color: {t['ink']}; border-radius: 12px; border: none; padding: 3px 12px; font-weight: 400; box-shadow: none; }}
         .st-btn2 {{ background: {t['card']}; color: {t['text']}; border-radius: 12px; border: 1px solid {t['edge']}; padding: 3px 12px; box-shadow: none; }}
         .st-swatch {{ border-radius: 16px; border: 2px solid transparent; padding: 8px; }}
         .st-swatch.on {{ border-color: {t['accent']}; }}

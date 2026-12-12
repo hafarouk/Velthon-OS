@@ -51,13 +51,13 @@ class Wizard(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window {{ background: {t['bg']}; }}
-        .a-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 600; }}
+        .a-h1 {{ color: {t['text']}; font-size: 20px; font-weight: 400; }}
         .a-txt {{ color: {t['muted']}; font-size: 13px; }}
-        .a-btn {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 12px; padding: 6px 16px; font-weight: 600; box-shadow: none; }}
+        .a-btn {{ background: {t['accent']}; color: {t['ink']}; border: none; border-radius: 12px; padding: 6px 16px; font-weight: 400; box-shadow: none; }}
         .a-sub {{ color: {t['muted']}; font-size: 11px; font-family: monospace; }}
         .a-choice {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 16px; padding: 14px; }}
         .a-choice:hover {{ border-color: {t['accent']}; }}
-        .a-t {{ color: {t['text']}; font-size: 15px; font-weight: 600; }}
+        .a-t {{ color: {t['text']}; font-size: 15px; font-weight: 400; }}
         progressbar progress {{ background: {t['accent']}; border-radius: 4px; }}
         """)
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

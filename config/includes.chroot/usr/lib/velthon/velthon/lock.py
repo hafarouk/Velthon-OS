@@ -48,18 +48,18 @@ CSS = f"""
 .lk-info {{ color: #9CCBF5; }}
 .lk-icon {{ font-family: FontAwesome, "Font Awesome 6 Free", "Font Awesome"; font-size: 15px; }}
 .lk-sep {{ color: {GOLD}; font-size: 18px; font-weight: 300; margin: 0 12px; }}
-.lk-when {{ color: {GOLD}; font-size: 17px; font-weight: 600; }}
+.lk-when {{ color: {GOLD}; font-size: 17px; font-weight: 400; }}
 .lk-what {{ color: rgba(255,255,255,0.94); font-size: 17px; }}
-.lk-name {{ color: #FFFFFF; font-size: 16px; font-weight: 600; }}
+.lk-name {{ color: #FFFFFF; font-size: 16px; font-weight: 400; }}
 .lk-sub {{ color: rgba(255,255,255,0.55); font-size: 12px; }}
 .lk-entry {{ background: rgba(255,255,255,0.08); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22);
              border-radius: 12px; padding: 8px 14px; font-size: 16px; caret-color: {GOLD}; box-shadow: none; }}
 .lk-entry:focus {{ border-color: {GOLD}; }}
-.lk-go {{ background: {GOLD}; color: #14110A; border-radius: 12px; border: none; padding: 6px 16px; font-weight: 600; box-shadow: none; }}
+.lk-go {{ background: {GOLD}; color: #14110A; border-radius: 12px; border: none; padding: 6px 16px; font-weight: 400; box-shadow: none; }}
 .lk-go:hover {{ background: #F8C75E; }}
 .lk-show {{ color: rgba(255,255,255,0.7); font-size: 13px; }}
 .lk-show check {{ border-color: rgba(255,255,255,0.4); }}
-.lk-msg {{ color: #FF8A7A; font-size: 14px; font-weight: 600; }}
+.lk-msg {{ color: #FF8A7A; font-size: 14px; font-weight: 400; }}
 .lk-caps {{ color: {GOLD}; font-size: 13px; }}
 """
 
@@ -344,7 +344,7 @@ class LockView(Gtk.Overlay):
             cr.set_line_width(2)
             cr.stroke()
             if not face:
-                cr.select_font_face("Inter", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+                cr.select_font_face("Inter", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
                 cr.set_font_size(size * 0.44)
                 e = cr.text_extents(letter)
                 cr.move_to(size / 2 - e.width / 2 - e.x_bearing, size / 2 - e.height / 2 - e.y_bearing)

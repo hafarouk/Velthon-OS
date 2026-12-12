@@ -57,9 +57,9 @@ class Spaces(Gtk.Window):
         C.apply_css(f"""
         .sp-card {{ background: alpha({t['card']}, 0.96); border: 1px solid {t['edge']}; border-radius: 16px; padding: 14px; }}
         .sp-card:hover {{ border-color: {t['accent']}; }}
-        .sp-title {{ color: {t['text']}; font-size: 13px; font-weight: 600; }}
+        .sp-title {{ color: {t['text']}; font-size: 13px; font-weight: 400; }}
         .sp-app {{ color: {t['muted']}; font-size: 11px; }}
-        .sp-head {{ color: #FFFFFF; font-size: 20px; font-weight: 600; }}
+        .sp-head {{ color: #FFFFFF; font-size: 20px; font-weight: 400; }}
         .sp-hint {{ color: rgba(255,255,255,0.6); font-size: 12px; }}
         """)
         self.connect("draw", self.paint)

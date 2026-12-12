@@ -37,7 +37,7 @@ class DesktopItems(Gtk.Box):
         .dk-item.sel { background: rgba(242,182,64,0.22); }
         .dk-tile { background: linear-gradient(to bottom, rgba(30,30,34,0.88), rgba(10,10,12,0.88));
                    border: 1px solid rgba(242,182,64,0.45); border-radius: 18px; }
-        .dk-name { color: #FFFFFF; font-size: 13px; font-weight: 500; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
+        .dk-name { color: #FFFFFF; font-size: 13px; font-weight: 400; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
         """)
         self.flow = Gtk.FlowBox(orientation=Gtk.Orientation.VERTICAL)
         self.flow.set_selection_mode(Gtk.SelectionMode.NONE)

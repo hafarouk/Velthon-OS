@@ -47,17 +47,17 @@ class AllApps(Gtk.Window):
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; }}
-        .lp-title {{ color: {t['text']}; font-size: 15px; font-weight: 500; }}
-        .lp-tab {{ color: {t['muted']}; font-size: 16px; font-weight: 500; padding: 8px 6px; border-bottom: 3px solid transparent; }}
+        .lp-title {{ color: {t['text']}; font-size: 15px; font-weight: 400; }}
+        .lp-tab {{ color: {t['muted']}; font-size: 16px; font-weight: 400; padding: 8px 6px; border-bottom: 3px solid transparent; }}
         .lp-tab.on {{ color: {t['text']}; border-bottom-color: {t['accent']}; }}
         .lp-folder {{ background: linear-gradient(to bottom, {"rgba(255,255,255,0.80)" if not t['dark'] else "#1B1B1F"}, {"rgba(255,255,255,0.62)" if not t['dark'] else "#0B0B0D"});
                       border: 1.5px solid alpha({t['accent']}, 0.55); border-radius: 30px; padding: 14px;
                       box-shadow: 0 6px 18px rgba(0,0,0,0.35); }}
-        .lp-recent {{ color: #8FD0FF; font-size: 14px; font-weight: 500; margin-right: 6px; }}
+        .lp-recent {{ color: #8FD0FF; font-size: 14px; font-weight: 400; margin-right: 6px; }}
         .lp-vip {{ border: 2px solid #F2B640; }}
         .lp-star-big {{ color: #F2B640; font-size: 42px; }}
         .lp-badge {{ background: #F2B640; color: #14110A; border-radius: 12px; min-width: 24px; min-height: 24px; font-size: 13px; }}
-        .lp-head {{ color: {t['text']}; font-size: 26px; font-weight: 600; }}
+        .lp-head {{ color: {t['text']}; font-size: 26px; font-weight: 400; }}
         .lp-power {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 999px; padding: 10px; }}
         .lp-power:hover {{ background: rgba(229,72,77,0.45); }}
         .lp-search {{ font-size: 17px; padding: 10px 18px; border-radius: 16px; min-height: 26px; }}
