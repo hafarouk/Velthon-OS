@@ -192,7 +192,16 @@ def windows_install(pid):
             in ("exe", "msi", "nullsoft", "inno", "burn", "wix", "portable")]
     inst.sort(key=lambda i: {"x64": 0, "x86": 1}.get(i.get("Architecture"), 9))
     if not inst:
-        return False, ["no Windows installer that runs with Wine"]
+        try:
+            from velthon import official
+            o = official.lookup(man.get("PackageName", pid))
+        except Exception:
+            o = None
+        if o:
+            return False, [f"{o[0]} comes only from the Microsoft Store, which needs Windows. Use the official website as "
+                           "an app or its Android app (App Center shows both), or Windows mode if this laptop has it."]
+        return False, ["it comes only as a Microsoft Store package, which needs Windows (or Windows mode, where this "
+                       "laptop can run it)"]
     i = inst[0]
     url = i.get("InstallerUrl", "")
     if not url.startswith("https://"):
@@ -212,8 +221,44 @@ def windows_install(pid):
     sys.path.insert(0, "/usr/lib/velthon")
     from velthon import trust
     trust.remember(trust.digest(path))    # the user chose it in the Store; checksum matched the catalogue
-    subprocess.Popen(["velthon-exe", path])
-    return True, [f"{man.get('PackageName', pid)} by {man.get('Publisher', 'its publisher')} ({man.get('License', 'see the publisher')}) is opening"]
+    kind = (i.get("InstallerType") or man.get("InstallerType") or "").lower()
+    sw = dict(man.get("InstallerSwitches") or {}, **(i.get("InstallerSwitches") or {}))
+    silent = sw.get("Silent") or sw.get("SilentWithProgress") or {
+        "nullsoft": "/S", "inno": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-", "msi": "/qn /norestart",
+        "wix": "/qn /norestart", "burn": "/quiet /norestart"}.get(kind, "")
+    needs = windows_needs(man, i)
+    cmd = ["velthon-exe", "--space", pid.split(".")[-1] if "." in pid else pid, "--name", man.get("PackageName", pid)]
+    if silent and kind != "portable":
+        cmd += ["--silent", silent]
+    if needs:
+        cmd += ["--needs", " ".join(needs)]
+    subprocess.Popen(cmd + [path])
+    return True, [f"{man.get('PackageName', pid)} by {man.get('Publisher', 'its publisher')} ({man.get('License', 'see the publisher')}) "
+                  + ("is installing" if silent else "is opening")]
+
+
+# what winetricks adds before a program installs, from the catalogue's own list of what the program needs
+_NEEDS = [(r"VCRedist\.2015|VCRedist\.2017|VCRedist\.2019|VCRedist\.2022|VCRedist\.2015\+", "vcrun2022"),
+          (r"VCRedist\.2013", "vcrun2013"), (r"VCRedist\.2012", "vcrun2012"), (r"VCRedist\.2010", "vcrun2010"),
+          (r"VCRedist\.2008", "vcrun2008"), (r"DotNet\.DesktopRuntime\.8|DotNet\.Runtime\.8", "dotnetdesktop8"),
+          (r"DotNet\.DesktopRuntime\.7", "dotnetdesktop7"), (r"DotNet\.DesktopRuntime\.6|DotNet\.Runtime\.6", "dotnetdesktop6"),
+          (r"DotNet\.Framework\.DeveloperPack_4|DotNet\.Framework\.4", "dotnet48"), (r"DirectX", "d3dx9"),
+          (r"EdgeWebView2", "")]
+
+
+def windows_needs(man, inst):
+    deps = (inst.get("Dependencies") or man.get("Dependencies") or {})
+    ids = [d.get("PackageIdentifier", "") for d in deps.get("PackageDependencies", []) or []]
+    ids += deps.get("WindowsFeatures", []) or []
+    out = []
+    for x in ids:
+        for pat, verb in _NEEDS:
+            if re.search(pat, x, re.I) and verb and verb not in out:
+                out.append(verb)
+    # most Windows programs expect the common Windows fonts
+    if "corefonts" not in out:
+        out.insert(0, "corefonts")
+    return out
 
 
 # ------------------------------------------------------------------ Snap Store (Ubuntu's store)

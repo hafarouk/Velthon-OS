@@ -1,0 +1,31 @@
+#!/bin/bash
+# Windows mode: real Windows running in the background (only on PCs that can carry it), with its apps opening as
+# ordinary VELTHON windows. Uses the Microsoft Store and any Windows app, signed in with your Microsoft account.
+#   velthon-windows               the whole Windows desktop in a window
+#   velthon-windows store         just the Microsoft Store
+#   velthon-windows app PROGRAM   one Windows program on its own (for example "winword" or a full path)
+#   velthon-windows setup         watch Windows being set up (the first time takes 20 to 40 minutes)
+PW_FILE="$HOME/.config/velthon/windows-vm.pw"
+if [ ! -s "$PW_FILE" ]; then
+  notify-send -a "Windows mode" "Windows mode isn't set up" "Settings › Windows apps shows whether this laptop can run it."
+  exec velthon-settings windows
+fi
+pw=$(cat "$PW_FILE")
+rdp=$(command -v xfreerdp3 || command -v xfreerdp)
+common="/v:127.0.0.1 /u:velthon /p:$pw /cert:ignore /dynamic-resolution /sound /clipboard +home-drive -wallpaper /log-level:ERROR"
+if ! (exec 3<>/dev/tcp/127.0.0.1/3389) 2>/dev/null; then
+  if (exec 3<>/dev/tcp/127.0.0.1/8006) 2>/dev/null; then
+    notify-send -a "Windows mode" "Windows is still getting ready" "Opening the setup view. It takes 20 to 40 minutes the first time."
+    exec xdg-open http://127.0.0.1:8006
+  fi
+  notify-send -a "Windows mode" "Starting Windows…" "This takes about a minute."
+  pkexec /usr/lib/velthon/velthon-admin windows-mode start >/dev/null 2>&1
+  i=0; until (exec 3<>/dev/tcp/127.0.0.1/3389) 2>/dev/null || [ $i -ge 90 ]; do sleep 2; i=$((i + 1)); done
+fi
+case "$1" in
+  setup) exec xdg-open http://127.0.0.1:8006 ;;
+  store) exec $rdp $common /wm-class:"Microsoft Store" \
+           "/app:program:explorer.exe,cmd:shell:AppsFolder\\Microsoft.WindowsStore_8wekyb3d8bbwe!App,name:Microsoft Store" ;;
+  app)   exec $rdp $common /wm-class:"$2" "/app:program:$2,name:$2" ;;
+  *)     exec $rdp $common /wm-class:"Windows" /title:"Windows" ;;
+esac

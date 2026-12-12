@@ -311,6 +311,15 @@ velthon-session apply-theme >/dev/null 2>&1; sleep 6; shot 26b_launcher_bar_dark
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.apply_theme_pack('daylight'); C.save(dock_style='shelf', dock_size=34)"
 velthon-session apply-theme >/dev/null 2>&1; rm -rf "$HOME/.cache/velthon/icons"; sleep 6; shot 26c_launcher_bar_light_small 3
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(dock_size=42)"
+# live weather on the desktop: each kind tried from Settings for a minute (snow, storm, hot sun, wind)
+for k in snow storm hot wind; do
+  python3 -c "import sys,time;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(weather_fx='on', weather_fx_preview='$k', weather_fx_preview_until=time.time()+90)"
+  sleep 10; shot 27_weather_$k 2     # the desktop restarts itself on the settings change
+done
+fx=$(python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import weatherfx as W
+print(W.kind_for({'code':95})[0], W.kind_for({'code':73})[0], W.kind_for({'code':0,'temp':33,'is_day':True})[0], W.kind_for({'code':3,'wind':45})[0], W.kind_for({'code':3,'wind':5})[0])")
+[ "$fx" = "storm snow hot wind None" ] && log "OK weather kinds ($fx)" || log "FAIL weather kinds [$fx]"
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(weather_fx='auto', weather_fx_preview='')"
 velthon-settings modes >/dev/null 2>&1 & shot 26_settings_modes 6; pkill -f velthon/settings.py
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(dock_style='dock', mode_chosen=False)"
 python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;C.apply_theme_pack("gold-night")'
@@ -548,6 +557,11 @@ c = ai.load(); c['keys'].pop('signin', None); ai.save(c)"
 velthon-settings ai >/dev/null 2>&1 & shot 52c_settings_ai_sign_in 6; pkill -f velthon/settings.py
 if [ -f /tmp/ai.json.bak ]; then cp /tmp/ai.json.bak ~/.config/velthon/ai.json; else rm -f ~/.config/velthon/ai.json; fi
 python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import ai; ai.write_launcher_name()"
+# Windows apps: quiet installs know what a program needs; Windows mode is offered by this PC's hardware
+wn=$(python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import catalog as K
+print(' '.join(K.windows_needs({'Dependencies':{'PackageDependencies':[{'PackageIdentifier':'Microsoft.VCRedist.2015+.x64'},{'PackageIdentifier':'Microsoft.DotNet.DesktopRuntime.8'}]}}, {})))")
+[ "$wn" = "corefonts vcrun2022 dotnetdesktop8" ] && log "OK Windows app needs ($wn)" || log "FAIL Windows app needs [$wn]"
+velthon-settings windows >/dev/null 2>&1 & shot 53b_settings_windows 6; pkill -f velthon/settings.py
 # the official app first: a search for ChatGPT knows OpenAI makes it
 off=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import official as o; print(o.lookup('ChatGPT Desktop')[1], o.lookup('spotify music')[1], o.lookup('wordpress'))")
 [ "$off" = "OpenAI Spotify AB None" ] && log "OK official apps known ($off)" || log "FAIL official apps: [$off]"

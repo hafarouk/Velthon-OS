@@ -551,11 +551,88 @@ class More:
         else:
             self.row("Run Windows programs on VELTHON", "Adds Wine, which runs many Windows programs and installers. About 700 MB.",
                      self.button("Add Windows apps", lambda: C.run("velthon-store", "windows")), "Spaces")
+        self.windows_mode_rows()
         self.h2("Good to know")
-        self.row("Works well", "Most small and older Windows programs, utilities, many installers and simple games.")
-        self.row("May not work", "Programs that need special drivers or anti-cheat, and the newest Microsoft 365 desktop apps. "
-                 "For Office files use Office from the App Center, or Microsoft 365 in the browser.")
-        self.row("On this laptop", "Windows programs share the laptop's 4 GB of memory — close other apps for heavier ones.")
+        self.row("Installing from the App Center", "Search any Windows program: VELTHON installs it quietly, adds what it "
+                 "needs first (Visual C++, .NET, Windows fonts) and puts it in All Apps.")
+        self.row("Works well", "Most everyday Windows programs, utilities, many installers and simple games.")
+        self.row("May not work", "Programs that need special drivers or anti-cheat, and apps sold only in the Microsoft "
+                 "Store. Windows mode runs those, on laptops that can carry it.")
+        hw = self.hw() or {}
+        mem = hw.get("memory_gb")
+        if mem:
+            self.row("On this laptop", f"Windows programs share this laptop's {mem} GB of memory"
+                     + (" — close other apps for heavier ones." if mem < 8 else "."))
+
+    def windows_mode_rows(self):
+        """Windows mode: offered only when this PC can carry real Windows; otherwise says plainly why not."""
+        import json as _j
+        hw = self.hw() or {}
+        self.h2("Windows mode")
+        mem = float(hw.get("memory_gb") or 0)
+        virt = bool((hw.get("cpu") or {}).get("virtualization"))
+        try:
+            st = os.statvfs("/var/lib")
+            free = st.f_bavail * st.f_frsize / 1e9
+        except OSError:
+            free = 0
+        why = []
+        if hw.get("vm"):
+            why.append("VELTHON itself is running in a virtual machine")
+        if not virt:
+            why.append("the processor's virtualisation is off or missing (it can often be turned on in the BIOS/UEFI settings)")
+        if mem < 7.5:
+            why.append(f"it needs 8 GB of memory and this laptop has {mem:g} GB")
+        if free < 75:
+            why.append(f"it needs about 75 GB of free space and {free:.0f} GB is free")
+        if hw.get("live"):
+            why = ["install VELTHON on the laptop first"]
+        ready = os.path.exists(os.path.expanduser("~/.config/velthon/windows-vm.pw"))
+        if ready:
+            box = Gtk.Box(spacing=6)
+            for lbl, args in (("Open Windows", []), ("Microsoft Store", ["store"])):
+                b = Gtk.Button(label=lbl)
+                b.get_style_context().add_class("st-btn2")
+                b.connect("clicked", lambda _b, a=args: subprocess.Popen(["velthon-windows"] + a))
+                box.pack_start(b, False, False, 0)
+            self.row("Windows mode is on", "Real Windows runs in the background. The Microsoft Store and any Windows app work "
+                     "there, signed in with your Microsoft account, and open as windows next to your other apps.", box, "Spaces")
+            self.row("Remove Windows mode", "Frees its disk space (about 64 GB).",
+                     self.button("Remove", lambda: (subprocess.Popen(["pkexec", "/usr/lib/velthon/velthon-admin", "windows-mode", "remove"]),
+                                                    os.remove(os.path.expanduser("~/.config/velthon/windows-vm.pw")),
+                                                    self.show_panel("windows")), False), "Trash")
+        elif not why:
+            self.row("This laptop can run Windows mode", f"{mem:g} GB memory, virtualisation on, {free:.0f} GB free. Real Windows "
+                     "runs in the background so every Windows app and the Microsoft Store work. Setting up downloads Windows "
+                     "from Microsoft (about 6 GB) and takes 20 to 40 minutes. Activate it with your own Windows licence.",
+                     self.button("Set up", self.windows_mode_setup), "Spaces")
+        else:
+            self.row("Windows mode isn't available on this laptop", "It runs real Windows in the background, but "
+                     + "; ".join(why) + ". Windows apps (above) still run most programs.", None, "Spaces")
+
+    def windows_mode_setup(self):
+        self.toast("Setting up Windows mode. You'll be asked for your password once.")
+
+        def work():
+            p = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "windows-mode", "install"], capture_output=True, text=True)
+            GLib.idle_add(done, p.returncode == 0, (p.stdout + p.stderr)[-300:])
+
+        def done(ok, out):
+            if ok:
+                d = os.path.expanduser("~/.local/share/applications")
+                os.makedirs(d, exist_ok=True)
+                for fid, name, arg, icon in (("velthon-windows", "Windows", "", "Spaces"),
+                                             ("velthon-windows-store", "Microsoft Store (Windows mode)", " store", "Store")):
+                    open(os.path.join(d, fid + ".desktop"), "w").write(
+                        f"[Desktop Entry]\nType=Application\nName={name}\nExec=velthon-windows{arg}\nIcon=velthon-store\n"
+                        "Categories=System;\n")
+                subprocess.Popen(["velthon-windows", "setup"])
+                self.toast("Windows is being set up. You can watch it; it takes 20 to 40 minutes.")
+            else:
+                self.toast("Windows mode couldn't be set up: " + C.friendly_error(out, "windows mode"))
+            self.show_panel("windows")
+            return False
+        threading.Thread(target=work, daemon=True).start()
 
     # ------------------------------------------------------------------ This PC (hardware detection and drivers)
     def hw(self):
@@ -1213,7 +1290,30 @@ class More:
         self.row("Weather city", "Type your city and press Enter, or leave it empty to find it from your internet address.", e, "Location")
         self.row("Temperature", None, self.combo("temp_unit", [("auto", "Automatic"), ("c", "Celsius (\u00b0C)"), ("f", "Fahrenheit (\u00b0F)")],
                                                   "auto", lambda: C.refresh_weather(lambda _w: self.show_panel("weather"))), "Weather")
+        # live weather on the desktop
+        from velthon import weatherfx
+        tier = C.hardware().get("tier", "standard")
+        self.row("Live weather on the desktop", "Rain, snow, thunder, wind, fog and hot sun move on the desktop when it's "
+                 "that weather outside. Nothing moves on calm days, and it uses fewer frames on battery."
+                 + (" Automatic keeps it off on this laptop to keep it fast." if tier == "light" else ""),
+                 self.combo("weather_fx", [("auto", "Automatic"), ("on", "On"), ("off", "Off")], "auto"), "Weather")
+        try_box = Gtk.ComboBoxText()
+        try_box.append("", "Choose one…")
+        for k, n in weatherfx.KINDS:
+            try_box.append(k, n)
+        try_box.set_active_id("")
+
+        def show_it(c):
+            k = c.get_active_id()
+            if k:
+                import time as _t
+                C.save(weather_fx_preview=k, weather_fx_preview_until=_t.time() + 60, weather_fx="on" if C.settings().get("weather_fx") == "off" else C.settings().get("weather_fx", "auto"))
+                self.toast(f"{dict(weatherfx.KINDS)[k]} on the desktop for a minute.")
+        try_box.connect("changed", show_it)
+        self.row("Try it", "Shows one kind of weather on the desktop for a minute.", try_box, "Weather")
         w = C.weather_cached()
+        if w and w.get("wind") is not None:
+            self.row("Now", f"{C.weather_label(w['code'])}  \u00b7  {w['temp']}\u00b0  \u00b7  wind {w['wind']} km/h", None, "Weather")
         self.h2("Forecast" + (f" \u00b7 {w['city']}" if w and w.get("city") else ""))
         if not w or not w.get("days"):
             self.row("No forecast yet", "It appears once VELTHON is online.", None, "Weather")

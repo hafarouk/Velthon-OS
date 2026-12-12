@@ -12,3 +12,6 @@ New Launcher bar (Settings › Dock & taskbar): the V Launcher's glass band that
 App Center: searching a well-known app (ChatGPT, Spotify, WhatsApp, Zoom…) shows the official one first, by its real maker; look-alikes made by others are marked Unofficial.
 Microsoft Store and Google Play pages: the VELTHON bar now offers the official app for this laptop in one click (or its website as an app).
 Google Play: after you register the laptop, VELTHON finishes by itself: it checks with Google every few minutes, restarts Play and tells you when it's ready.
+Live weather on the desktop: rain (slanted by the wind), snow, thunder and lightning, wind with blowing leaves, fog and hot sun move on the desktop when it's that weather outside. Settings › Weather lets you try each one. Calm days stay still, and it uses fewer frames on battery and on older laptops.
+Windows apps: programs from the App Center now install quietly (no installer wizard), get what they need first (Visual C++, .NET, Windows fonts) and land in All Apps.
+Windows mode: on laptops strong enough (8 GB memory, virtualisation, about 75 GB free), real Windows can run in the background so the Microsoft Store and any Windows app work. Settings › Windows apps says plainly whether this laptop can.

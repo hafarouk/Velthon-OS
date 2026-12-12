@@ -1046,7 +1046,7 @@ def refresh_weather(done=None):
             unit = s.get("temp_unit", "auto")
             if unit == "auto":
                 unit = "f" if (g.get("country_code") or g.get("country") or "") in ("US", "United States") else "c"
-            j = _get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code,is_day"
+            j = _get(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m&wind_speed_unit=kmh"
                      f"&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=6&timezone=auto"
                      + ("&temperature_unit=fahrenheit" if unit == "f" else ""))
             c = j["current"]
@@ -1054,6 +1054,7 @@ def refresh_weather(done=None):
             days = [{"date": dly["time"][i], "code": dly["weather_code"][i], "max": round(dly["temperature_2m_max"][i]),
                      "min": round(dly["temperature_2m_min"][i])} for i in range(len(dly.get("time", [])))]
             w = {"temp": round(c["temperature_2m"]), "code": c["weather_code"], "is_day": c["is_day"] == 1, "city": city,
+                 "wind": round(c.get("wind_speed_10m") or 0), "wind_dir": c.get("wind_direction_10m") or 0,
                  "unit": unit, "days": days, "at": time.time()}
             with open(WEATHER_FILE, "w") as f:
                 json.dump(w, f)

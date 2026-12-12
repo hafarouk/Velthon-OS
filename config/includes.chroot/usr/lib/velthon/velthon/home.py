@@ -22,6 +22,7 @@ import cairo  # noqa: E402
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 from velthon import clockface  # noqa: E402
+from velthon import weatherfx  # noqa: E402
 from velthon import desktop_items  # noqa: E402
 from velthon import today  # noqa: E402
 
@@ -151,6 +152,12 @@ class Home(Gtk.Window):
         # (this used to read the settings file four times a second on every PC)
         if not C.reduced_effects() and C.settings().get("wallpaper", "dusk") == "sky":
             GLib.timeout_add(250, self.animate)
+        # live weather on the desktop (rain, snow, storm, wind, fog, hot sun): only runs while there is weather to show
+        self.fx = weatherfx.Fx() if weatherfx.enabled() else None
+        self._fx_timer = None
+        if self.fx:
+            self.fx.set_weather(C.weather_cached())
+            self.fx_schedule()
         C.refresh_weather(self.got_weather)
         GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
@@ -354,7 +361,30 @@ class Home(Gtk.Window):
                 self.vc_when.set_text(ev[0])
                 self.vc_what.set_text(ev[1])
 
+    def fx_schedule(self):
+        """Start or stop the weather animation to match the weather; slow kinds (fog, sun) move at fewer frames."""
+        want = self.fx is not None and self.fx.moving()
+        if self._fx_timer:
+            GLib.source_remove(self._fx_timer)
+            self._fx_timer = None
+        if want:
+            f = weatherfx.fps()
+            if self.fx.kind in ("fog", "hot"):
+                f = min(f, 8)
+            self._fx_timer = GLib.timeout_add(int(1000 / f), self.fx_tick)
+        self.area.queue_draw()
+
+    def fx_tick(self):
+        if not self.get_mapped():
+            return True
+        self.fx.step()
+        self.area.queue_draw()
+        return True
+
     def got_weather(self, w):
+        if self.fx and w:
+            self.fx.set_weather(w)
+            self.fx_schedule()
         if w or not C.settings().get("weather", True):
             self.weather = w
         if getattr(self, "today", None):
@@ -363,6 +393,11 @@ class Home(Gtk.Window):
         return False
 
     def tick(self):
+        if getattr(self, "fx", None):        # a one-minute try from Settings starts and ends here
+            was = self.fx.kind
+            self.fx.set_weather(C.weather_cached())
+            if self.fx.kind != was:
+                self.fx_schedule()
         now = time.localtime()
         h = now.tm_hour
         name = os.environ.get("USER", "")
@@ -458,6 +493,8 @@ class Home(Gtk.Window):
         g.add_color_stop_rgba(1, 0, 0, 0, 0.55 * k)
         cr.set_source(g)
         cr.paint()
+        if getattr(self, "fx", None):
+            self.fx.draw(cr, a.width, a.height, self.light)
         if C.night_now():                     # the launcher's night mode: the whole desktop dims late at night
             cr.set_source_rgba(0, 0, 0, 0.62)
             cr.paint()

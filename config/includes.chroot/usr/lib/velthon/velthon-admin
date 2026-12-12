@@ -32,7 +32,9 @@ case "$1" in
             case "$2" in
               windows)     dpkg --add-architecture i386; apt-get update -qq
                            apt-get install -y --no-install-recommends wine wine64 wine32:i386 libwine fonts-wine \
-                             || apt-get install -y --no-install-recommends wine wine64 ;;
+                             || apt-get install -y --no-install-recommends wine wine64
+                           # winetricks adds what programs need (Visual C++, .NET, fonts) before they install
+                           apt-get install -y --no-install-recommends winetricks cabextract unzip || true ;;
               office)      pk="libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 fonts-crosextra-carlito fonts-crosextra-caladea" ;;
               office-lite) pk="abiword gnumeric" ;;
               mail)        pk="evolution evolution-ews" ;;
@@ -66,6 +68,41 @@ case "$1" in
               flatpak install --system -y --noninteractive flathub "$fp"
             fi
             apt-get clean ;;
+  windows-mode) # windows-mode install | remove — real Windows in the background (only offered when this PC can run it)
+            case "$2" in
+              install)
+                [ -e /dev/kvm ] || { echo "no-virtualisation"; exit 4; }
+                apt-get install -y --no-install-recommends docker.io freerdp3-x11 || apt-get install -y docker.io freerdp2-x11
+                systemctl enable --now docker >/dev/null 2>&1 || true
+                install -d -m 700 /var/lib/velthon/windows-vm /var/lib/velthon/windows-vm/oem
+                # inside Windows: let VELTHON open single Windows apps as their own windows (RemoteApp)
+                printf '%s\r\n' '@echo off' \
+                  'reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Terminal Server\TSAppAllowList" /v fDisabledAllowList /t REG_DWORD /d 1 /f' \
+                  'reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" /v fInheritMaxSessionTime /t REG_DWORD /d 1 /f' \
+                  > /var/lib/velthon/windows-vm/oem/install.bat
+                pw=$(cat /var/lib/velthon/windows-vm/.pw 2>/dev/null || head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)
+                echo "$pw" > /var/lib/velthon/windows-vm/.pw; chmod 600 /var/lib/velthon/windows-vm/.pw
+                if [ -n "$PKEXEC_UID" ]; then          # the person who set it up can open it without typing anything
+                  home=$(getent passwd "$PKEXEC_UID" | cut -d: -f6)
+                  install -d -o "$PKEXEC_UID" -m 700 "$home/.config/velthon"
+                  echo "$pw" > "$home/.config/velthon/windows-vm.pw"
+                  chown "$PKEXEC_UID" "$home/.config/velthon/windows-vm.pw"; chmod 600 "$home/.config/velthon/windows-vm.pw"
+                fi
+                mem=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo); ram=$((mem / 2)); [ $ram -gt 8 ] && ram=8
+                cores=$(nproc); cores=$((cores / 2)); [ $cores -lt 2 ] && cores=2
+                docker rm -f velthon-windows >/dev/null 2>&1 || true
+                docker run -d --name velthon-windows --device /dev/kvm --device /dev/net/tun --cap-add NET_ADMIN \
+                  -p 127.0.0.1:8006:8006 -p 127.0.0.1:3389:3389/tcp -p 127.0.0.1:3389:3389/udp \
+                  -v /var/lib/velthon/windows-vm:/storage -v /var/lib/velthon/windows-vm/oem:/oem \
+                  -e VERSION=11 -e RAM_SIZE="${ram}G" -e CPU_CORES="$cores" -e DISK_SIZE=64G \
+                  -e USERNAME=velthon -e PASSWORD="$pw" --restart unless-stopped --stop-timeout 120 docker.io/dockurr/windows
+                echo started ;;
+              password) cat /var/lib/velthon/windows-vm/.pw ;;
+              start)  docker start velthon-windows ;;
+              stop)   docker stop velthon-windows ;;
+              remove) docker rm -f velthon-windows >/dev/null 2>&1 || true
+                      rm -rf /var/lib/velthon/windows-vm ;;
+            esac ;;
   audiodriver)  # sof | sst | auto  — which Intel audio driver the kernel uses (takes effect after a restart)
             case "$2" in
               sof)  echo "options snd-intel-dspcfg dsp_driver=3" > /etc/modprobe.d/velthon-audio.conf ;;

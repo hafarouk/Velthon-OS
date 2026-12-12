@@ -9,6 +9,18 @@ if [ "$1" = "--setup" ]; then
   notify-send -a "Windows apps" "Windows apps are ready" "Double-click any .exe or .msi file to install or run it. Each program gets its own space."
   exec xdg-open "$SPACES" 2>/dev/null
 fi
+# From the App Center: --space NAME (its own Windows space), --silent "SWITCHES" (installs without the wizard),
+# --needs "vcrun2022 dotnetdesktop8 …" (winetricks adds those first), --name "App name" (for the messages)
+space=""; silent=""; needs=""; app=""
+while [ $# -gt 1 ]; do
+  case "$1" in
+    --space) space="$2"; shift 2 ;;
+    --silent) silent="$2"; shift 2 ;;
+    --needs) needs="$2"; shift 2 ;;
+    --name) app="$2"; shift 2 ;;
+    *) break ;;
+  esac
+done
 f="$1"
 [ -n "$f" ] || exit 0
 if ! command -v wine >/dev/null; then
@@ -21,11 +33,35 @@ name=$(basename "$f" | sed -E 's/\.(exe|msi)$//I' | tr 'A-Z' 'a-z' \
   | sed -E 's/[-_ .]*(v?[0-9][0-9.]*|win(32|64)?|x(86|64)|amd64|setup|installer|install|portable|full|final)([-_ .].*)?$//' \
   | tr -c 'a-z0-9\n' '-' | sed -E 's/-+/-/g; s/^-|-$//g')
 [ -n "$name" ] || name=programs
+[ -n "$space" ] && name=$(echo "$space" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-' | sed -E 's/-+/-/g; s/^-|-$//g')
 export WINEPREFIX="$SPACES/$name"
 if [ ! -d "$WINEPREFIX" ]; then
   mkdir -p "$WINEPREFIX"
   notify-send -a "Windows apps" "Preparing a Windows space for $name" "This takes a minute the first time."
   wineboot -u >/dev/null 2>&1
+fi
+if [ -n "$needs" ] && command -v winetricks >/dev/null; then
+  notify-send -a "Windows apps" "Adding what ${app:-$name} needs" "$needs — a few minutes the first time."
+  # shellcheck disable=SC2086
+  winetricks -q --unattended $needs >/dev/null 2>&1 || true
+fi
+if [ -n "$silent" ]; then
+  # no installer wizard: install quietly, then say where it is
+  notify-send -a "Windows apps" "Installing ${app:-$name}…" "It will be in All Apps when it's done."
+  # shellcheck disable=SC2086
+  case "$f" in
+    *.msi|*.MSI) wine msiexec /i "$f" $silent >/dev/null 2>&1; rc=$? ;;
+    *) wine "$f" $silent >/dev/null 2>&1; rc=$? ;;
+  esac
+  wineserver -w 2>/dev/null
+  if [ $rc = 0 ] || ls "$HOME/.local/share/applications/wine/Programs" >/dev/null 2>&1; then
+    update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+    notify-send -a "Windows apps" "${app:-$name} is installed" "Open it from All Apps. Right-click it to keep it in the Dock."
+  else
+    notify-send -a "Windows apps" "${app:-$name} didn't install quietly" "Opening its installer so you can finish it."
+    case "$f" in *.msi|*.MSI) exec wine msiexec /i "$f" ;; *) exec wine start /unix "$f" ;; esac
+  fi
+  exit 0
 fi
 case "$f" in
   *.msi|*.MSI) exec wine msiexec /i "$f" ;;
