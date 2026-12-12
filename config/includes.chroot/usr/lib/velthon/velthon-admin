@@ -2,6 +2,16 @@
 # VELTHON system tasks that need administrator rights (run through pkexec from Settings).
 set -e
 export DEBIAN_FRONTEND=noninteractive
+# A VELTHON update must really come from VELTHON (velthon-verify checks VELTHON's signature). Unsigned files are
+# refused once signed updates have started (require-signed-updates ships with the first signed build).
+check_velthon() {   # check_velthon bundle|repo PATH
+  out=$(/usr/lib/velthon/velthon-verify "$1" "$2"); rc=$?
+  echo "$out"
+  [ $rc = 0 ] && return 0
+  [ $rc = 2 ] && [ ! -e /usr/share/velthon/require-signed-updates ] && { echo "WARNING: this update file is not signed"; return 0; }
+  echo "refused: this is not a genuine VELTHON update"; exit 9
+}
+
 case "$1" in
   tz)       [ -e "/usr/share/zoneinfo/$2" ] && timedatectl set-timezone "$2" ;;
   ntp)      timedatectl set-ntp "$2" ;;
@@ -117,9 +127,13 @@ case "$1" in
             [ -e "$2" ] || { echo "no such file"; exit 2; }
             W=/var/cache/velthon/update; rm -rf "$W"; mkdir -p "$W" && chmod 700 /var/cache/velthon "$W"
             case "$2" in
-              *.zip|*.ZIP) python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$2" "$W/x" ;;
-              *.deb) cp "$2" "$W/" ;;
-              *) [ -d "$2" ] && cp -r "$2" "$W/x" || { echo "not an update file"; exit 2; } ;;
+              *.zip|*.ZIP) python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$2" "$W/x"
+                           check_velthon repo "$W/x" ;;
+              *.deb) cp "$2" "$W/"
+                     [ "$(dpkg-deb -f "$W/$(basename "$2")" Package 2>/dev/null)" = velthon-update ] \
+                       && check_velthon bundle "$W/$(basename "$2")" || check_velthon repo "$W" ;;
+              *) [ -d "$2" ] && cp -r "$2" "$W/x" || { echo "not an update file"; exit 2; }
+                 check_velthon repo "$W/x" ;;
             esac
             n=0
             for d in $(find "$W" -name '*.deb'); do
@@ -137,6 +151,10 @@ case "$1" in
             tmp=/var/cache/velthon/install.deb; cp "$2" "$tmp"
             pkg=$(dpkg-deb -f "$tmp" Package) || { echo "not a valid package"; exit 3; }
             [ "$(dpkg-deb -f "$tmp" Essential)" = yes ] && { echo "refused: essential system package"; exit 3; }
+            case "$pkg" in      # anything calling itself VELTHON must carry VELTHON's signature
+              velthon-update) check_velthon bundle "$tmp" ;;
+              velthon-*) check_velthon repo /var/cache/velthon/none-$$ ;;
+            esac
             apt-get update -qq || true
             apt-get install -y "$tmp"
             mkdir -p /var/lib/velthon; echo "$pkg" >> /var/lib/velthon/user-debs; sort -u -o /var/lib/velthon/user-debs /var/lib/velthon/user-debs

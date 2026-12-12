@@ -52,3 +52,8 @@ build also tests that update from one build to the next. Turning it on for real 
 place to publish the repository: see [docs/updates.md](docs/updates.md).
 
 Designed by Hany Salama · velthon.tech
+
+## Copyright
+
+© 2026 VELTHON. All rights reserved. VELTHON's own code, designs and brand are proprietary: see [LICENSE](LICENSE).
+The free software VELTHON OS is built on (Debian and others) keeps its own licences.

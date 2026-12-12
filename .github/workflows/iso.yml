@@ -23,7 +23,11 @@ jobs:
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
       - name: Build the ISO
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.VELTHON_REPO_SIGNING_KEY != '' }}
         run: |
+          # once VELTHON signs its updates, laptops built from here accept only signed update files
+          if [ "$HAS_SIGNING_KEY" = true ]; then touch config/includes.chroot/usr/share/velthon/require-signed-updates; fi
           mkdir work && cp -r config work/
           docker run --rm --privileged -e GITHUB_RUN_NUMBER -v $PWD:/w debian:trixie bash /w/build.sh
       - name: Build log (last lines)
@@ -47,6 +51,8 @@ jobs:
           name: velthon-apt-repo
           path: velthon-repo/
       - name: VELTHON update as one file to double-click
+        env:
+          VELTHON_REPO_SIGNING_KEY: ${{ secrets.VELTHON_REPO_SIGNING_KEY }}
         run: sh tools/make-update-bundle.sh velthon-debs update-file
       - uses: actions/upload-artifact@v7
         with:

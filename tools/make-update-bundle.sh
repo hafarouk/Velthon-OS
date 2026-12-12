@@ -57,6 +57,17 @@ fi
 echo "VELTHON update scheduled"
 POST
 chmod 755 "$R/DEBIAN/postinst"
+# Proof it comes from VELTHON: a list of every file's SHA-256 (install script included), signed with VELTHON's key.
+# Laptops check it with velthon-verify before installing anything (a changed or added file is refused).
+( cd "$R" && find . -type f ! -path ./DEBIAN/control ! -name SHA256SUMS ! -name SHA256SUMS.asc | sed 's#^\./##' | sort \
+    | while read -r f; do sha256sum "$f"; done > usr/share/velthon/update-bundle/SHA256SUMS )
+if [ -n "$VELTHON_REPO_SIGNING_KEY" ]; then
+  G=$(mktemp -d); printf '%s\n' "$VELTHON_REPO_SIGNING_KEY" | GNUPGHOME=$G gpg --batch --quiet --import
+  GNUPGHOME=$G gpg --batch --yes --armor --detach-sign -o "$B/SHA256SUMS.asc" "$B/SHA256SUMS"
+  GNUPGHOME=$G gpgconf --kill all 2>/dev/null; rm -rf "$G"; echo "update file signed"
+else
+  echo "::notice::update file unsigned (no signing key set up yet)"
+fi
 dpkg-deb --root-owner-group -Zxz --build "$R" "$OUT/VELTHON-Update-$(echo "$V" | tr '~+' '-.').deb" >/dev/null
 ls -la "$OUT"
 rm -rf "$R"

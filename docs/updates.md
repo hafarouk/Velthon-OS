@@ -80,3 +80,14 @@ Do this before the signing subkey expires, or at once if it may have leaked.
 If the main key itself is lost or leaked: revoke it with the printed certificate, make a new key, and ship
 the new public key in a release signed with a key the PCs still trust. A PC that missed that release needs
 the new key installed by hand (`/usr/share/keyrings/velthon-archive-keyring.pgp`).
+
+## How updates are protected
+
+- Laptops only **download** from the public `velthon-updates` repository over HTTPS. They hold no GitHub
+  password, token or key, so a laptop can never change anything on GitHub.
+- Every update is **signed** with VELTHON's private key. Laptops carry only the public key
+  (`velthon-archive-keyring`) and refuse anything not signed by it: apt checks the repository's `InRelease`,
+  and `velthon-verify` checks double-click update files (every file's SHA-256, install scripts included).
+- The private signing key exists only as the GitHub secret `VELTHON_REPO_SIGNING_KEY`. Publishing uses a deploy
+  key (`VELTHON_UPDATES_DEPLOY_KEY`) that can write to `velthon-updates` and nothing else.
+- From the first signed build on, laptops accept **only signed** update files (`require-signed-updates`).

@@ -1,0 +1,17 @@
+VELTHON OS — © 2026 VELTHON. All rights reserved.
+
+VELTHON's own work in this repository is proprietary. This covers the VELTHON desktop and apps
+(config/includes.chroot/usr/lib/velthon and usr/bin/velthon-*), the VELTHON name, the V mark and logo,
+the VELTHON interface, icons, intro, wallpapers, themes, clock designs, texts, build scripts and tools.
+
+You may not copy, modify, distribute, sell, sublicense or create works based on any of it, in whole
+or in part, without VELTHON's written permission. Being able to see this repository does not grant
+any licence. VELTHON and the V mark are trademarks of VELTHON (velthon.tech, Milton, Ontario).
+
+Third-party software
+VELTHON OS is built on free software made by others, chiefly Debian GNU/Linux, which keeps its own
+licences (for example the GNU GPL, LGPL, MIT and Apache licences). Those licences are not changed by
+this notice. The full list of those packages, their licences and how to get their source code is
+published with every build (the "source-packages" artifact) and shown in Settings › About › Licences.
+
+Contact: hello@velthon.tech
