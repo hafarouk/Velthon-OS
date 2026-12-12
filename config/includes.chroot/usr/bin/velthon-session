@@ -45,6 +45,20 @@ case "$cmd" in
     [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
     [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
+    # web apps made before Chrome or Chromium was added open in that browser now (where your sign-ins are)
+    python3 - <<'PY' 2>/dev/null
+import glob, os, shutil
+b = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
+for f in glob.glob(os.path.expanduser("~/.local/share/applications/velthon-web-*.desktop")) if b else []:
+    t = open(f).read()
+    if "Exec=firefox-esr --new-window" not in t:
+        continue
+    url = next((l[8:] for l in t.splitlines() if l.startswith("Comment=")), "")
+    key = os.path.basename(f)[:-8]
+    if url.startswith("https://"):
+        t = "\n".join((f'Exec={os.path.basename(b)} --app="{url}" --class={key}' if l.startswith("Exec=") else l) for l in t.splitlines()) + "\n"
+        open(f, "w").write(t)
+PY
     # Google Chrome (added from its website): start without the "keyring" password question, natively on Wayland
     for f in /usr/share/applications/google-chrome.desktop /usr/share/applications/com.google.Chrome.desktop; do
       [ -f "$f" ] || continue

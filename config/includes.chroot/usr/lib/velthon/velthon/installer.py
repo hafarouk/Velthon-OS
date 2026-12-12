@@ -209,8 +209,14 @@ def add_web_app(name, url):
     if not re.match(r"^https://[A-Za-z0-9.-]+(:\d+)?(/[^\s\"'`$\\]*)?$", url):
         return False, "That doesn't look like a website address."
     key = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "web"
-    browser = (f'chromium --app="{url}" --class=velthon-web-{key}' if shutil.which("chromium")
-               else f'firefox-esr --new-window "{url}"')
+    # the browser you use: Google Chrome, then Chromium, then Firefox (your sign-ins live in that browser)
+    chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
+    if chrome:
+        browser = f'{os.path.basename(chrome)} --app="{url}" --class=velthon-web-{key} --password-store=basic'
+    elif shutil.which("chromium"):
+        browser = f'chromium --app="{url}" --class=velthon-web-{key}'
+    else:
+        browser = f'firefox-esr --new-window "{url}"'
     safe = re.sub(r"[\n\r=\[\]]", " ", name)[:60]
     os.makedirs(DESKTOP_DIR, exist_ok=True)
     desk = os.path.join(DESKTOP_DIR, f"velthon-web-{key}.desktop")

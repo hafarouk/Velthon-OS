@@ -370,7 +370,15 @@ class Store(Gtk.Window):
         d.get_style_context().add_class("ap-desc")
         m.pack_start(d, False, False, 0)
         row = Gtk.Box(spacing=8)
-        row.pack_start(self.pill("Open Microsoft 365" if have else "Sign in and add the apps", self.setup_ms, True), False, False, 0)
+        if have:
+            # the apps themselves, one click each (they also are in All Apps)
+            for name, _u in self.MS_APPS:
+                row.pack_start(self.pill(name, lambda k=name.lower(): self.open_ms(k), False), False, False, 0)
+            m.pack_start(row, False, False, 0)
+            row = Gtk.Box(spacing=8)
+            row.pack_start(self.pill("Sign in again", self.setup_ms, False), False, False, 0)
+        else:
+            row.pack_start(self.pill("Sign in and add the apps", self.setup_ms, True), False, False, 0)
         m.pack_start(row, False, False, 0)
         box.pack_start(m, True, True, 0)
         return box
@@ -395,40 +403,25 @@ class Store(Gtk.Window):
         subprocess.Popen(["notify-send", "-a", "App Center", "Opening Google Play", "The first start takes a minute."])
 
     def register_play(self):
-        p = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-android-root", "ID"], capture_output=True, text=True)
-        aid = (p.stdout or "").strip()
-        d = Gtk.Dialog(title="Register this laptop with Google", transient_for=self, modal=True)
-        d.add_button("Close", Gtk.ResponseType.CLOSE)
-        box = d.get_content_area()
-        box.set_spacing(10)
-        box.set_border_width(16)
-        if aid:
-            msg = ("1. Copy this number.\n2. Click Open Google's page, sign in with the same Google account, paste the number and "
-                   "click Register.\n3. Wait a few minutes, then restart Android (Settings › Android apps) and open Google Play.")
-            num = Gtk.Entry(text=aid, editable=False)
-            box.pack_start(Gtk.Label(label=msg, xalign=0, wrap=True), False, False, 0)
-            box.pack_start(num, False, False, 0)
-            cp = Gtk.Button(label="Copy the number")
-            cp.connect("clicked", lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(aid, -1))
-            box.pack_start(cp, False, False, 0)
-        else:
-            box.pack_start(Gtk.Label(label="Open Google Play once first (so Android makes its device number), then come back here.",
-                                     xalign=0, wrap=True), False, False, 0)
-        op = Gtk.Button(label="Open Google's page")
-        op.connect("clicked", lambda *_: C.run("xdg-open", "https://www.google.com/android/uncertified"))
-        box.pack_start(op, False, False, 0)
-        d.show_all()
-        d.run()
-        d.destroy()
+        C.run("velthon-android", "register")      # reads the laptop's Google number and walks through the steps
 
     def setup_ms(self):
+        # (re)made each time, so they always open in the browser you signed in with (Chrome, Chromium or Firefox)
         for name, url in self.MS_APPS:
-            if not os.path.exists(os.path.expanduser(f"~/.local/share/applications/velthon-web-{name.lower()}.desktop")):
-                subprocess.run(["velthon-install-app", "--webapp", name, url], capture_output=True, text=True)
-        C.run("xdg-open", "https://www.office.com/login")
-        subprocess.Popen(["notify-send", "-a", "App Center", "Microsoft 365 apps added",
-                          "Sign in on the page that opened. Outlook, Word, Excel, PowerPoint, OneDrive and Teams are now in All Apps."])
+            subprocess.run(["velthon-install-app", "--webapp", name, url], capture_output=True, text=True)
+        self.open_ms("outlook")
+        subprocess.Popen(["notify-send", "-a", "App Center", "Microsoft 365 is ready",
+                          "Sign in once in the Outlook window. Then Word, Excel, PowerPoint, OneDrive and Teams open "
+                          "signed in, from here or from All Apps."])
         self.show_cat(self.cat)
+
+    def open_ms(self, key):
+        d = os.path.expanduser(f"~/.local/share/applications/velthon-web-{key}.desktop")
+        if os.path.exists(d):
+            from gi.repository import Gio
+            a = Gio.DesktopAppInfo.new_from_filename(d)
+            if a:
+                C.launch(a)
 
     def add_web_app(self):
         d = Gtk.Dialog(title="Website as an app", transient_for=self, modal=True)

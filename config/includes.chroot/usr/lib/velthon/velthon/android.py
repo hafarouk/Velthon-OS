@@ -8,7 +8,7 @@ import time
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
@@ -18,6 +18,13 @@ GLib.set_prgname("velthon-android")
 
 def ready():
     return any(f.endswith(".img") for f in os.listdir("/var/lib/waydroid/images")) if os.path.isdir("/var/lib/waydroid/images") else False
+
+
+def has_play():
+    try:
+        return "gapps" in open("/var/lib/waydroid/waydroid.cfg").read().lower()
+    except OSError:
+        return False
 
 
 def session_running():
@@ -224,16 +231,99 @@ class Wizard(Gtk.Window):
         return False
 
     def done_view(self, gapps=False):
+        if gapps or has_play():
+            return self.register_view()
         self.clear()
         self.box.pack_start(Gtk.Image.new_from_pixbuf(C.icon("android", 64)), False, False, 0)
         self.label("Android apps are on", "a-h1")
         self.label("Double-click any .apk file to install it. Android apps appear in All Apps, in the Android folder, and open like any other window.", "a-txt")
-        if gapps:
-            self.label("Google Play: if it says this device isn't certified, open google.com/android/uncertified, sign in, "
-                       "and register this device. Then restart Android in Settings.", "a-txt")
         b = Gtk.Button(label="Done")
         b.connect("clicked", lambda *_: self.destroy())
         self.box.pack_start(b, False, False, 6)
+
+    # ---------------------------------------------------------- Google Play: register this laptop
+    def register_view(self):
+        """Google only lets Play work on a registered device. VELTHON starts Android, reads the laptop's Google
+        number for you, and walks through the three steps (no commands to type)."""
+        self.clear()
+        self.box.pack_start(Gtk.Image.new_from_pixbuf(C.icon("android", 64)), False, False, 0)
+        self.label("One last step: register this laptop with Google", "a-h1")
+        self.label("Google Play only works on devices Google knows. It takes a minute, once.", "a-txt")
+        self.reg_status = Gtk.Label(label="Starting Android to get this laptop's Google number…", xalign=0)
+        self.reg_status.set_line_wrap(True)
+        self.reg_status.get_style_context().add_class("a-txt")
+        self.box.pack_start(self.reg_status, False, False, 0)
+        self.reg_bar = Gtk.ProgressBar()
+        self.box.pack_start(self.reg_bar, False, False, 0)
+        self.reg_area = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.box.pack_start(self.reg_area, False, False, 0)
+        self.box.show_all()
+        self.reg_pulse = GLib.timeout_add(150, lambda: (self.reg_bar.pulse(), True)[1])
+        started = time.time()
+
+        def work():
+            start_session()
+            # opening Play once makes Google's services create the number
+            subprocess.Popen(["sh", "-c", "sleep 20; waydroid app launch com.android.vending"], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            num = ""
+            while time.time() - started < 300 and not num:
+                time.sleep(8)
+                r = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-android-root", "ID"], capture_output=True, text=True)
+                num = "".join(ch for ch in (r.stdout or "") if ch.isdigit())
+            GLib.idle_add(self.show_number, num)
+        threading.Thread(target=work, daemon=True).start()
+
+    def show_number(self, num):
+        GLib.source_remove(self.reg_pulse)
+        self.reg_bar.hide()
+        for c in self.reg_area.get_children():
+            self.reg_area.remove(c)
+        if not num:
+            self.reg_status.set_text("Android didn't give its Google number yet. Make sure you're online, wait a minute, "
+                                     "then click Try again.")
+            again = Gtk.Button(label="Try again")
+            again.connect("clicked", lambda *_: self.register_view())
+            self.reg_area.pack_start(again, False, False, 0)
+            self.reg_area.show_all()
+            return False
+        self.reg_status.set_text("This laptop's Google number is ready. Follow the three steps:")
+        entry = Gtk.Entry(text=num, editable=False)
+        entry.get_style_context().add_class("a-t")
+        self.reg_area.pack_start(entry, False, False, 0)
+        steps = Gtk.Box(spacing=8)
+        cp = Gtk.Button(label="1. Copy the number")
+        cp.get_style_context().add_class("a-btn")
+        cp.connect("clicked", lambda *_: (Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(num, -1), cp.set_label("✓ Copied")))
+        op = Gtk.Button(label="2. Open Google's page")
+        op.get_style_context().add_class("a-btn")
+        op.connect("clicked", lambda *_: C.run("xdg-open", "https://www.google.com/android/uncertified"))
+        steps.pack_start(cp, False, False, 0)
+        steps.pack_start(op, False, False, 0)
+        self.reg_area.pack_start(steps, False, False, 0)
+        hint = Gtk.Label(label="On Google's page: sign in, paste the number into “Google Services Framework Android ID”, "
+                               "tick “I'm not a robot” and click Register. You don't need the commands shown there.",
+                         xalign=0)
+        hint.set_line_wrap(True)
+        hint.get_style_context().add_class("a-txt")
+        self.reg_area.pack_start(hint, False, False, 0)
+        done = Gtk.Button(label="3. I've registered: open Google Play")
+        done.get_style_context().add_class("a-btn")
+        done.connect("clicked", lambda *_: self.after_register())
+        self.reg_area.pack_start(done, False, False, 0)
+        later = Gtk.Label(label="Google can take up to 10 minutes to accept it. If Play still says “not certified”, "
+                                "wait a little and click step 3 again.", xalign=0)
+        later.set_line_wrap(True)
+        later.get_style_context().add_class("a-txt")
+        self.reg_area.pack_start(later, False, False, 0)
+        self.reg_area.show_all()
+        return False
+
+    def after_register(self):
+        subprocess.Popen(["sh", "-c", "waydroid session stop; sleep 3; waydroid session start & sleep 25; "
+                          "waydroid app launch com.android.vending"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.reg_status.set_text("Restarting Android and opening Google Play… sign in with your Google account there.")
 
 
 def install_apk(path):
@@ -263,6 +353,11 @@ def main():
         return
     if len(sys.argv) > 1 and sys.argv[1] == "stop":
         subprocess.run(["waydroid", "session", "stop"], capture_output=True)
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "register":       # App Center › Google Play › Register this laptop
+        w = Wizard()
+        w.register_view()
+        Gtk.main()
         return
     w = Wizard()
     if "--gapps" in sys.argv and not is_live():      # App Center › Google Play: straight to "with Google Play"
