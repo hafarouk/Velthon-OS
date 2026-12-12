@@ -470,6 +470,11 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+# release notes travel inside the update: this version's notes are readable for the update notice and Settings
+wn=$(python3 -I /usr/lib/velthon/velthon/whatsnew.py installed)
+[ "$(echo "$wn" | wc -l)" -ge 2 ] && log "OK release notes in the update ($(echo "$wn" | head -1): $(echo "$wn" | sed -n 2p))" \
+  || log "FAIL release notes missing from velthon-os"
+velthon-settings updates >/dev/null 2>&1 & shot 56_settings_whats_new 6; pkill -f velthon/settings.py
 # uninstall safety: VELTHON's own parts and anything whose removal takes them along are refused; an ordinary app goes
 sudo /usr/lib/velthon/velthon-admin app-remove labwc >/dev/null 2>&1; r1=$?
 sudo /usr/lib/velthon/velthon-admin app-remove python3-gi >/dev/null 2>&1; r2=$?

@@ -572,7 +572,7 @@ class Store(Gtk.Window):
         o = Gtk.Label(label=f"{app} by {maker}  ·  {lic}", xalign=0)
         o.set_line_wrap(True)
         o.set_max_width_chars(70)
-        o.set_text(f"{app} by {maker}  ·  {lic}  ·  from {src.split(',')[0]}, not made by VELTHON")
+        o.set_text(f"{app} by {maker}  ·  {lic}")
         o.get_style_context().add_class("ap-size")
         z = Gtk.Label(label=f"{size}  ·  from {src.split(',')[0].split(';')[0]}", xalign=0)
         z.get_style_context().add_class("ap-size")

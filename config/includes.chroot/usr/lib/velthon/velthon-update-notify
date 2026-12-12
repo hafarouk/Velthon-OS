@@ -1,17 +1,44 @@
 #!/bin/sh
-# VELTHON Update reminder (runs in the desktop session): when a new VELTHON version is ready, say so once per
-# version, with a button that opens Settings › Software updates. Nothing is installed without the person.
+# VELTHON Update notices (runs in the desktop session).
+#  - When a new VELTHON version is ready: one notice per version with what's new in it (the release notes travel
+#    inside the signed update), and a button that opens Settings › Software updates. Nothing installs by itself.
+#  - After an update was installed: one notice saying so, with what's new.
 [ -d /run/live/medium ] && exit 0
-S="$HOME/.config/velthon/update-notified"
-sleep 300
-while true; do
-  new=$(apt list --upgradable 2>/dev/null | grep -E '^velthon-os/' | sed 's/.* \([^ ]*\) all.*/\1/' | awk '{print $1}')
-  [ -z "$new" ] && new=$(apt list --upgradable 2>/dev/null | grep -o '^velthon-[a-z-]*/[^ ]* [^ ]*' | head -1 | awk '{print $2}')
-  if [ -n "$new" ] && [ "$new" != "$(cat "$S" 2>/dev/null)" ]; then
-    mkdir -p "$(dirname "$S")"; echo "$new" > "$S"
-    a=$(notify-send -a "VELTHON Update" -i software-update-available -t 0 -A open="Open Software updates" \
-        "A VELTHON update is ready" "Fixes and improvements. It installs on top of this laptop: your files, apps and settings stay.")
-    [ "$a" = open ] && velthon-settings updates &
+D="$HOME/.config/velthon"; mkdir -p "$D"
+OFFERED="$D/update-notified"; SEEN="$D/version-seen"
+W="python3 -I /usr/lib/velthon/velthon/whatsnew.py"
+
+body() {   # the notes as a short list: the first four, then "and N more"
+  tail -n +2 | awk 'NR<=4 {print "• " $0} END {if (NR>4) printf "…and %d more in Settings › Software updates\n", NR-4}'
+}
+
+notify() {  # notify TITLE BODY → opens Software updates when its button is clicked
+  a=$(notify-send -a "VELTHON Update" -i software-update-available -t 0 -A open="$3" "$1" "$2")
+  [ "$a" = open ] && velthon-settings updates >/dev/null 2>&1 &
+}
+
+sleep 90
+# just updated? say what's new once
+now=$($W installed)
+ver=$(echo "$now" | head -1)
+if [ -n "$ver" ]; then
+  last=$(cat "$SEEN" 2>/dev/null)
+  echo "$ver" > "$SEEN"
+  if [ -n "$last" ] && [ "$last" != "$ver" ]; then
+    b=$(echo "$now" | body)
+    notify "VELTHON is updated to $ver" "${b:-Fixes and improvements.}" "What's new"
   fi
-  sleep 14400
+fi
+
+sleep 120
+while true; do
+  new=$($W available)
+  ver=$(echo "$new" | head -1)
+  if [ -n "$ver" ] && [ "$ver" != "$(cat "$OFFERED" 2>/dev/null)" ]; then
+    echo "$ver" > "$OFFERED"
+    b=$(echo "$new" | body)
+    notify "VELTHON update $ver is ready" "${b:-Fixes and improvements.}
+Your files, apps and settings stay." "Update now"
+  fi
+  sleep 3600
 done

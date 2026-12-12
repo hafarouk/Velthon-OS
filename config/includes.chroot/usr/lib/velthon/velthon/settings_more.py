@@ -672,6 +672,9 @@ class More:
         self.upd_btn.set_halign(Gtk.Align.START)
         self.upd_btn.set_no_show_all(True)
         self.body.pack_start(self.upd_btn, False, False, 0)
+        self.news = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.body.pack_start(self.news, False, False, 0)
+        self.fill_news()
         self.row("Install an update file", "A VELTHON update you downloaded (a .zip). It is applied on top of this laptop: "
                  "your files, apps and settings stay.", self.button("Choose…", self.update_file, False), "Download")
         self.h2("Good to know")
@@ -681,6 +684,40 @@ class More:
             self.row("Updates come from VELTHON's Debian base", "Security fixes arrive here. This preview gets VELTHON's own fixes with the next image.")
         self.row("Apps you added", "Android apps update in their own store, Flathub apps in the Store.")
         self.row("Keep the laptop plugged in", "Large updates can take a while on this laptop.")
+
+    def fill_news(self):
+        """What's new: the notes of the update waiting to be installed, or else of the version on this laptop."""
+        box = self.news
+
+        def work():
+            from velthon import whatsnew
+            ver, notes = whatsnew.available()
+            waiting = bool(ver)
+            if not ver:
+                ver, notes = whatsnew.installed()
+            GLib.idle_add(show, ver, notes, waiting)
+
+        def show(ver, notes, waiting):
+            try:
+                for ch in box.get_children():
+                    box.remove(ch)
+            except Exception:
+                return False          # the page was left meanwhile
+            if not ver or not notes:
+                return False
+            h = Gtk.Label(label=(f"WHAT'S NEW IN {ver}" if waiting else f"IN THIS VERSION ({ver})"), xalign=0)
+            h.get_style_context().add_class("st-h2")
+            h.set_margin_top(12)
+            box.pack_start(h, False, False, 0)
+            for n in notes:
+                l = Gtk.Label(label="•  " + n, xalign=0)
+                l.set_line_wrap(True)
+                l.set_max_width_chars(80)
+                l.get_style_context().add_class("st-sub")
+                box.pack_start(l, False, False, 0)
+            box.show_all()
+            return False
+        threading.Thread(target=work, daemon=True).start()
 
     def set_upd(self, text, show_install=False):
         self.upd_label.set_text(text)
@@ -697,6 +734,7 @@ class More:
                 n = -1
             if n > 0:
                 self.set_upd(f"{n} update{'s' if n != 1 else ''} available.", True)
+                self.fill_news()
             elif n == 0:
                 self.set_upd(f"Everything is up to date. Checked {time.strftime('%b %-d, %H:%M')}.")
             else:
@@ -708,6 +746,7 @@ class More:
 
         def done(code, out):
             self.set_upd("Updates installed. Restart when it suits you." if code == 0 else "Some updates didn't install. Try again later.")
+            self.fill_news()
         self.admin("upgrade", done=done)
 
     def free_space(self, *_):

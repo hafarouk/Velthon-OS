@@ -199,6 +199,14 @@ def build_debs(src, out, version, strip, repo_url=None, keyring=None):
         # the metapackage
         name, _depends, short, long = META
         depends = meta_depends
+        # what's new: shown on laptops when this version is offered (apt checks it with VELTHON's key)
+        notes_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "packaging", "release-notes.txt")
+        try:
+            notes = [l.strip() for l in open(notes_file, encoding="utf-8") if l.strip() and not l.lstrip().startswith("#")]
+        except OSError:
+            notes = []
+        if notes:
+            long += "\n\nWhat's new in this update:\n" + "\n".join("- " + n for n in notes[:30])
         root = os.path.join(tmp, name); os.makedirs(os.path.join(root, "DEBIAN"))
         with open(os.path.join(root, "DEBIAN/control"), "w") as f:
             f.write(control(name, version, depends.replace(", ", f" (= {version}), ") + f" (= {version})", short, long, 1))
