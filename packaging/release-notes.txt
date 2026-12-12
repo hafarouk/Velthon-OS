@@ -2,16 +2,3 @@
 # The build puts these lines into the update itself (signed with VELTHON's key, checked by apt), and laptops show
 # them in the update notice, in Settings › Software updates and once more after the update is installed.
 # Start a fresh list after each published update. Lines starting with # are skipped.
-Update notices now say what's new: fixes, changes and new features
-VELTHON AI answers again (questions could stay at "…" with every AI service)
-Uninstall any app you don't want: App Center › Installed, or right-click it › Uninstall…
-Microsoft Store and Google Play windows have a VELTHON box: Get on VELTHON finds the same app for this laptop
-Android apps: App Center sets up Android support again if it was removed, then Google Play
-Google Chrome is the default browser (installed by itself shortly after the update)
-Store windows for Google Play and Microsoft Store, with their name and icon
-Updates are signed with VELTHON's key: the laptop accepts only genuine VELTHON updates
-App Center searches more stores: Ubuntu's Snap Store and AppImageHub, alongside Debian, Flathub, F-Droid and Windows programs
-App Center shows where each app comes from (from Debian, from Flathub…)
-VELTHON AI: Sign in (Settings › AI) with Google, GitHub or email instead of pasting a key; starts with a free AI model
-Message bar: your own words glide across the top bar and fade in and out at both ends; click it to write (up to 70 words); colour and speed in Settings › Appearance
-The VELTHON menu in the top bar looks like a button now (VELTHON ▾): click it for All Apps, Settings, Sleep, Restart and Shut down
