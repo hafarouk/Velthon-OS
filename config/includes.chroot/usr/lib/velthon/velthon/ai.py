@@ -100,8 +100,9 @@ def system_prompt():
     return SYSTEM
 
 
-def ask(messages):
-    """messages: [{"role": "user"|"assistant", "content": text}]. Returns the reply text (raises on errors)."""
+def ask(messages, on_text=None):
+    """messages: [{"role": "user"|"assistant", "content": text}]. Returns the reply text (raises on errors).
+    on_text(text_so_far, note) is called while a private (Ollama) answer is being written, so the window can show it."""
     sysp = system_prompt()        # the prompt in use for this question (with the laptop actions when they are on)
     cfg = load()
     pid = cfg.get("provider", "")
@@ -123,9 +124,7 @@ def ask(messages):
                   {"contents": contents, "systemInstruction": {"parts": [{"text": sysp}]}}, {"x-goog-api-key": key})
         return "".join(p.get("text", "") for p in j["candidates"][0]["content"]["parts"]).strip()
     if pid == "ollama":
-        j = _post("http://127.0.0.1:11434/api/chat",
-                  {"model": model, "stream": False, "messages": [{"role": "system", "content": sysp}] + messages}, {}, timeout=300)
-        return j["message"]["content"].strip()
+        return _ollama(model, [{"role": "system", "content": sysp}] + messages, on_text)
     url = {"openai": "https://api.openai.com/v1/chat/completions",
            "mistral": "https://api.mistral.ai/v1/chat/completions",
            "openrouter": "https://openrouter.ai/api/v1/chat/completions"}[pid]
@@ -133,6 +132,41 @@ def ask(messages):
     j = _post(url, {"model": model, "messages": [{"role": "system", "content": sysp}] + messages},
               {"Authorization": f"Bearer {key}", **extra})
     return j["choices"][0]["message"]["content"].strip()
+
+
+def _ollama(model, messages, on_text=None):
+    """Free, private AI on this laptop. Checks Ollama is running and the model is downloaded, then streams the answer
+    word by word (on a slow laptop the first answer can take minutes while the model loads; the window says so)."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=8) as r:
+            have = [m.get("name", "") for m in json.loads(r.read().decode()).get("models", [])]
+    except Exception:
+        raise RuntimeError("The private AI (Ollama) isn't running. Restart the laptop, or reinstall it in Settings › AI.")
+    ok = model in have or (":" not in model and any(h.split(":")[0] == model for h in have))
+    if not ok:
+        raise RuntimeError(f"The model {model} isn't downloaded yet. In Settings › AI, pick a model and click "
+                           "“Download and use” (the small one is the quickest on this laptop).")
+    if on_text:
+        on_text("", "Loading the AI model into memory… the first answer on this laptop can take a few minutes.")
+    body = {"model": model, "stream": True, "messages": messages, "keep_alive": "5m",
+            "options": {"num_ctx": 2048, "num_thread": max(1, (os.cpu_count() or 2))}}
+    req = urllib.request.Request("http://127.0.0.1:11434/api/chat", data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    text = ""
+    with urllib.request.urlopen(req, timeout=900) as r:
+        for line in r:
+            try:
+                j = json.loads(line.decode())
+            except ValueError:
+                continue
+            if j.get("error"):
+                raise RuntimeError(j["error"])
+            text += j.get("message", {}).get("content", "")
+            if on_text and text:
+                on_text(text, None)
+            if j.get("done"):
+                break
+    return text.strip()
 
 
 # ------------------------------------------------------------------ doing things on the laptop
@@ -523,9 +557,12 @@ def main():
         wait = bubble("…", False)
         send.set_sensitive(False)
 
+        def partial(text, note):
+            GLib.idle_add(wait.set_text, note or (text + " …"))
+
         def work():
             try:
-                a = ask(history)
+                a = ask(history, on_text=partial)
                 history.append({"role": "assistant", "content": a})
             except Exception as e:
                 a = f"It couldn't answer: {e}"

@@ -126,7 +126,11 @@ button:disabled {{ color: alpha({t['text']}, 0.55); }}
 button.default, dialog .dialog-action-area button.default, .dialog-action-box button.default {{ background-color: {t['accent']}; color: {t['ink']}; border-color: {t['accent']}; font-weight: 400; }}
 button.default:hover {{ background-color: shade({t['accent']}, 1.08); }}
 button.destructive-action {{ background: #E5484D; color: #FFFFFF; border: none; }}
-entry {{ border-radius: 9px; }}
+entry {{ border-radius: 9px; background-color: {t['surface']}; color: {t['text']}; caret-color: {t['accent']}; border: 1px solid {t['edge']}; }}
+entry text, entry text placeholder {{ color: {t['text']}; }}
+entry text placeholder {{ color: {t['muted']}; }}
+spinbutton, spinbutton entry, combobox entry, textview, textview text {{ background-color: {t['surface']}; color: {t['text']}; }}
+button.suggested-action label, button.suggested-action {{ color: {t['ink']}; }}
 entry:focus {{ box-shadow: 0 0 0 3px alpha({t['accent']}, 0.22); border-color: alpha({t['accent']}, 0.70); }}
 selection, *:selected, row:selected, treeview.view:selected, iconview:selected {{ background-color: alpha({t['accent']}, 0.85); color: {t['ink']}; }}
 switch:checked {{ background: {t['accent']}; border-color: {t['accent']}; }}

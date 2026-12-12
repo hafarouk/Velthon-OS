@@ -886,13 +886,30 @@ class More:
         pick = Gtk.ComboBoxText()
         for mid, name in self.OLLAMA_MODELS:
             pick.append(mid, name)
-        pick.set_active_id(ai.load().get("models", {}).get("ollama") or ("qwen2.5:0.5b" if mem_gb < 6 else "llama3.2:1b"))
+        light = C.hardware().get("tier") == "light"
+        pick.set_active_id(ai.load().get("models", {}).get("ollama") or ("qwen2.5:0.5b" if mem_gb < 6 or light else "llama3.2:1b"))
         self.row("Model", "Runs on this laptop only: nothing you ask leaves it, no key, no cost. "
                  + ("On this laptop (4 GB, older processor) answers come slowly; the small model is the quickest."
                     if mem_gb < 6 else "Bigger models answer better but use more memory."), pick, "Vault")
         self.ol_status = Gtk.Label(xalign=0)
         self.ol_status.get_style_context().add_class("st-sub")
         btn = self.button("Install" if not installed else "Download and use", lambda: self.ollama_install(pick.get_active_id(), btn))
+        got = []
+        if installed:
+            try:
+                import urllib.request, json as _j
+                with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3) as r:
+                    got = [m.get("name", "") for m in _j.loads(r.read().decode()).get("models", [])]
+            except Exception:
+                got = None
+        if installed and got == []:
+            self.row("No model downloaded yet", "Pick a model above, then click “Download and use”. Until then the private AI "
+                     "can't answer.", None, "dialog-warning")
+        elif installed and got:
+            self.row("Downloaded", ", ".join(got), None, "Vault")
+        elif installed and got is None:
+            self.row("Ollama isn't running", "Restart the laptop. If it still doesn't start, click Remove and install it again.",
+                     None, "dialog-warning")
         self.row("Ollama" + (" ✓ installed" if installed else ""),
                  "Downloads Ollama from ollama.com and the model you picked (about 10–30 minutes). Asks for your password once.",
                  btn, "Download")
