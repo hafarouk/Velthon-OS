@@ -470,6 +470,13 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+# store windows: VELTHON's bar reads which app page is open and offers Get on VELTHON
+n1=$(VELTHON_TEST_TITLE="ChatGPT - Free download and Install on Windows | Microsoft Store" velthon-storebar microsoft 2>&1)
+n2=$(VELTHON_TEST_TITLE="WhatsApp Messenger - Apps on Google Play" velthon-storebar play 2>&1)
+n3=$(VELTHON_TEST_TITLE="Apps - Microsoft Store" velthon-storebar microsoft 2>&1)
+[ "$n1" = ChatGPT ] && [ "$n2" = "WhatsApp Messenger" ] && [ -z "$n3" ] && log "OK store bar reads app pages" || log "FAIL store bar: [$n1] [$n2] [$n3]"
+foot -T "ChatGPT - Free download and Install on Windows | Microsoft Store" sh -c 'sleep 20' & FT=$!
+sleep 2; velthon-storebar microsoft >/dev/null 2>&1 & shot 55_store_bar 4; pkill -f velthon/storebar.py; kill $FT 2>/dev/null
 # the AI window end to end: a stand-in for Ollama on this laptop answers; the window must show the answer
 cat > /tmp/fake-ollama.py <<'PY'
 import json, http.server

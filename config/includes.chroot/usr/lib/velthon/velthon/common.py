@@ -885,6 +885,9 @@ def is_running(a, ids):
 def launch(a):
     """Focus the app if it is already open, otherwise start it."""
     note_recent(a)
+    bar = {"velthon-web-microsoft-store": "microsoft", "velthon-web-google-play": "play"}.get(app_id(a).lower())
+    if bar:          # the store's page runs in the browser: VELTHON's bar shows what can be installed here
+        subprocess.Popen(["velthon-storebar", bar], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     ids = running_ids()
     if is_running(a, ids):
         for key in (app_id(a), a.get_string("StartupWMClass"), _own_exe(a)):
@@ -1012,8 +1015,8 @@ def setup_steps():
     ]
 
 
-def single_instance(name):
-    """Return True if we are the only copy; otherwise ask the running copy to toggle and return False."""
+def single_instance(name, msg="toggle"):
+    """Return True if we are the only copy; otherwise send the running copy msg (default "toggle") and return False."""
     import socket
     path = f"\0velthon-{name}-{os.getuid()}"
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -1025,7 +1028,7 @@ def single_instance(name):
         try:
             c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             c.connect(path)
-            c.sendall(b"toggle")
+            c.sendall(msg.encode()[:500])
             c.close()
         except OSError:
             pass
@@ -1035,7 +1038,7 @@ def single_instance(name):
 def on_message(sock, callback):
     def ready(_fd, _cond):
         conn, _ = sock.accept()
-        msg = conn.recv(64).decode(errors="ignore")
+        msg = conn.recv(512).decode(errors="ignore")
         conn.close()
         callback(msg)
         return True

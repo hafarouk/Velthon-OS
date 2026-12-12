@@ -485,7 +485,8 @@ class Store(Gtk.Window):
         from gi.repository import Gio
         a = Gio.DesktopAppInfo.new_from_filename(d) if os.path.exists(d) else None
         if a:
-            C.launch(a)
+            C.launch(a)      # also opens VELTHON's bar for the store (Get on VELTHON)
+            return
         tip = ("Install sends the app to this laptop's Android once you've set up Google Play and signed in with the same "
                "Google account (pick “VELTHON” as the device)." if name == "Google Play" else
                "Browse and read about apps here. Microsoft Store apps install only on Windows: for one you want, search "
@@ -622,11 +623,18 @@ class Store(Gtk.Window):
 
 
 def main():
-    lock = C.single_instance("store")
+    focus = sys.argv[1] if len(sys.argv) > 1 else None
+    lock = C.single_instance("store", focus if focus and focus.startswith("search:") else "toggle")
     if not lock:
         return
-    focus = sys.argv[1] if len(sys.argv) > 1 else None
-    Store(focus)
+    store = Store(focus)
+
+    def message(msg):          # a second "velthon-store search:<words>" (Get on VELTHON) searches this window
+        if msg.startswith("search:"):
+            store.search.set_text(msg[7:])
+            store.do_search(msg[7:])
+        store.present()
+    C.on_message(lock, message)
     Gtk.main()
 
 
