@@ -15,3 +15,6 @@ All Apps: each folder has its own colour, and a + inside to search and add apps
 AI: Sign in opens the page of the AI you picked (chatgpt.com, claude.ai, Gemini, Mistral) with your own account; no OpenRouter
 Start menu: side column with Recent, calendar and next events on every laptop; Style menu to switch look
 Dock and Launcher bar: always VELTHON | Trash, Settings | your apps
+Accounts: Google and Microsoft 365 open their own sign-in page; the account then appears in Mail & Calendar
+Storage: automatic clean-up (daily, weekly or monthly; idle priority, mains power only), optional old-Trash emptying
+Memory: a notice with Close when memory runs low

@@ -1,0 +1,15 @@
+[Unit]
+Description=VELTHON: regular clean-up (caches, logs, old temporary files)
+ConditionPathExists=!/run/live/medium
+# only on mains power, so it never costs battery
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/velthon/velthon-admin tidy
+# never slows you down: lowest CPU and disk priority, small memory ceiling
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+CPUWeight=idle
+MemoryHigh=200M

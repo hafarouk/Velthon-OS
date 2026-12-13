@@ -193,6 +193,7 @@ class Home(Gtk.Window):
                 pass
         C.refresh_weather(self.got_weather)
         GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
+        GLib.timeout_add_seconds(60, self.memory_watch)      # one small file read a minute: no cost
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
         self._restart_at = None
         self._settings_text = self._read_settings()
@@ -393,6 +394,33 @@ class Home(Gtk.Window):
             if ev:
                 self.vc_when.set_text(ev[0])
                 self.vc_what.set_text(ev[1])
+
+    def memory_watch(self):
+        """Memory low (under 8% free for two checks in a row): say which app uses the most, with Close."""
+        try:
+            m = {}
+            for line in open("/proc/meminfo"):
+                k, v = line.split(":", 1)
+                m[k] = int(v.split()[0])
+            low = m["MemAvailable"] < m["MemTotal"] * 0.08
+        except Exception:
+            return True
+        self._mem_low = (getattr(self, "_mem_low", 0) + 1) if low else 0
+        now = GLib.get_monotonic_time()
+        if self._mem_low >= 2 and now - getattr(self, "_mem_told", -10**12) > 15 * 60 * 10**6:
+            self._mem_told = now
+            try:
+                out = subprocess.run(["ps", "-u", str(os.getuid()), "-o", "rss=,comm=", "--sort=-rss"],
+                                     capture_output=True, text=True, timeout=3).stdout.split("\n")[0].split(None, 1)
+                mb, name = int(out[0]) // 1024, out[1].strip()
+            except Exception:
+                return True
+            if name in ("python3", "labwc", "Xwayland", "pipewire", "wireplumber", "swaync", "waybar"):
+                return True                      # VELTHON itself: never offered for closing
+            subprocess.Popen(["sh", "-c", 'a=$(notify-send -a VELTHON -i dialog-warning -A close="Close $0" -A keep="Keep it" '
+                              '"Memory is almost full" "$0 is using $1 MB. Closing it makes the laptop fast again."); '
+                              '[ "$a" = close ] && pkill -x "$0"', name, str(mb)], start_new_session=True)
+        return True
 
     def fx_schedule(self):
         """Start or stop the weather animation to match the weather; slow kinds (fog, sun) move at fewer frames."""

@@ -1,0 +1,11 @@
+[Unit]
+Description=VELTHON: check daily whether the regular clean-up is due
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=1d
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

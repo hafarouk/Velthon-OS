@@ -307,6 +307,16 @@ class More:
                     m = re.search(r"^DisplayName=(.*)$", t, re.M)
                     kind = "Microsoft Exchange" if "ews" in t.lower() else "Google" if "gmail" in t.lower() else "Email"
                     added.append((m.group(1) if m else f, kind))
+        try:            # accounts signed in with Google or Microsoft (their own sign-in page)
+            goa = open(os.path.expanduser("~/.config/goa-1.0/accounts.conf")).read()
+            for blk in goa.split("[Account ")[1:]:
+                prov = re.search(r"^Provider=(.*)$", blk, re.M)
+                ident = re.search(r"^Identity=(.*)$", blk, re.M) or re.search(r"^PresentationIdentity=(.*)$", blk, re.M)
+                kind = {"google": "Google", "ms365": "Microsoft 365", "exchange": "Microsoft Exchange"}.get(
+                    prov.group(1) if prov else "", "Online account")
+                added.append((ident.group(1) if ident else kind, kind))
+        except OSError:
+            pass
         self.h2("Your accounts")
         if not added:
             self.row("No accounts yet", "Add one to get your mail, calendar and contacts on this laptop", None, "Mail")
@@ -317,19 +327,36 @@ class More:
             self.row("Add Mail & Calendar first", "Works with Microsoft 365 / Exchange, Google and any email. About 150 MB.",
                      self.button("Get Mail & Calendar", lambda: C.run("velthon-store", "mail")), "Mail")
             return
-        for title, sub, icon in [
-                ("Microsoft 365 · Exchange · Outlook", "Work or school mail, calendar and contacts (Exchange server or Office 365)", "Mail"),
-                ("Google", "Gmail, Google Calendar and Contacts", "Mail"),
-                ("Other email", "Any provider that supports IMAP and SMTP (iCloud, Yahoo, your company…)", "Mail")]:
-            self.row(title, sub, self.button("Add…", self.add_account), icon)
-        self.row("How it works", "Mail & Calendar opens its account assistant: type your email address and it finds the right settings. "
-                 "For Exchange, choose “Exchange Web Services” (or “Microsoft 365”) as the server type.")
+        for kind, title, sub, icon in [
+                ("ms", "Microsoft 365 · Exchange · Outlook", "Work or school mail, calendar and contacts (Exchange server or Office 365)", "Mail"),
+                ("google", "Google", "Gmail, Google Calendar and Contacts", "Mail"),
+                ("other", "Other email", "Any provider that supports IMAP and SMTP (iCloud, Yahoo, your company…)", "Mail")]:
+            self.row(title, sub, self.button("Add…", lambda k=kind: self.add_account(k)), icon)
+        self.row("How it works", "Google and Microsoft open their own sign-in page: sign in there and your mail, calendar and "
+                 "contacts appear in Mail & Calendar by themselves. Other email: type your address and the right settings are found.")
         self.h2("Work profile")
         self.row("Keep work and personal apart", "A work profile is a separate sign-in on this laptop with its own desktop, files, "
                  "browser and accounts. Switch by signing out.", self.button("Create…", self.add_work_profile, False), "Contacts")
 
-    def add_account(self):
-        # the assistant opens on first run; afterwards open it straight away
+    def add_account(self, kind="other"):
+        if kind in ("google", "ms"):
+            # Google and Microsoft: their own sign-in page (online accounts), then Mail & Calendar shows the account
+            if shutil.which("gnome-online-accounts-gtk"):
+                C.run("gnome-online-accounts-gtk")
+                self.toast("Choose " + ("Google" if kind == "google" else "Microsoft 365 (or Microsoft Exchange)")
+                           + ", then sign in on its page.")
+                return
+            self.toast("Getting the sign-in pages ready…")
+
+            def done(code, _out):
+                if code == 0 and shutil.which("gnome-online-accounts-gtk"):
+                    self.add_account(kind)
+                else:     # no network or not available: the Mail & Calendar assistant, with the steps
+                    C.run("evolution", "--component=mail")
+                    self.toast("Click “create a collection account”, type your address, press Look Up, then sign in.")
+            self.admin("install", "accounts", done=done)
+            return
+        # other email: the assistant opens on first run; afterwards open it straight away
         C.run("evolution", "--component=mail")
         if os.path.isdir(os.path.expanduser("~/.config/evolution/sources")):
             GLib.timeout_add(2500, lambda: subprocess.Popen(["wtype", "-M", "ctrl", "-M", "shift", "-k", "a", "-m", "shift", "-m", "ctrl"]) and False)
@@ -919,6 +946,36 @@ class More:
         subprocess.Popen(["sh", "-c", 'a=$(notify-send -a "VELTHON Update" -i system-reboot -t 0 -A restart="Restart now" -A later="Later" '
                           '"Updates installed" "Restart to finish. Your open work: save it first."); '
                           '[ "$a" = restart ] && velthon-session do-power reboot'], start_new_session=True)
+
+    def tidy_rows(self):
+        """Regular clean-up, on a schedule: idle priority, on mains power only, so it never slows the laptop."""
+        cur = {"every": "7", "trash": "0"}
+        try:
+            for line in open("/etc/velthon/tidy.conf"):
+                k, _, v = line.strip().partition("=")
+                cur[k] = v
+        except OSError:
+            pass
+        every = Gtk.ComboBoxText()
+        for k, n in (("1", "Every day"), ("7", "Every week"), ("30", "Every month"), ("0", "Off")):
+            every.append(k, n)
+        every.set_active_id(cur["every"] if cur["every"] in ("1", "7", "30", "0") else "7")
+        trash = Gtk.ComboBoxText()
+        for k, n in (("0", "Never"), ("30", "After 30 days"), ("60", "After 60 days")):
+            trash.append(k, n)
+        trash.set_active_id(cur["trash"] if cur["trash"] in ("0", "30", "60") else "0")
+
+        def keep(*_):
+            self.admin("tidy-set", every.get_active_id(), trash.get_active_id(),
+                       done=lambda code, _o: self.toast("Clean-up schedule saved." if code == 0 else "It couldn't be saved."))
+        every.connect("changed", keep)
+        trash.connect("changed", keep)
+        self.row("Clean up automatically", "Caches, logs and old temporary files, in the background at the lowest priority and "
+                 "only on mains power, so it never slows you down. Also runs early if the disk gets over 90% full.",
+                 every, "Trash")
+        self.row("Empty old items from Trash", "Only what has been in the Trash that long. Off unless you choose.", trash, "Trash")
+        self.row("Memory", "VELTHON compresses memory (zram) and stops a runaway app before the laptop freezes. If memory runs "
+                 "low, a notice shows which app uses the most, with a button to close it.", None, "Spaces")
 
     def free_space(self, *_):
         self.clean_btn.set_sensitive(False)
@@ -1524,6 +1581,7 @@ class More:
         self.clean_btn = self.button("Free up space", self.free_space, False)
         self.row("Free up space", "Removes what VELTHON no longer needs (installer leftovers, old downloads of updates, "
                  "caches and logs). Your files and apps stay.", self.clean_btn, "Trash")
+        self.tidy_rows()
         if os.path.exists("/run/live/medium"):
             # the USB version: offer to keep files and settings on the stick (portable VELTHON)
             keeping = os.path.isdir("/run/live/persistence") and bool(os.listdir("/run/live/persistence"))

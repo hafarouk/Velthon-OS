@@ -37,7 +37,10 @@ case "$1" in
                            apt-get install -y --no-install-recommends winetricks cabextract unzip || true ;;
               office)      pk="libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-gtk3 fonts-crosextra-carlito fonts-crosextra-caladea" ;;
               office-lite) pk="abiword gnumeric" ;;
-              mail)        pk="evolution evolution-ews" ;;
+              mail)        pk="evolution evolution-ews"
+                           # sign-in pages for Google and Microsoft 365 (Evolution picks the accounts up by itself)
+                           apt-get install -y --no-install-recommends gnome-online-accounts-gtk gnome-online-accounts || true ;;
+              accounts)    pk="gnome-online-accounts-gtk gnome-online-accounts" ;;
               thunderbird) pk="thunderbird" ;;
               remote)      pk="remmina remmina-plugin-rdp remmina-plugin-vnc" ;;
               chromium)    pk="chromium" ;;
@@ -164,6 +167,45 @@ case "$1" in
             mkdir -p /var/lib/velthon && touch /var/lib/velthon/cleaned
             after=$(df -B1 --output=avail / | tail -1)
             echo "FREED $(( (after - before) / 1048576 ))" ;;
+  tidy)     # the regular clean-up (velthon-tidy.timer): light, safe, on idle priority; runs only when it is due
+            conf=/etc/velthon/tidy.conf; every=7; trash=0
+            [ -f $conf ] && . $conf
+            [ "$every" = 0 ] && [ "$2" != now ] && exit 0
+            last=$(stat -c %Y /var/lib/velthon/tidy-last 2>/dev/null || echo 0)
+            freepc=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+            # due by the schedule, or straight away when the disk is over 90% full
+            if [ "$2" != now ] && [ $(( $(date +%s) - last )) -lt $(( every * 86400 )) ] && [ "${freepc:-0}" -lt 90 ]; then exit 0; fi
+            before=$(df -B1 --output=avail / | tail -1)
+            apt-get -o DPkg::Lock::Timeout=60 clean >/dev/null 2>&1 || true
+            apt-get -o DPkg::Lock::Timeout=60 autoremove --purge -y >/dev/null 2>&1 || true
+            journalctl --vacuum-size=60M --vacuum-time=30d >/dev/null 2>&1 || true
+            find /var/tmp /tmp -xdev -mindepth 1 -mtime +7 -delete 2>/dev/null || true
+            find /var/crash /var/lib/systemd/coredump -type f -mtime +7 -delete 2>/dev/null || true
+            rm -rf /var/cache/velthon/update 2>/dev/null || true
+            for h in /home/*; do
+              [ -d "$h" ] || continue
+              find "$h/.cache/thumbnails" -type f -atime +30 -delete 2>/dev/null
+              # browser caches are only trimmed when they grow past 500 MB (they speed up the web)
+              for c in "$h/.cache/mozilla/firefox/"*/cache2 "$h/.cache/google-chrome/Default/Cache" "$h/.cache/chromium/Default/Cache"; do
+                [ -d "$c" ] && [ "$(du -sm "$c" 2>/dev/null | cut -f1)" -gt 500 ] && rm -rf "$c"
+              done
+              if [ "${trash:-0}" -gt 0 ] && [ -d "$h/.local/share/Trash/files" ]; then
+                # Trash: only what has been there longer than you chose (Settings › Storage)
+                for i in "$h/.local/share/Trash/info/"*.trashinfo; do
+                  [ -f "$i" ] || continue
+                  d=$(sed -n 's/^DeletionDate=//p' "$i"); t=$(date -d "$d" +%s 2>/dev/null) || continue
+                  if [ $(( $(date +%s) - t )) -gt $(( trash * 86400 )) ]; then
+                    n=$(basename "$i" .trashinfo); rm -rf "$h/.local/share/Trash/files/$n" "$i"
+                  fi
+                done
+              fi
+            done
+            mkdir -p /var/lib/velthon && touch /var/lib/velthon/tidy-last
+            after=$(df -B1 --output=avail / | tail -1)
+            echo "FREED $(( (after - before) / 1048576 ))" ;;
+  tidy-set)  # tidy-set EVERY_DAYS TRASH_DAYS   (0 = off)
+            echo "$2" | grep -Eq '^[0-9]{1,3}$' && echo "$3" | grep -Eq '^[0-9]{1,3}$' || { echo "bad value"; exit 2; }
+            mkdir -p /etc/velthon; printf 'every=%s\ntrash=%s\n' "$2" "$3" > /etc/velthon/tidy.conf ;;
   update-file)  # a VELTHON update downloaded as a file (the build's velthon-apt-repo .zip, a folder, or .debs):
             # only VELTHON's own packages are taken from it, and they are installed over the running system
             [ -e "$2" ] || { echo "no such file"; exit 2; }
