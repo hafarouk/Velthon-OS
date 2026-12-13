@@ -10,3 +10,4 @@ Restart now button after updates install
 Chrome becomes the default browser once installed
 Window buttons are clear icons instead of coloured circles
 Start menu: close button, solid panel, Recent files and calendar with next events on the side
+VELTHON pointer: readable on any background, with the VELTHON mark

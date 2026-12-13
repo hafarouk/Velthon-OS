@@ -172,7 +172,7 @@ gtk-theme-name={'Adwaita-dark' if dark else 'Adwaita'}
 gtk-icon-theme-name={C.gtk_icon_theme(t)}
 gtk-application-prefer-dark-theme={1 if dark else 0}
 gtk-font-name=Noto Sans {round(10 * k)}
-gtk-cursor-theme-name=Adwaita
+gtk-cursor-theme-name={"Adwaita" if C.settings().get("cursor", "velthon") == "standard" else "VELTHON-cursor"}
 gtk-decoration-layout={":minimize,maximize,close" if C.settings().get("window_buttons") == "classic" else "close,minimize,maximize:"}
 """
 for v in ("gtk-3.0", "gtk-4.0"):

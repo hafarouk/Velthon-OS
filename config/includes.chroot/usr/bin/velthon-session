@@ -21,7 +21,11 @@ top_bar() {   # the menu bar at the top: only with the Dock and Side Dock styles
 case "$cmd" in
   start)
     export XDG_CURRENT_DESKTOP=labwc:wlroots XDG_SESSION_DESKTOP=velthon MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" \
-           GDK_BACKEND="wayland,x11" SDL_VIDEODRIVER=wayland _JAVA_AWT_WM_NONREPARENTING=1 XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+           GDK_BACKEND="wayland,x11" SDL_VIDEODRIVER=wayland _JAVA_AWT_WM_NONREPARENTING=1 XCURSOR_SIZE=24
+    # the pointer: VELTHON's (black with a white outline and the VELTHON mark, readable on any background) or standard
+    XCURSOR_THEME=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print("Adwaita" if C.settings().get("cursor","velthon")=="standard" else "VELTHON-cursor")' 2>/dev/null || echo VELTHON-cursor)
+    export XCURSOR_THEME
+    gsettings set org.gnome.desktop.interface cursor-theme "$XCURSOR_THEME" 2>/dev/null || true
     # apps added from Flathub (Google Chrome, Spotify…) show in All Apps, search and Default apps
     export PATH="$PATH:/snap/bin"
     export XDG_DATA_DIRS="$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/var/lib/snapd/desktop:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"

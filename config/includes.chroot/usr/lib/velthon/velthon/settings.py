@@ -536,6 +536,10 @@ class Settings(More, Gtk.Window):
         self.row("Motivation in the message bar", "When you haven't written your own message, the bar shows short "
                  "motivation lines for your mode (Student, Business…) — the same ones the screensaver shows.",
                  self.switch(s.get("ticker_quotes", True), lambda v: C.save(ticker_quotes=v)), "Messages")
+        self.row("Pointer", "VELTHON: a black pointer with a white outline and the VELTHON mark, easy to see on light "
+                 "and dark backgrounds. Changes after you sign out and in.",
+                 self.combo("cursor", [("velthon", "VELTHON"), ("standard", "Standard")], "velthon",
+                            after=lambda: subprocess.Popen(["velthon-session", "apply-theme"])), "Display")
         self.row("Screensaver", "Motivation lines for your mode over a slowly moving sky, before the screen locks. "
                  "Any key or click ends it.",
                  self.combo("screensaver", [("0", "Off"), ("3", "After 3 minutes"), ("5", "After 5 minutes"),
