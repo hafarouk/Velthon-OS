@@ -9,3 +9,4 @@ Public holidays for every country in Calendar
 Restart now button after updates install
 Chrome becomes the default browser once installed
 Window buttons are clear icons instead of coloured circles
+Start menu: close button, solid panel, Recent files and calendar with next events on the side

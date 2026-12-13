@@ -32,6 +32,36 @@ def first_name():
         return os.environ.get("USER", "You")
 
 
+def recent_files(n=5):
+    """[(path, "Today 14:05")] from the files apps opened lately (recently-used.xbel), newest first."""
+    import datetime as _dt
+    import xml.etree.ElementTree as ET
+    from urllib.parse import unquote, urlparse
+    out = []
+    try:
+        root = ET.parse(os.path.expanduser("~/.local/share/recently-used.xbel")).getroot()
+        items = []
+        for b in root.iter("bookmark"):
+            u = urlparse(b.get("href", ""))
+            if u.scheme != "file":
+                continue
+            p = unquote(u.path)
+            if os.path.isfile(p):
+                items.append((b.get("visited") or b.get("modified") or "", p))
+        items.sort(reverse=True)
+        today = _dt.date.today()
+        for stamp, p in items[:n]:
+            try:
+                t = _dt.datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone()
+                when = ("Today " if t.date() == today else t.strftime("%b %-d ")) + t.strftime("%H:%M")
+            except Exception:
+                when = ""
+            out.append((p, when))
+    except Exception:
+        pass
+    return out
+
+
 class Start(Gtk.Window):
     def __init__(self, sock):
         super().__init__()
@@ -48,7 +78,7 @@ class Start(Gtk.Window):
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 12)
         t = C.theme()
         self.t = t
-        panel_bg = C.with_alpha(t["surface"], 0.94)
+        panel_bg = C.with_alpha(t["surface"], 1)      # solid, like Windows 11: nothing behind shows through
         C.apply_css(f"""
         window, window.background {{ background: transparent; }}
         .st-panel {{ background: {panel_bg}; border: 1px solid {t['edge']}; border-radius: 12px;
@@ -71,21 +101,49 @@ class Start(Gtk.Window):
                       min-width: 32px; min-height: 32px; font-size: 14px; }}
         .st-power {{ background: transparent; border: none; box-shadow: none; border-radius: 6px; padding: 6px 9px; color: {t['text']}; }}
         .st-power:hover {{ background: {C.with_alpha(t['text'], 0.10)}; }}
+        .st-side {{ background: {C.with_alpha(t['text'], 0.035)}; border-left: 1px solid {t['edge']}; }}
+        .st-close {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px; padding: 2px 8px; }}
+        .st-close:hover {{ background: #E81123; color: #FFFFFF; }}
+        .st-day {{ color: {t['text']}; font-size: 11px; min-width: 26px; min-height: 22px; }}
+        .st-day.today {{ background: {t['accent']}; color: #141414; border-radius: 11px; }}
+        .st-day.other {{ color: alpha({t['muted']}, 0.5); }}
+        .st-day.hol {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; }}
+        .st-when {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; font-size: 11px; }}
         """)
         sh = 768
         try:
             sh = Gdk.Display.get_default().get_monitor(0).get_geometry().height
         except Exception:
             pass
+        sw = 1366
+        try:
+            sw = Gdk.Display.get_default().get_monitor(0).get_geometry().width
+        except Exception:
+            pass
+        side_w = 280 if sw >= 1100 else 0          # the side column needs room: small screens get the classic panel
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         panel.get_style_context().add_class("st-panel")
-        panel.set_size_request(640, min(720, int(sh * 0.86)))
+        panel.set_size_request(640 + side_w, min(720, int(sh * 0.86)))
         self.add(panel)
+        top = Gtk.Box()
+        x = Gtk.Button(label="\u2715")
+        x.get_style_context().add_class("st-close")
+        x.set_tooltip_text("Close (Esc)")
+        x.connect("clicked", lambda *_: self.close_now())
+        top.pack_end(x, False, False, 6)
+        top.set_margin_top(6)
+        panel.pack_start(top, False, False, 0)
+        cols = Gtk.Box()
+        panel.pack_start(cols, True, True, 0)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        body.set_margin_top(24)
+        body.set_margin_top(4)
         body.set_margin_start(30)
         body.set_margin_end(30)
-        panel.pack_start(body, True, True, 0)
+        cols.pack_start(body, True, True, 0)
+        if side_w:
+            side = self.side_column()
+            side.set_size_request(side_w, -1)
+            cols.pack_end(side, False, False, 0)
         self.search = Gtk.Entry(placeholder_text="Search for apps, settings and documents")
         self.search.get_style_context().add_class("st-search")
         self.search.connect("changed", lambda *_: self.render())
@@ -134,6 +192,107 @@ class Start(Gtk.Window):
             C.on_message(sock, lambda _m: self.close_now())
         self.show_all()
         self.search.grab_focus()
+
+    # ---------------------------------------------------------------- side: recent files, then the calendar
+    def side_column(self):
+        import calendar as _cal
+        import datetime as _dt
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        side.get_style_context().add_class("st-side")
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner.set_margin_start(18)
+        inner.set_margin_end(16)
+        inner.set_margin_top(4)
+        side.pack_start(inner, True, True, 0)
+        h = Gtk.Label(label="Recent", xalign=0)
+        h.get_style_context().add_class("st-h")
+        inner.pack_start(h, False, False, 2)
+        files = recent_files(5)
+        if not files:
+            e = Gtk.Label(label="Files you open will show here.", xalign=0)
+            e.get_style_context().add_class("st-sub")
+            inner.pack_start(e, False, False, 0)
+        for path, when in files:
+            b = Gtk.Button()
+            b.get_style_context().add_class("st-app")
+            row = Gtk.Box(spacing=10)
+            try:
+                from gi.repository import Gio
+                ic = Gio.content_type_get_icon(Gio.content_type_guess(path, None)[0])
+                img = Gtk.Image.new_from_gicon(ic, Gtk.IconSize.LARGE_TOOLBAR)
+            except Exception:
+                img = Gtk.Image.new_from_icon_name("text-x-generic", Gtk.IconSize.LARGE_TOOLBAR)
+            row.pack_start(img, False, False, 0)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            n = Gtk.Label(label=os.path.basename(path), xalign=0)
+            n.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            n.set_max_width_chars(24)
+            n.get_style_context().add_class("st-name")
+            v.pack_start(n, False, False, 0)
+            w = Gtk.Label(label=when, xalign=0)
+            w.get_style_context().add_class("st-sub")
+            v.pack_start(w, False, False, 0)
+            row.pack_start(v, True, True, 0)
+            b.add(row)
+            b.connect("clicked", lambda _b, p=path: (subprocess.Popen(["xdg-open", p]), self.close_now()))
+            inner.pack_start(b, False, False, 0)
+        # calendar: this month, then what's next
+        today = _dt.date.today()
+        ch = Gtk.Box()
+        h2 = Gtk.Label(label=today.strftime("%B %Y"), xalign=0)
+        h2.get_style_context().add_class("st-h")
+        ch.pack_start(h2, True, True, 0)
+        ob = Gtk.Button(label="Open")
+        ob.get_style_context().add_class("st-more")
+        ob.connect("clicked", lambda *_: (C.run("velthon-calendar"), self.close_now()))
+        ch.pack_end(ob, False, False, 0)
+        ch.set_margin_top(12)
+        inner.pack_start(ch, False, False, 2)
+        g = Gtk.Grid(column_homogeneous=True, row_spacing=2)
+        for i, d in enumerate("MTWTFSS"):
+            l = Gtk.Label(label=d)
+            l.get_style_context().add_class("st-sub")
+            g.attach(l, i, 0, 1, 1)
+        for r, week in enumerate(_cal.Calendar(0).monthdatescalendar(today.year, today.month)):
+            for c, d in enumerate(week):
+                l = Gtk.Label(label=str(d.day))
+                sc = l.get_style_context()
+                sc.add_class("st-day")
+                if d == today:
+                    sc.add_class("today")
+                elif d.month != today.month:
+                    sc.add_class("other")
+                else:
+                    try:
+                        hol = C.holidays_on(d)
+                    except Exception:
+                        hol = []
+                    if hol:
+                        sc.add_class("hol")
+                        l.set_tooltip_text(", ".join(hol))
+                g.attach(l, c, r + 1, 1, 1)
+        inner.pack_start(g, False, False, 0)
+        try:
+            from velthon.today import _events
+            evs = _events(3)
+        except Exception:
+            evs = []
+        if not evs:
+            e = Gtk.Label(label="Nothing planned", xalign=0)
+            e.get_style_context().add_class("st-sub")
+            inner.pack_start(e, False, False, 4)
+        for when, what in evs:
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            a = Gtk.Label(label=when, xalign=0)
+            a.get_style_context().add_class("st-when")
+            b2 = Gtk.Label(label=what, xalign=0)
+            b2.set_ellipsize(Pango.EllipsizeMode.END)
+            b2.get_style_context().add_class("st-name")
+            v.pack_start(a, False, False, 0)
+            v.pack_start(b2, False, False, 0)
+            v.set_margin_top(4)
+            inner.pack_start(v, False, False, 0)
+        return side
 
     # ---------------------------------------------------------------- views
     def clear(self):
