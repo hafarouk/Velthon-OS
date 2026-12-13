@@ -231,6 +231,14 @@ def cros_platform(d):
     return ""
 
 
+def mic_present():
+    """True when a microphone input exists (a capture device that isn't HDMI)."""
+    for l in rd("/proc/asound/pcm").splitlines():
+        if "capture" in l and not re.search(r"hdmi|displayport", l, re.I):
+            return True
+    return False
+
+
 def sound_works():
     """True when a speaker/headphone output exists (an output that isn't HDMI/DisplayPort)."""
     for l in rd("/proc/asound/pcm").splitlines():
@@ -288,7 +296,7 @@ def detect():
         "disks": disks(),
         "graphics": gpus,
         "network": network(pci),
-        "audio": dict(audio(pci), works=sound_works(), platform=CROS_NAMES.get(cros, "")),
+        "audio": dict(audio(pci), works=sound_works(), mic=mic_present(), platform=CROS_NAMES.get(cros, "")),
         "battery": battery(),
         "input": input_devices(),
         "extras": extras(),
@@ -341,6 +349,7 @@ def apply(hw):
     if os.path.exists(z) and "VELTHON" in rd(z):
         pct = {"light": 100, "standard": 60, "full": 25}[hw["tier"]]
         write_if_changed(z, f"# VELTHON: compressed memory, sized by velthon-hwdetect for {hw['memory_gb']} GB ({hw['tier']} tier)\nALGO=zstd\nPERCENT={pct}\nPRIORITY=100\n")
+    tune_performance(hw)
     # Flathub, in case the build had no network
     if shutil.which("flatpak") and "flathub" not in run("flatpak", "remotes", "--system"):
         subprocess.Popen(["flatpak", "remote-add", "--system", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"],
@@ -351,6 +360,35 @@ def apply(hw):
         json.dump(hw, f, indent=1)
     os.chmod(tmp, 0o644)
     os.replace(tmp, STATE)
+
+
+def tune_performance(hw):
+    """VELTHON's speed settings follow the PC (light, standard or full tier, and SSD or hard disk):
+    how eagerly memory is compressed, how the disk is scheduled, and how much the desktop animates
+    (the desktop reads the tier: effects, Dock magnifying, live weather frames)."""
+    tier = hw["tier"]
+    swappiness = {"light": 180, "standard": 120, "full": 60}[tier]       # zram swap: fast, so use it sooner on small PCs
+    cache = {"light": 120, "standard": 100, "full": 80}[tier]
+    rotational = any(d.get("kind") == "HDD" for d in hw.get("disks", []))
+    lines = [f"# VELTHON-auto: tuned by velthon-hwdetect for {hw['memory_gb']} GB ({tier} tier)",
+             f"vm.swappiness = {swappiness}", f"vm.vfs_cache_pressure = {cache}",
+             "vm.page-cluster = 0",                                   # zram: read one page at a time
+             f"vm.dirty_ratio = {10 if rotational else 20}", f"vm.dirty_background_ratio = {3 if rotational else 5}"]
+    path = "/etc/sysctl.d/90-velthon-performance.conf"
+    if write_if_changed(path, "\n".join(lines) + "\n"):
+        subprocess.run(["sysctl", "-q", "-p", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # disk scheduling: hard disks get BFQ (keeps the desktop responsive while copying), SSDs need none
+    for d in hw.get("disks", []):
+        sched = f"/sys/block/{d['name']}/queue/scheduler"
+        want = "bfq" if d.get("kind") == "HDD" else "none"
+        try:
+            if want in rd(sched):
+                open(sched, "w").write(want)
+        except OSError:
+            pass
+    # light PCs: the power profile leans to balanced (never performance), so fans and heat stay down
+    if shutil.which("powerprofilesctl") and tier == "light":
+        subprocess.run(["powerprofilesctl", "set", "balanced"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 CROS = f"{PROFILES}/cros-audio"
@@ -479,7 +517,8 @@ def report(hw):
     L.append(f"Bluetooth:     {yn(n['bluetooth'])}")
     a = hw["audio"]
     L.append(f"Sound:         {', '.join(a['cards']) or 'no sound card found'}  ·  speakers/headphones "
-             + ("working" if a.get("works") else "NOT working") + (f"  ·  {a['platform']} Chromebook setup" if a.get("platform") else "")
+             + ("working" if a.get("works") else "NOT working") + "  ·  microphone " + ("found" if a.get("mic") else "NOT found")
+             + (f"  ·  {a['platform']} Chromebook setup" if a.get("platform") else "")
              + ("  ·  speakers kept off for safety (no volume limiter)" if a.get("speakers_off") else "")
              + (f"  ·  {a['note']}" if a.get("note") else ""))
     b = hw["battery"]

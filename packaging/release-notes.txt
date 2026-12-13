@@ -8,3 +8,5 @@ Location from nearby Wi-Fi, accurate to your street
 All Apps: choose Phone or Windows 11 Start view
 Business mode laid out like Windows 11
 USB stick menu: Try VELTHON live, or Install it
+Hardware check: sound, microphone, camera and more, with tests in Settings › This PC
+Performance tuned to each laptop (memory, disk, power)

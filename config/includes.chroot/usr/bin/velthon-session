@@ -117,6 +117,22 @@ PY
     if grep -qw velthon.install /proc/cmdline && ! grep -q velthon.test /proc/cmdline; then
       ( sleep 6; velthon-install ) &
     fi
+    # on the USB stick: check this laptop before installing, and say what works (sound, microphone, Wi-Fi…)
+    if [ -d /run/live/medium ] && ! grep -q velthon.test /proc/cmdline; then
+      ( sleep 12; sum=$(python3 - <<'PY'
+import json, subprocess
+try:
+    h = json.loads(subprocess.run(["/usr/lib/velthon/velthon-hwdetect", "--json"], capture_output=True, text=True, timeout=40).stdout)
+except Exception:
+    raise SystemExit
+a, n, x = h["audio"], h["network"], h.get("extras", {})
+parts = [("Sound", a.get("works")), ("Microphone", a.get("mic")), ("Wi-Fi", bool(n["wifi"])), ("Bluetooth", n["bluetooth"]),
+         ("Camera", bool(x.get("camera"))), ("Touchpad", h["input"].get("touchpad"))]
+print("  ".join(("\u2713 " if v else "\u2717 ") + k for k, v in parts) + f"\nRuns in {h['tier']} mode for its {h['memory_gb']} GB.")
+PY
+); [ -n "$sum" ] && a=$(notify-send -a VELTHON -i computer -t 20000 -A pc="Details" "This laptop with VELTHON" "$sum"); \
+        [ "$a" = pc ] && velthon-settings thispc ) &
+    fi
     grep -q velthon.test /proc/cmdline && /usr/lib/velthon/velthon-selftest &
     # first run: open the setup checklist once
     [ -f "$CONF/welcomed" ] || { mkdir -p "$CONF"; touch "$CONF/welcomed"; sleep 3; velthon-settings setup & }

@@ -646,6 +646,68 @@ class More:
             except Exception:
                 return None
 
+    def hw_check_rows(self, hw):
+        """Check this laptop: each part with a plain answer, and a test you can run for sound and the microphone."""
+        self.h2("Check this laptop")
+        ok, no = "\u2713 ", "\u2717 "
+        a = hw["audio"]
+        self.row(("" if a.get("works") else no) + "Speakers and headphones",
+                 ("Working" + (f" ({a['platform']} Chromebook setup)" if a.get("platform") else "")) if a.get("works") else
+                 "Not working yet." + (" Restart once: VELTHON set up this laptop's sound chip." if hw.get("restart_for") == "sound" else
+                                       " Save the report below and send it to VELTHON."),
+                 self.button("Play a test sound", lambda: subprocess.Popen(
+                     ["sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga || speaker-test -t sine -l 1"]), False),
+                 "Speaker")
+        if a.get("speakers_off"):
+            self.row("Speakers kept off", "This model's speaker chip has no volume limit on Linux, so VELTHON keeps the speakers "
+                     "off to protect them. Headphones, Bluetooth and HDMI sound work.", None, "dialog-warning")
+        self.mic_row = self.row(("" if a.get("mic") else no) + "Microphone", "Found. Press Test and say something."
+                                if a.get("mic") else "No microphone found.", self.button("Test", self.mic_test, False) if a.get("mic") else None, "Mute")
+        x = hw.get("extras", {})
+        cams = x.get("camera") or []
+        self.row(("" if cams else no) + "Camera", ", ".join(cams) if cams else "No camera found", None, "Camera")
+        inp = hw.get("input", {})
+        self.row("Touchpad and touchscreen", f"Touchpad {'yes' if inp.get('touchpad') else 'no'}  ·  touchscreen "
+                 f"{'yes' if inp.get('touchscreen') else 'no'}", None, "input-mouse")
+        self.row("Screen and keyboard lights", f"Brightness control {'yes' if x.get('screen_brightness') else 'no'}  ·  "
+                 f"keyboard light {'yes' if x.get('keyboard_light') else 'no'}", None, "Display")
+        extra = [n for k, n in (("rotation_sensor", "screen rotation"), ("light_sensor", "light sensor"),
+                                ("fingerprint", "fingerprint reader"), ("card_reader", "SD card reader")) if x.get(k)]
+        if extra:
+            self.row("Also found", ", ".join(extra), None, "Settings")
+        tier = hw["tier"]
+        what = {"light": "lighter effects, fewer animation frames, more compressed memory and balanced power — to stay quick",
+                "standard": "full look with moderate animations and compressed memory",
+                "full": "every effect at full smoothness"}[tier]
+        disk = "hard disk tuned to stay responsive while copying" if any(d.get("kind") == "HDD" for d in hw["disks"]) else "SSD"
+        self.row(f"Performance: {tier} mode", f"Chosen from this PC's {hw['memory_gb']} GB and processor: {what}; {disk}.", None, "cpu")
+
+    def mic_test(self):
+        """Record three seconds and say whether the microphone heard anything."""
+        self.toast("Listening for 3 seconds… say something.")
+
+        def work():
+            import array, os as _o, tempfile
+            f = tempfile.mktemp(suffix=".wav")
+            subprocess.run(["timeout", "4", "pw-record", "--rate", "16000", "--channels", "1", "--format", "s16", f],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            peak = 0
+            try:
+                data = open(f, "rb").read()[44:]
+                samples = array.array("h", data[: len(data) // 2 * 2])
+                peak = max((abs(v) for v in samples), default=0)
+                _o.remove(f)
+            except Exception:
+                pass
+            GLib.idle_add(done, peak)
+
+        def done(peak):
+            pct = round(100 * peak / 32767)
+            self.toast("\u2713 The microphone hears you." if pct >= 3 else
+                       "\u2717 The microphone heard nothing. Check Sound › Input, or that it isn't muted.")
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
     def p_thispc(self):
         self.clear("This PC")
         hw = self.hw()
@@ -687,6 +749,7 @@ class More:
         if hw["profiles"]:
             self.row("Model fixes in use", ", ".join(hw["profiles"]), None, "Settings")
 
+        self.hw_check_rows(hw)
         self.h2("Apps this PC can run")
         la = hw["layers"]
         andro = {"yes": "Yes", "after-install": "After VELTHON is installed", "too-little-memory": "Needs at least 4 GB of memory",
