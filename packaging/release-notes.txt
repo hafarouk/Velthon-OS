@@ -7,3 +7,4 @@ Live weather now on every laptop and mode
 Location from nearby Wi-Fi, accurate to your street
 All Apps: choose Phone or Windows 11 Start view
 Business mode laid out like Windows 11
+USB stick menu: Try VELTHON live, or Install it

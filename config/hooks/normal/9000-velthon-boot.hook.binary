@@ -39,6 +39,15 @@ if [ -d "$B/boot/grub" ]; then
             sub(/Start VELTHON OS/, "VELTHON OS — keep my changes (portable USB)", b); sub(/--hotkey=[a-z]/, "--hotkey=k", b)
             gsub(/boot=live /, "boot=live persistence ", b); printf "%s", b } }' "$B/boot/grub/grub.cfg" > /tmp/grub.cfg && mv /tmp/grub.cfg "$B/boot/grub/grub.cfg"
   fi
+  # the two choices people come for, at the top: try it live, or install it (the live desktop with the installer open)
+  if ! grep -q "Install VELTHON OS" "$B/boot/grub/grub.cfg"; then
+    awk '{ print }
+      /menuentry "Start VELTHON OS"/ && !done { inb = 1; buf = $0 "\n"; next }
+      inb { buf = buf $0 "\n"; if ($0 ~ /^[ \t]*}/) { inb = 0; done = 1; b = buf
+            sub(/Start VELTHON OS/, "Install VELTHON OS", b); sub(/--hotkey=[a-z]/, "--hotkey=i", b)
+            gsub(/boot=live /, "boot=live velthon.install ", b); printf "%s", b } }' "$B/boot/grub/grub.cfg" > /tmp/grub.cfg && mv /tmp/grub.cfg "$B/boot/grub/grub.cfg"
+  fi
+  sed -i 's/menuentry "Start VELTHON OS"/menuentry "Try VELTHON OS (live, nothing changes on this PC)"/' "$B/boot/grub/grub.cfg"
   grep -rn "menuentry\|submenu" "$B/boot/grub/grub.cfg" | head -12
 fi
 # --- isolinux / syslinux (older BIOS)
@@ -53,6 +62,15 @@ for d in "$B/isolinux" "$B/syslinux"; do
             sub(/^label [^\n]*/, "label velthon-portable", b); sub(/menu label [^\n]*/, "menu label VELTHON OS - keep my changes (portable USB)", b)
             sub(/[ \t]*menu default\n/, "", b); gsub(/boot=live /, "boot=live persistence ", b); printf "\n%s", b } }' "$d/live.cfg" > /tmp/live.cfg && mv /tmp/live.cfg "$d/live.cfg"
     grep -n "label\|append" "$d/live.cfg" | head -12
+  fi
+  # older BIOS PCs: the same Install choice
+  if [ -f "$d/live.cfg" ] && ! grep -q "Install VELTHON OS" "$d/live.cfg"; then
+    awk '{ print }
+      /^label / && !done && !inb { inb = 1; buf = ""; }
+      inb { buf = buf $0 "\n"; if ($0 ~ /append /) { inb = 0; done = 1; b = buf
+            sub(/^label [^\n]*/, "label velthon-install", b); sub(/menu label [^\n]*/, "menu label Install VELTHON OS", b)
+            sub(/[ \t]*menu default\n/, "", b); gsub(/boot=live /, "boot=live velthon.install ", b); printf "\n%s", b } }' "$d/live.cfg" > /tmp/live.cfg && mv /tmp/live.cfg "$d/live.cfg"
+    sed -i '0,/menu label Start VELTHON OS/s//menu label Try VELTHON OS (live)/' "$d/live.cfg"
   fi
   [ -f "$d/splash.png" ] && cp "$A/splash-640.png" "$d/splash.png"
   if [ -f "$d/stdmenu.cfg" ]; then cat >> "$d/stdmenu.cfg" <<'CFG'

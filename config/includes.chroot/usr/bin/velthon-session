@@ -112,6 +112,11 @@ PY
           "Keep your changes on this USB stick?" "VELTHON can save your files and settings on the stick, so they're here next time."); \
         [ "$a" = storage ] && velthon-settings storage ) &
     fi
+    # started with "Install VELTHON OS" in the USB menu: the installer opens by itself (the live desktop stays ready
+    # behind it, so closing the installer means just trying VELTHON)
+    if grep -qw velthon.install /proc/cmdline && ! grep -q velthon.test /proc/cmdline; then
+      ( sleep 6; velthon-install ) &
+    fi
     grep -q velthon.test /proc/cmdline && /usr/lib/velthon/velthon-selftest &
     # first run: open the setup checklist once
     [ -f "$CONF/welcomed" ] || { mkdir -p "$CONF"; touch "$CONF/welcomed"; sleep 3; velthon-settings setup & }
