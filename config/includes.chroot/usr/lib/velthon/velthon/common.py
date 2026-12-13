@@ -1350,6 +1350,13 @@ def velthon_menu(ev):
     add("Settings", "velthon-settings")
     m.append(_G.SeparatorMenuItem())
     add("Lock", "velthon-session", "lock")
+    try:          # more than one person on this laptop: go to the sign-in screen, this session stays open
+        n = sum(1 for l in open("/etc/passwd") if 1000 <= int(l.split(":")[2]) < 60000
+                and not l.rstrip().endswith(("nologin", "false")))
+    except Exception:
+        n = 1
+    if n >= 2:
+        add("Switch user", "dm-tool", "switch-to-greeter")
     add("Sleep", "velthon-session", "do-power", "suspend")
     add("Restart", "velthon-session", "do-power", "reboot")
     add("Shut down", "velthon-session", "do-power", "poweroff")

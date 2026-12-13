@@ -18,3 +18,4 @@ Dock and Launcher bar: always VELTHON | Trash, Settings | your apps
 Accounts: Google and Microsoft 365 open their own sign-in page; the account then appears in Mail & Calendar
 Storage: automatic clean-up (daily, weekly or monthly; idle priority, mains power only), optional old-Trash emptying
 Memory: a notice with Close when memory runs low
+Sign-in screen lists everyone once there are two or more people; Switch user in the VELTHON menu

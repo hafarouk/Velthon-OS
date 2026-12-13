@@ -27,7 +27,17 @@ case "$1" in
             id "$2" >/dev/null 2>&1 && { echo "exists"; exit 3; }
             adduser --disabled-password --gecos "$3" "$2" >/dev/null
             read -r pw; echo "$2:$pw" | chpasswd
-            for g in sudo netdev audio video plugdev bluetooth lpadmin; do adduser "$2" "$g" >/dev/null 2>&1 || true; done ;;
+            for g in sudo netdev audio video plugdev bluetooth lpadmin; do adduser "$2" "$g" >/dev/null 2>&1 || true; done
+            "$0" login-screen ;;
+  login-screen)  # two or more people on this laptop: the sign-in screen lists them all (no automatic sign-in)
+            n=$(awk -F: '$3>=1000 && $3<60000 && $7 !~ /(nologin|false)$/' /etc/passwd | wc -l)
+            if [ "$n" -ge 2 ]; then
+              for f in /etc/lightdm/lightdm.conf /etc/lightdm/lightdm.conf.d/*.conf; do
+                [ -f "$f" ] && sed -i 's/^\s*autologin-user\s*=/#&/; s/^\s*autologin-user-timeout/#&/' "$f"
+              done
+              # Calamares' own "log in automatically" uses the autologin group
+              for u in $(getent group autologin | cut -d: -f4 | tr , ' '); do gpasswd -d "$u" autologin >/dev/null 2>&1 || true; done
+            fi ;;
   install)  # only the App Center's own catalogue
             case "$2" in
               windows)     dpkg --add-architecture i386; apt-get update -qq
