@@ -2,7 +2,7 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Start a fresh list after each published update. Lines starting with # are skipped.
 Live weather plays a few seconds at start and unlock
-All Apps: Style menu to pick Phone or Windows 11 look and folder sets, in every mode
+All Apps: Style menu to pick Simple style or Desk style, in every mode
 Screensaver with motivation lines for your mode
 Message bar shows the same motivation lines
 Public holidays for every country in Calendar
@@ -29,3 +29,4 @@ Personal and Work on the desktop: the other space opens the sign-in screen
 Weather card: a small moving weather symbol (sun, clouds, rain, snow, storm, fog, wind, moon)
 Location: fresh Wi-Fi scan for a precise place; when only the internet address is known, the card says so and one click sets your city
 Faster: Start is loaded at sign-in and opens at once; Settings stays ready after you close it and reopens instantly
+All Apps: two styles, Simple style and Desk style, both with Recent, calendar and what's next on the side; the folder list is gone from the Style menu

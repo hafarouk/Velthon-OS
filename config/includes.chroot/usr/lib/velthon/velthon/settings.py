@@ -798,19 +798,11 @@ class Settings(More, Gtk.Window):
             self.row("Centre the taskbar apps", "Off: apps sit next to Search on the left",
                      self.switch(s.get("taskbar_center", True), lambda v: C.save(taskbar_center=v)), "Spaces")
         view = Gtk.ComboBoxText()
-        view.append("phone", "Phone (grid and folders)")
-        view.append("windows", "Windows (Start menu)")
+        view.append("phone", "Simple style (folders and pages)")
+        view.append("windows", "Desk style (menu above the taskbar)")
         view.set_active_id(s.get("apps_view", "phone"))
         view.connect("changed", lambda c: C.save(apps_view=c.get_active_id(), apps_view_own=c.get_active_id()))
-        self.row("All Apps view", "Like a phone, with folders, or like Windows 11's Start menu", view, "AllApps")
-        fs = Gtk.ComboBoxText()
-        fs.append("mode", "Follow my mode")
-        for k, (n, _m) in C.FOLDER_SCHEMES.items():
-            fs.append(k, n)
-        fs.set_active_id(s.get("folder_scheme", "mode"))
-        fs.connect("changed", lambda c: C.save(folder_scheme=c.get_active_id()))
-        self.row("All Apps folders", "Folders named for your mode (Student: Classes & homework, Study…; Business: "
-                 "Documents, Mail & meetings…), or pick a set", fs, "AllApps")
+        self.row("All Apps style", "Both have Recent, the calendar and what's next on the side", view, "AllApps")
         self.row("Icon size", "Bigger or smaller icons in the Dock or taskbar.",
                  self.slider(28, 72, int(s.get("dock_size", 42)), lambda v: C.save(dock_size=v)), "zoom-in")
         self.row("Opacity", "How solid the Dock or taskbar looks. 50% lets the wallpaper show through.",

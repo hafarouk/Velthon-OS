@@ -178,7 +178,7 @@ MODES = {
                          "velthon-recorder", "velthon-web-google-classroom", "velthon-web-wikipedia", "velthon-store"],
                 "web": [("Google Classroom", "https://classroom.google.com"), ("Wikipedia", "https://www.wikipedia.org")],
                 "suggest": ["office", "office-lite"], "dnd": False},
-    "work": {"name": "Business", "about": "Laid out like Windows 11: centred taskbar, Start menu, window buttons on the right; mail, documents and meetings",
+    "work": {"name": "Business", "about": "Desk style: centred taskbar, menu above it, window buttons on the right; mail, documents and meetings",
              "theme": "graphite", "dock_style": "taskbar", "window_buttons": "classic",
              "pins": ["firefox-esr", "thunar", "evolution", "org.gnome.evolution", "velthon-calendar", "libreoffice-writer", "libreoffice-calc",
                       "velthon-web-outlook", "velthon-web-teams", "remmina", "velthon-notes", "foot", "velthon-settings"],

@@ -110,7 +110,27 @@ class AllApps(Gtk.Window):
         col.set_margin_bottom(30)
         col.set_margin_start(60)
         col.set_margin_end(60)
-        root.add(col)
+        # Simple style has the same side as Desk style: Recent, the calendar (Day, Week, Month) and what's next
+        from velthon import startmenu as SM
+        sw = 1366
+        try:
+            sw = Gdk.Display.get_default().get_monitor(0).get_geometry().width
+        except Exception:
+            pass
+        hb = Gtk.Box()
+        hb.pack_start(col, True, True, 0)
+        if sw >= 1000:
+            C.apply_css(SM.side_css(C.theme()) + f"""
+            .lp-side {{ background: {C.with_alpha(C.theme()['surface'], 0.82)}; border: 1px solid {C.theme()['edge']};
+                        border-radius: 14px; }}""")
+            side = self.side_column()
+            side.get_style_context().add_class("lp-side")
+            side.set_size_request(290 if sw >= 1200 else 250, -1)
+            side.set_margin_top(96)
+            side.set_margin_bottom(30)
+            side.set_margin_end(30)
+            hb.pack_start(side, False, False, 0)
+        root.add(hb)
 
         self.search = Gtk.Entry()
         self.search.set_placeholder_text("Search apps")
@@ -133,7 +153,7 @@ class AllApps(Gtk.Window):
             b.connect("clicked", lambda _b, k=key: self.set_mode(k))
             tabs.pack_start(b, False, False, 0)
             self.tab_btns[key] = b
-        # Style: change how All Apps looks right here, in every mode (Phone or Windows 11 Start, and the folder set)
+        # Style: change how All Apps looks right here, in every mode (Simple style or Desk style)
         sb = Gtk.Button(label="Style \u25BE")
         sb.get_style_context().add_class("v-flat")
         sb.get_child().get_style_context().add_class("lp-tab")
@@ -467,15 +487,11 @@ class AllApps(Gtk.Window):
             mi = Gtk.MenuItem(label=text)
             mi.set_sensitive(False)
             m.append(mi)
-        head("Look")
-        item("Phone — folders and pages", s.get("apps_view", "phone") == "phone", lambda: self.restyle(apps_view="phone", apps_view_own="phone"))
-        item("Windows 11 — Start menu", s.get("apps_view") == "windows", lambda: self.restyle(apps_view="windows", apps_view_own="windows"))
-        m.append(Gtk.SeparatorMenuItem())
-        head("Folders")
-        cur = s.get("folder_scheme", "mode")
-        item("Follow my mode", cur == "mode", lambda: self.restyle(folder_scheme="mode"))
-        for k, (n, _x) in C.FOLDER_SCHEMES.items():
-            item(n, cur == k, lambda k=k: self.restyle(folder_scheme=k))
+        head("Style")
+        item("Simple style \u2014 folders and pages", s.get("apps_view", "phone") == "phone",
+             lambda: self.restyle(apps_view="phone", apps_view_own="phone"))
+        item("Desk style \u2014 menu above the taskbar", s.get("apps_view") == "windows",
+             lambda: self.restyle(apps_view="windows", apps_view_own="windows"))
         m.show_all()
         m.popup_at_pointer(e)
         self._menu = m
@@ -663,8 +679,19 @@ class AllApps(Gtk.Window):
         return False
 
 
+def _borrow():
+    from velthon import startmenu as SM
+    for n in ("side_column", "ev_row", "fill_cal"):
+        setattr(AllApps, n, getattr(SM.Start, n))
+    if not hasattr(AllApps, "close_now"):
+        AllApps.close_now = lambda self: Gtk.main_quit()
+
+
+_borrow()
+
+
 def main():
-    if C.settings().get("apps_view", "phone") == "windows" and "--direct" not in sys.argv:   # like Windows 11's Start
+    if C.settings().get("apps_view", "phone") == "windows" and "--direct" not in sys.argv:   # Desk style
         from velthon import startmenu
         return startmenu.main()
     sock = C.single_instance("launchpad")

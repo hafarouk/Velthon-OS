@@ -1,4 +1,4 @@
-"""VELTHON Start — All Apps laid out like Windows 11's Start menu, with VELTHON's touch.
+"""VELTHON Start (Desk style) — All Apps as a menu above the taskbar.
 
 Chosen in Settings › Dock & taskbar › All Apps view ("Windows"), and always in Business mode. A panel rises above
 the taskbar: search at the top, Pinned apps in a grid, All apps A–Z one click away, Recommended (apps you used
@@ -63,6 +63,30 @@ def recent_files(n=5):
     return out
 
 
+def side_css(t):
+    """Recent files, the calendar and the events (shared by both styles of All Apps)."""
+    return f"""
+        .st-h {{ color: {t['text']}; font-size: 14px; font-weight: 600; }}
+        .st-name {{ color: {t['text']}; font-size: 12px; }}
+        .st-sub {{ color: {t['muted']}; font-size: 11px; }}
+        .st-more {{ background: {C.with_alpha(t['text'], 0.06)}; border: 1px solid {t['edge']}; border-radius: 6px;
+                    padding: 2px 10px; color: {t['text']}; font-size: 12px; box-shadow: none; }}
+        .st-app {{ background: transparent; border: none; box-shadow: none; border-radius: 6px; padding: 8px 4px; }}
+        .st-app:hover {{ background: {C.with_alpha(t['text'], 0.08)}; }}
+        .st-side {{ background: {C.with_alpha(t['text'], 0.035)}; border-left: 1px solid {t['edge']}; }}
+        .st-seg {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px; padding: 1px 7px; font-size: 11px; min-height: 0; }}
+        .st-seg.on {{ background: {C.with_alpha(t['accent'], 0.22)}; color: {t['text']}; }}
+        {CE.chip_css()}
+        .st-close {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px; padding: 2px 8px; }}
+        .st-close:hover {{ background: #E81123; color: #FFFFFF; }}
+        .st-day {{ color: {t['text']}; font-size: 11px; min-width: 26px; min-height: 22px; }}
+        .st-day.today {{ background: {t['accent']}; color: #141414; border-radius: 11px; }}
+        .st-day.other {{ color: alpha({t['muted']}, 0.5); }}
+        .st-day.hol {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; }}
+        .st-when {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; font-size: 11px; }}
+    """
+
+
 class Start(Gtk.Window):
     def __init__(self, sock):
         super().__init__()
@@ -79,7 +103,7 @@ class Start(Gtk.Window):
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 12)
         t = C.theme()
         self.t = t
-        panel_bg = C.with_alpha(t["surface"], 1)      # solid, like Windows 11: nothing behind shows through
+        panel_bg = C.with_alpha(t["surface"], 1)      # solid: nothing behind shows through
         C.apply_css(f"""
         window, window.background {{ background: transparent; }}
         .st-panel {{ background: {panel_bg}; border: 1px solid {t['edge']}; border-radius: 12px;
@@ -102,17 +126,7 @@ class Start(Gtk.Window):
                       min-width: 32px; min-height: 32px; font-size: 14px; }}
         .st-power {{ background: transparent; border: none; box-shadow: none; border-radius: 6px; padding: 6px 9px; color: {t['text']}; }}
         .st-power:hover {{ background: {C.with_alpha(t['text'], 0.10)}; }}
-        .st-side {{ background: {C.with_alpha(t['text'], 0.035)}; border-left: 1px solid {t['edge']}; }}
-        .st-seg {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px; padding: 1px 7px; font-size: 11px; min-height: 0; }}
-        .st-seg.on {{ background: {C.with_alpha(t['accent'], 0.22)}; color: {t['text']}; }}
-        {CE.chip_css()}
-        .st-close {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px; padding: 2px 8px; }}
-        .st-close:hover {{ background: #E81123; color: #FFFFFF; }}
-        .st-day {{ color: {t['text']}; font-size: 11px; min-width: 26px; min-height: 22px; }}
-        .st-day.today {{ background: {t['accent']}; color: #141414; border-radius: 11px; }}
-        .st-day.other {{ color: alpha({t['muted']}, 0.5); }}
-        .st-day.hol {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; }}
-        .st-when {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; font-size: 11px; }}
+        {side_css(t)}
         """)
         sh = 768
         try:
@@ -171,7 +185,7 @@ class Start(Gtk.Window):
         foot.pack_start(un, False, False, 0)
         look = Gtk.Button(label="Style ▾")
         look.get_style_context().add_class("st-more")
-        look.set_tooltip_text("Choose how All Apps looks: Windows 11 Start or phone folders, and how folders are sorted")
+        look.set_tooltip_text("Choose how All Apps looks: Simple style or Desk style")
         look.connect("button-release-event", lambda _b, e: (self.style_menu(e), True)[1])
         foot.pack_end(look, False, False, 6)
         pw = Gtk.Button(label="⏻")
@@ -216,15 +230,9 @@ class Start(Gtk.Window):
             mi = Gtk.MenuItem(label=text)
             mi.set_sensitive(False)
             m.append(mi)
-        head("Look")
-        item("Windows 11 \u2014 Start menu", True, lambda: None)
-        item("Phone \u2014 folders and pages", False, lambda: self.restyle(apps_view="phone", apps_view_own="phone"))
-        m.append(Gtk.SeparatorMenuItem())
-        head("Folders (phone look)")
-        cur = st.get("folder_scheme", "mode")
-        item("Follow my mode", cur == "mode", lambda: self.restyle(folder_scheme="mode", apps_view="phone", apps_view_own="phone"))
-        for k, (n, _x) in C.FOLDER_SCHEMES.items():
-            item(n, cur == k, lambda k=k: self.restyle(folder_scheme=k, apps_view="phone", apps_view_own="phone"))
+        head("Style")
+        item("Simple style \u2014 folders and pages", False, lambda: self.restyle(apps_view="phone", apps_view_own="phone"))
+        item("Desk style \u2014 menu above the taskbar", True, lambda: None)
         m.show_all()
         self.menu_open = True
         m.connect("deactivate", lambda *_: setattr(self, "menu_open", False))
@@ -293,6 +301,9 @@ class Start(Gtk.Window):
         legend = Gtk.FlowBox()
         legend.set_selection_mode(Gtk.SelectionMode.NONE)
         legend.set_max_children_per_line(3)
+        legend.set_min_children_per_line(3)
+        legend.set_valign(Gtk.Align.START)
+        legend.set_row_spacing(2)
         for k in CE.ORDER:
             lb = Gtk.Box(spacing=4)
             lb.pack_start(Gtk.Image.new_from_pixbuf(CE.dot_pixbuf(k, 8)), False, False, 0)

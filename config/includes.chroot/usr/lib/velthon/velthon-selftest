@@ -568,7 +568,7 @@ l=m.SourceFileLoader('hw','/usr/lib/velthon/velthon-hwdetect'); s=u.spec_from_lo
 print(h.cros_platform({'product_family':'Google_Octopus'}), h.cros_platform({'product_family':'Google_Nissa'}), h.cros_platform({'product_family':'Google_Coral'}), h.cros_platform({'product_name':'Cyan'}))")
 [ "$cp" = "glk adl apl bsw" ] && log "OK Chromebook sound platforms ($cp)" || log "FAIL Chromebook sound platforms [$cp]"
 /usr/lib/velthon/velthon-hwdetect --report 2>/dev/null | grep -q "speakers/headphones" && log "OK sound check in hardware report" || log "FAIL sound check missing from report"
-# All Apps like Windows 11's Start (Business mode uses it)
+# All Apps in Desk style (Business mode uses it)
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(apps_view='windows')"
 velthon-launchpad >/dev/null 2>&1 & shot 31b_start_menu 4; pkill -f velthon/launchpad.py
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(apps_view='phone')"
