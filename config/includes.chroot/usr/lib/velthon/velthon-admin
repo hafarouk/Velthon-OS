@@ -51,6 +51,7 @@ case "$1" in
                            # sign-in pages for Google and Microsoft 365 (Evolution picks the accounts up by itself)
                            apt-get install -y --no-install-recommends gnome-online-accounts-gtk gnome-online-accounts || true ;;
               accounts)    pk="gnome-online-accounts-gtk gnome-online-accounts" ;;
+              desktop-ai)  pk="gir1.2-webkit2-4.1" ;;
               thunderbird) pk="thunderbird" ;;
               remote)      pk="remmina remmina-plugin-rdp remmina-plugin-vnc" ;;
               chromium)    pk="chromium" ;;

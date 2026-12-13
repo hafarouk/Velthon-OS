@@ -113,10 +113,51 @@ def _browser_app(url):
     subprocess.Popen(["xdg-open", url], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def open_web(pid=None, question="", login=False):
-    """Open ChatGPT (or Claude, Gemini, Mistral) on its official site, asking the question when there is one."""
+# the cookie that shows you are signed in on each site
+SIGNED_COOKIE = {"openai": ("chatgpt.com", "__Secure-next-auth.session-token%"),
+                 "anthropic": ("claude.ai", "sessionKey"),
+                 "gemini": ("google.com", "__Secure-1PSID"),
+                 "mistral": ("mistral.ai", "ory_session%")}
+
+
+def web_signed_in(pid):
+    """True when you are signed in to the AI's site: in My Desktop AI, Chrome, Chromium or Firefox."""
+    import glob
+    import sqlite3
+    host, name = SIGNED_COOKIE.get(pid, ("", ""))
+    if not host:
+        return False
+    home = os.path.expanduser("~")
+    dbs = [(os.path.join(home, ".local/share/velthon/desktop-ai/cookies.sqlite"), "moz_cookies", "host")]
+    dbs += [(p, "moz_cookies", "host") for p in glob.glob(home + "/.mozilla/firefox/*/cookies.sqlite")]
+    dbs += [(p, "cookies", "host_key") for p in glob.glob(home + "/.config/google-chrome/*/Cookies")
+            + glob.glob(home + "/.config/chromium/*/Cookies")]
+    for db, table, col in dbs:
+        if not os.path.exists(db):
+            continue
+        try:
+            con = sqlite3.connect(f"file:{db}?mode=ro&immutable=1", uri=True, timeout=1)
+            n = con.execute(f"SELECT count(*) FROM {table} WHERE {col} LIKE ? AND name LIKE ?",
+                            ("%" + host, name)).fetchone()[0]
+            con.close()
+            if n:
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def open_web(pid=None, question="", login=False, window=False):
+    """Open ChatGPT (or Claude, Gemini, Mistral) in My Desktop AI, the panel on the right; window=True opens the
+    site in its own browser window instead."""
     import urllib.parse
+    import shutil
     pid = pid or load().get("provider", "")
+    if not window and shutil.which("velthon-desktop-ai"):
+        import subprocess
+        args = ["velthon-desktop-ai"] + (["--ask", question] if question else ["--login"] if login else [])
+        subprocess.Popen(args, start_new_session=True)
+        return
     home, ask_url, login_url = WEB[pid]
     if login:
         _browser_app(login_url)
@@ -187,9 +228,9 @@ def write_launcher_name(cfg=None):
     out = []
     for line in src.splitlines():
         if line.startswith("Name="):
-            line = f"Name=Ask {name}" if name != "AI" else "Name=Ask AI"
+            line = "Name=My Desktop AI"
         elif line.startswith("Comment="):
-            line = f"Comment=Ask {name} anything, or ask it to do something on this laptop"
+            line = f"Comment={name if name != 'AI' else 'Your AI'} in a panel beside your apps"
         out.append(line)
     try:
         os.makedirs(d, exist_ok=True)

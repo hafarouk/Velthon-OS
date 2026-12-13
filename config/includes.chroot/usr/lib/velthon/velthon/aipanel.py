@@ -1,0 +1,211 @@
+"""My Desktop AI: the AI you picked (ChatGPT, Claude, Gemini, Mistral) in a panel on the right of the screen, about a
+fifth of its width. Windows and the desktop use the rest of the screen; the panel stays until you close it, and comes
+back at the next sign-in if it was open.
+
+  velthon-desktop-ai               open (or close, if it is open)
+  velthon-desktop-ai --ask "text"  open and ask
+  velthon-desktop-ai --login       open on the service's sign-in page
+
+The page keeps its own sign-in (cookies in ~/.local/share/velthon/desktop-ai), so you sign in once."""
+import os
+import subprocess
+import sys
+import urllib.parse
+
+sys.path.insert(0, "/usr/lib/velthon")
+import gi  # noqa: E402
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+from velthon import ai  # noqa: E402
+from velthon import common as C  # noqa: E402
+
+DATA = os.path.expanduser("~/.local/share/velthon/desktop-ai")
+CACHE = os.path.expanduser("~/.cache/velthon/desktop-ai")
+
+
+def webkit():
+    try:
+        gi.require_version("WebKit2", "4.1")
+        from gi.repository import WebKit2
+        return WebKit2
+    except (ValueError, ImportError):
+        return None
+
+
+def url_for(pid, question="", login=False):
+    home, ask_url, login_url = ai.WEB[pid]
+    if login:
+        return login_url
+    if question and ask_url:
+        return ask_url.replace("{q}", urllib.parse.quote(question))
+    return home
+
+
+class Panel(Gtk.Window):
+    def __init__(self, sock, first):
+        super().__init__()
+        t = C.theme()
+        cfg = ai.load()
+        self.pid = cfg.get("provider") if cfg.get("provider") in ai.WEB else "openai"
+        self.name = ai.SHORT.get(self.pid, "AI")
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_namespace(self, "velthon-desktop-ai")
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
+        for e in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, e, True)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
+        sw = 1366
+        try:
+            sw = Gdk.Display.get_default().get_monitor(0).get_geometry().width
+        except Exception:
+            pass
+        w = max(340, int(sw * 0.22))                    # about a fifth of the screen; windows get the rest
+        self.set_size_request(w, -1)
+        GtkLayerShell.set_exclusive_zone(self, w)
+        C.apply_css(f"""
+        .dai {{ background: {t['bg']}; border-left: 1px solid {t['edge']}; }}
+        .dai-head {{ padding: 6px 8px 6px 12px; border-bottom: 1px solid {t['edge']}; }}
+        .dai-title {{ color: {t['text']}; font-weight: 600; }}
+        .dai-sub {{ color: {t['muted']}; font-size: 11px; }}
+        .dai-btn {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px;
+                   padding: 2px 8px; min-height: 0; }}
+        .dai-btn:hover {{ background: {C.with_alpha(t['text'], 0.08)}; color: {t['text']}; }}
+        .dai-x:hover {{ background: #E81123; color: #FFFFFF; }}
+        """)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.get_style_context().add_class("dai")
+        self.add(box)
+        head = Gtk.Box(spacing=6)
+        head.get_style_context().add_class("dai-head")
+        try:
+            head.pack_start(Gtk.Image.new_from_pixbuf(C.velthon_tile_pixbuf(22)), False, False, 0)
+        except Exception:
+            pass
+        titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        tl = Gtk.Label(label="My Desktop AI", xalign=0)
+        tl.get_style_context().add_class("dai-title")
+        self.sub = Gtk.Label(label=self.name, xalign=0)
+        self.sub.get_style_context().add_class("dai-sub")
+        titles.pack_start(tl, False, False, 0)
+        titles.pack_start(self.sub, False, False, 0)
+        head.pack_start(titles, True, True, 4)
+        for label, tip, fn, cls in (("↻", "Reload", self.reload, "dai-btn"),
+                                    ("↗", "Open in the browser", self.in_browser, "dai-btn"),
+                                    ("⚙", "Settings › AI", lambda: C.run("velthon-settings", "ai"), "dai-btn"),
+                                    ("✕", "Close My Desktop AI", self.close_now, "dai-x")):
+            b = Gtk.Button(label=label)
+            b.get_style_context().add_class("dai-btn")
+            b.get_style_context().add_class(cls)
+            b.set_tooltip_text(tip)
+            b.connect("clicked", lambda _b, fn=fn: fn())
+            head.pack_start(b, False, False, 0)
+        box.pack_start(head, False, False, 0)
+        WK = webkit()
+        if WK:
+            os.makedirs(DATA, exist_ok=True)
+            os.makedirs(CACHE, exist_ok=True)
+            dm = WK.WebsiteDataManager(base_data_directory=DATA, base_cache_directory=CACHE)
+            ctx = WK.WebContext.new_with_website_data_manager(dm)
+            dm.get_cookie_manager().set_persistent_storage(os.path.join(DATA, "cookies.sqlite"),
+                                                           WK.CookiePersistentStorage.SQLITE)
+            self.web = WK.WebView.new_with_context(ctx)
+            st = self.web.get_settings()
+            st.set_enable_developer_extras(False)
+            st.set_user_agent_with_application_details("VELTHON", "1")
+            # links that leave the AI's site (search results, sources) open in your browser
+            self.web.connect("decide-policy", self.on_policy)
+            self.web.connect("create", lambda _w, nav: (self.open_out(nav.get_request().get_uri()), None)[1])
+            box.pack_start(self.web, True, True, 0)
+            self.web.load_uri(url_for(self.pid, *first))
+        else:
+            self.web = None
+            msg = Gtk.Label(label="Getting My Desktop AI ready…\nThis is needed once (about 60 MB).", justify=Gtk.Justification.CENTER)
+            msg.get_style_context().add_class("dai-sub")
+            box.pack_start(msg, True, True, 0)
+            GLib.idle_add(self.install, first)
+        C.save(desktop_ai_open=True)
+        self.connect("destroy", Gtk.main_quit)
+        C.on_message(sock, self.on_msg)
+        self.show_all()
+
+    def on_policy(self, _w, decision, kind):
+        try:
+            from gi.repository import WebKit2
+            if kind == WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION:
+                self.open_out(decision.get_navigation_action().get_request().get_uri())
+                decision.ignore()
+                return True
+        except Exception:
+            pass
+        return False
+
+    def open_out(self, uri):
+        if uri and uri.startswith("http"):
+            subprocess.Popen(["xdg-open", uri], start_new_session=True)
+
+    def install(self, first):
+        import threading
+
+        def work():
+            p = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "install", "desktop-ai"])
+            GLib.idle_add(done, p.returncode == 0)
+
+        def done(ok):
+            if ok:                # start again, now with the page inside the panel
+                subprocess.Popen(["sh", "-c", 'sleep 0.5; exec velthon-desktop-ai "$@"', "x"]
+                                 + (["--ask", first[0]] if first[0] else ["--login"] if first[1] else []),
+                                 start_new_session=True)
+                Gtk.main_quit()
+            else:                 # no network or no permission: the AI's site in its own browser window instead
+                ai.open_web(self.pid, first[0], login=first[1], window=True)
+                self.close_now()
+            return False
+        threading.Thread(target=work, daemon=True).start()
+        return False
+
+    def on_msg(self, msg):
+        if msg.startswith("ask:"):
+            if self.web:
+                self.web.load_uri(url_for(self.pid, msg[4:]))
+            self.present()
+        elif msg == "login":
+            if self.web:
+                self.web.load_uri(url_for(self.pid, login=True))
+            self.present()
+        elif msg == "show":
+            self.present()
+        else:                     # pressing My Desktop AI again closes it
+            self.close_now()
+
+    def reload(self):
+        if self.web:
+            self.web.reload()
+
+    def in_browser(self):
+        uri = self.web.get_uri() if self.web else url_for(self.pid)
+        subprocess.Popen(["xdg-open", uri or url_for(self.pid)], start_new_session=True)
+
+    def close_now(self):
+        C.save(desktop_ai_open=False)
+        self.destroy()
+
+
+def main():
+    q = sys.argv[sys.argv.index("--ask") + 1] if "--ask" in sys.argv[:-1] else ""
+    login = "--login" in sys.argv
+    restore = "--restore" in sys.argv
+    if restore and not C.settings().get("desktop_ai_open"):
+        return
+    msg = ("ask:" + q[:500]) if q else ("login" if login else ("show" if restore else "toggle"))
+    sock = C.single_instance("desktop-ai", msg)
+    if not sock:
+        return
+    Panel(sock, (q, login))
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

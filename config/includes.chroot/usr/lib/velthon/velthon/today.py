@@ -623,10 +623,18 @@ class Quick(Gtk.Box):
             self.rows[key] = inner
             self.pack_start(r, False, False, 0)
         q = self.rows["quick"]
+        # Personal and Work: with a work space on this laptop (two or more people), the other one opens the sign-in
+        # screen; the one you are in opens your apps
+        ppl = C.people()
+        me = os.environ.get("USER") or ""
+        owner = ppl[0][0] if ppl else me
+        spaces = len(ppl) >= 2
+        personal_cmd = (["dm-tool", "switch-to-greeter"] if spaces and me != owner else ["velthon-launchpad"])
+        work_cmd = (["dm-tool", "switch-to-greeter"] if spaces and me == owner else ["velthon-launchpad", "--folder", "Work"])
         for icon, name, cmd in (("Wifi", "Wi\u2011Fi", ["velthon-settings", "wifi"]), ("Bluetooth", "Bluetooth", ["velthon-settings", "bluetooth"]),
                                 ("Speaker", "Sound", ["velthon-settings", "sound"]), ("Display", "Display", ["velthon-settings", "display"]),
-                                ("Settings", "Settings", ["velthon-settings"]), ("AllApps", "Personal", ["velthon-launchpad"]),
-                                ("Document", "Work", ["velthon-launchpad", "--folder", "Work"]),
+                                ("Settings", "Settings", ["velthon-settings"]), ("AllApps", "Personal", personal_cmd),
+                                ("Document", "Work", work_cmd),
                                 ("Power", "Power", ["velthon-session", "power"])):
             b = Gtk.Button()
             b.get_style_context().add_class("v-flat")
@@ -636,6 +644,9 @@ class Quick(Gtk.Box):
             bx.pack_start(Gtk.Label(label=name), False, False, 0)
             b.add(bx)
             b.connect("clicked", lambda _b, c=cmd: C.run(*c))
+            if cmd and cmd[0] == "dm-tool":
+                b.set_tooltip_text("Opens the sign-in screen: choose your " + ("work" if name == "Work" else "personal")
+                                   + " space. This one stays open.")
             q.pack_start(b, False, False, 0)
         self.refresh()
         GLib.timeout_add_seconds(20, lambda: (self.refresh(), True)[1])

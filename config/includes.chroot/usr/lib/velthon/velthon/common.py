@@ -1481,6 +1481,40 @@ def app_menu(a, ev, changed=None, extra=None):
 _APP_MENU = None
 
 
+def file_vicon(path):
+    """The VELTHON symbol for a file, by its kind (never an app's logo)."""
+    if os.path.isdir(path):
+        return "Files"
+    ext = os.path.splitext(path)[1].lower()
+    return ("Gallery" if ext in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".heic") else
+            "Music" if ext in (".mp3", ".ogg", ".flac", ".wav", ".m4a") else
+            "Video" if ext in (".mp4", ".mkv", ".webm", ".avi", ".mov") else
+            "Vault" if ext in (".zip", ".tar", ".gz", ".xz", ".7z", ".rar") else
+            "Android" if ext == ".apk" else
+            "Install" if ext in (".exe", ".msi", ".deb", ".appimage", ".rpm") else
+            "Calc" if ext in (".xlsx", ".xls", ".ods", ".csv") else
+            "Display" if ext in (".pptx", ".ppt", ".odp") else
+            "Terminal" if ext in (".sh", ".py", ".log", ".json") else "Document")
+
+
+def people():
+    """The people who sign in on this laptop: [(user, full name)], first-made (the owner) first."""
+    out = []
+    try:
+        for l in open("/etc/passwd"):
+            f = l.rstrip("\n").split(":")
+            if len(f) > 6 and 1000 <= int(f[2]) < 60000 and not f[6].endswith(("nologin", "false")):
+                out.append((int(f[2]), f[0], (f[4].split(",")[0] or f[0])))
+    except (OSError, ValueError):
+        pass
+    return [(u, n) for _i, u, n in sorted(out)]
+
+
+def switch_user():
+    """The sign-in screen, to open the other space (personal or work); this one stays open behind it."""
+    run("dm-tool", "switch-to-greeter")
+
+
 def friendly_error(out, what="That"):
     """A plain-language reason for a failed task; the technical output is kept in ~/.cache/velthon/errors.log."""
     text = (out or "").strip()

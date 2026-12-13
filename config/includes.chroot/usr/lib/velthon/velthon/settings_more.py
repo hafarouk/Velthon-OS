@@ -1059,6 +1059,18 @@ class More:
             self.row(a.get_display_name(), "Hidden from All Apps", self.button("Show", lambda a=a: (C.hide_app(a, False), self.show_panel("launcher")), False), None)
 
     # ------------------------------------------------------------------ AI (any provider you choose)
+    def ai_recheck(self, pid):
+        """While the AI page is open: the sign-in row turns to Signed in as soon as you have signed in."""
+        from velthon import ai
+        if getattr(self, "current", "") != "ai":
+            self._ai_timer = None
+            return False
+        if ai.web_signed_in(pid):
+            self._ai_timer = None
+            self.show_panel("ai")
+            return False
+        return True
+
     def ai_signin(self):
         """Sign in for the AI picked above: a secure page opens in the browser; Cancel stops waiting."""
         from velthon import ai
@@ -1121,12 +1133,19 @@ class More:
         site = ai.WEB.get(pid, ("",))[0].split("//")[-1].split("/")[0]
         if needs_key and web:
             # your own ChatGPT (Claude, Gemini, Mistral) account on the official site: no key, no other service
-            self.row(f"Sign in with your {name} account",
-                     f"Opens {site} in its own window. Sign in there once with your {name} account (Google, Microsoft, "
-                     f"Apple or email) and it stays signed in. Nothing to copy, no key.",
-                     self.button("Sign in", lambda: ai.open_web(pid, login=True)), "Contacts")
-            self.row(f"Ask {name}", f"The desktop's Ask box, the Ask {name} app and Super+J open {name} with your question, "
-                     "using your own account and plan.",
+            if ai.web_signed_in(pid):
+                self.row(f"Signed in to {name} \u2713", f"Your {name} account on {site}. My Desktop AI uses it.",
+                         self.button("Sign in again", lambda: ai.open_web(pid, login=True), False), "Contacts")
+            else:
+                self.row(f"Sign in with your {name} account",
+                         f"Opens {site} in My Desktop AI. Sign in there once with your {name} account (Google, Microsoft, "
+                         f"Apple or email) and it stays signed in. Nothing to copy, no key.",
+                         self.button("Sign in", lambda: ai.open_web(pid, login=True)), "Contacts")
+                if getattr(self, "_ai_timer", None):
+                    GLib.source_remove(self._ai_timer)
+                self._ai_timer = GLib.timeout_add_seconds(5, self.ai_recheck, pid)
+            self.row("My Desktop AI", f"{name} in a panel on the right, about a fifth of the screen, beside your apps. "
+                     "It stays until you close it. The desktop's Ask box and Super+J open it too.",
                      self.button("Open", lambda: ai.open_web(pid), False), "AI")
         elif needs_key and signin:
             waiting = getattr(self, "ai_waiting", False)

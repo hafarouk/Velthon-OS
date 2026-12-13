@@ -259,12 +259,7 @@ class Start(Gtk.Window):
             b = Gtk.Button()
             b.get_style_context().add_class("st-app")
             row = Gtk.Box(spacing=10)
-            try:
-                from gi.repository import Gio
-                ic = Gio.content_type_get_icon(Gio.content_type_guess(path, None)[0])
-                img = Gtk.Image.new_from_gicon(ic, Gtk.IconSize.LARGE_TOOLBAR)
-            except Exception:
-                img = Gtk.Image.new_from_icon_name("text-x-generic", Gtk.IconSize.LARGE_TOOLBAR)
+            img = Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(C.file_vicon(path), 28, C.icon_color()))
             row.pack_start(img, False, False, 0)
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             n = Gtk.Label(label=os.path.basename(path), xalign=0)

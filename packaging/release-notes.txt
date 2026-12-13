@@ -22,3 +22,7 @@ Sign-in screen lists everyone once there are two or more people; Switch user in 
 Right-click any app in Start or All Apps: Pin to Start, Add to Dock, Add to VIP, Add to desktop
 Files: folders and places drawn in the VELTHON icon style, matching the Dock
 Calendar: Day, Week and Month views (Calendar app and Start); events coloured Busy, Tentative, Free, Out of office, Holiday, including your Exchange and Google calendars
+My Desktop AI: your AI in a panel on the right (about a fifth of the screen), beside your apps, until you close it
+AI settings show Signed in once you have signed in to the AI's site
+Start: recent files show their file-type icon
+Personal and Work on the desktop: the other space opens the sign-in screen

@@ -39,7 +39,7 @@ ITEMS = [
 def ai_label():
     try:
         from velthon import ai
-        return "Ask " + ai.short_name()
+        return "My Desktop AI"
     except Exception:
         return "Ask AI"
 
