@@ -1057,7 +1057,18 @@ class More:
             return
         needs_key = p[3]
         signin = ai.uses_signin(pid, cfg)
-        if needs_key and signin:
+        web = ai.uses_web(pid, cfg)
+        site = ai.WEB.get(pid, ("",))[0].split("//")[-1].split("/")[0]
+        if needs_key and web:
+            # your own ChatGPT (Claude, Gemini, Mistral) account on the official site: no key, no other service
+            self.row(f"Sign in with your {name} account",
+                     f"Opens {site} in its own window. Sign in there once with your {name} account (Google, Microsoft, "
+                     f"Apple or email) and it stays signed in. Nothing to copy, no key.",
+                     self.button("Sign in", lambda: ai.open_web(pid, login=True)), "Contacts")
+            self.row(f"Ask {name}", f"The desktop's Ask box, the Ask {name} app and Super+J open {name} with your question, "
+                     "using your own account and plan.",
+                     self.button("Open", lambda: ai.open_web(pid), False), "AI")
+        elif needs_key and signin:
             waiting = getattr(self, "ai_waiting", False)
             if waiting:
                 box = Gtk.Box(spacing=6)
@@ -1118,7 +1129,7 @@ class More:
             threading.Thread(target=fill, daemon=True).start()
             self.row("Model", "Free models cost nothing. Others need credit on your OpenRouter account "
                      "(openrouter.ai/credits).", mbox, "Spaces")
-        elif needs_key:
+        elif needs_key and not web:
             key = Gtk.Entry(visibility=False, placeholder_text="Paste your key", text=cfg.get("keys", {}).get(pid, ""))
             key.set_width_chars(26)
 
@@ -1143,27 +1154,32 @@ class More:
             self.row("Model", f"For example {p[2]}.", model, "Spaces")
         # check: on only when the AI can answer; the answer shows right here
         ok, why = ai.ready()
-        self.test_btn = self.button("Try it", self.ai_test, False)
+        self.test_btn = self.button("Try it", (lambda: ai.open_web(pid, "Say hello to a new VELTHON user in one short sentence."))
+                                    if web else self.ai_test, False)
         self.test_btn.set_sensitive(ok)
-        self.test_row = self.row("Check", "Asks a one-line question to make sure everything works." if ok else why.replace(" (Settings › AI)", "").replace(" in Settings › AI", ""),
+        self.test_row = self.row("Check", (f"Opens {name} with a one-line hello." if web else "Asks a one-line question to make sure everything works.") if ok else why.replace(" (Settings › AI)", "").replace(" in Settings › AI", ""),
                                  self.test_btn, "Help")
         if pid == "ollama":
             self.ollama_rows()
         if needs_key:
-            # advanced: your own key instead of signing in
-            mine = Gtk.Switch(active=not signin)
+            # advanced: how the answers come — your account on the official site (default), inside VELTHON, or a key
+            how = Gtk.ComboBoxText()
+            if pid in ai.WEB:
+                how.append("web", f"On {site} with my account")
+            how.append("signin", "Inside VELTHON (free models)")
+            how.append("key", "Inside VELTHON with my own key")
+            how.set_active_id("web" if web else ("signin" if signin else "key"))
 
-            def use_own(on):
+            def use_how(c):
                 c2 = ai.load()
-                c2.setdefault("via", {})[pid] = "key" if on else "signin"
-                if on and not c2.get("keys", {}).get(pid):
-                    c2["via"][pid] = "key"
+                c2.setdefault("via", {})[pid] = c.get_active_id()
                 ai.save(c2)
                 self.show_panel("ai")
-            mine.connect("notify::active", lambda w, _p: use_own(w.get_active()))
+            how.connect("changed", use_how)
             self.h2("Advanced")
-            self.row("Use my own key instead", f"For people who already pay for {p[1].split(' (')[0]} through its "
-                     "developer site. Most people just sign in.", mine, "Vault")
+            self.row("Where answers come from", (f"Most people use {site} with their own account. " if pid in ai.WEB else "")
+                     + "Inside VELTHON answers right in the Ask window and can do things on this laptop: free models "
+                     "need a free OpenRouter sign-in; a key is for people who pay for a developer account.", how, "Vault")
         self.h2(f"What {name if name != 'AI' else 'the AI'} can do")
 
         def flag(k, default):
@@ -1172,6 +1188,10 @@ class More:
                 c2[k] = v
                 ai.save(c2)
             return self.switch(cfg.get(k, default), setv)
+        if web:
+            self.row("Answers inside VELTHON", f"To have {name} open apps, set timers or read documents here, choose "
+                     "Inside VELTHON under Advanced.", None, "Help")
+            return
         self.row("Do things on this laptop", "Open apps, turn Wi-Fi or Bluetooth on or off, change volume, brightness or "
                  "theme, set timers, add to-dos and calendar events. Restart and shut down always ask first.",
                  flag("actions", True), "Settings")

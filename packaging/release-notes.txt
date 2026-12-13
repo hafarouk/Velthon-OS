@@ -12,3 +12,4 @@ Window buttons are clear icons instead of coloured circles
 Start menu: close button, solid panel, Recent files and calendar with next events on the side
 VELTHON pointer: readable on any background, with the VELTHON mark
 All Apps: each folder has its own colour, and a + inside to search and add apps
+AI: Sign in opens the page of the AI you picked (chatgpt.com, claude.ai, Gemini, Mistral) with your own account; no OpenRouter

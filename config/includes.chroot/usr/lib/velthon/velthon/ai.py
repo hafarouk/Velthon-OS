@@ -35,6 +35,12 @@ SHORT = {"openai": "ChatGPT", "anthropic": "Claude", "gemini": "Gemini", "mistra
 OR_PREFIX = {"openai": "openai/", "anthropic": "anthropic/", "gemini": "google/", "mistral": "mistralai/", "openrouter": ""}
 OR_DEFAULT = {"openai": "openai/gpt-4.1-mini", "anthropic": "anthropic/claude-sonnet-4.5", "gemini": "google/gemini-2.5-flash",
               "mistral": "mistralai/mistral-small-3.2-24b-instruct", "openrouter": "openrouter/auto"}
+# Sign in with your own account on the service's official site (chatgpt.com, claude.ai…): no key, no OpenRouter.
+# The Ask app and the desktop's Ask box open the official app window with your question.
+WEB = {"openai": ("https://chatgpt.com/", "https://chatgpt.com/?q={q}", "https://chatgpt.com/auth/login"),
+       "anthropic": ("https://claude.ai/new", "https://claude.ai/new?q={q}", "https://claude.ai/login"),
+       "gemini": ("https://gemini.google.com/app", "", "https://gemini.google.com/app"),
+       "mistral": ("https://chat.mistral.ai/chat", "https://chat.mistral.ai/chat?q={q}", "https://chat.mistral.ai/chat")}
 SYSTEM = "You are {name}, the AI assistant on this VELTHON laptop. Answer clearly and briefly."
 ACTIONS_HELP = """
 You can also act on this laptop. When the person asks you to do something you can do, answer in one short sentence and
@@ -88,12 +94,53 @@ def signed_in(cfg=None):
     return bool(cfg.get("keys", {}).get("signin"))
 
 
+def uses_web(pid, cfg=None):
+    """True when this service is used with your own account on its official site — the default for ChatGPT, Claude,
+    Gemini and Mistral. "Answers inside VELTHON" or "Use my own key" (Settings › AI › Advanced) turn it off."""
+    cfg = cfg or load()
+    return pid in WEB and cfg.get("via", {}).get(pid, "web") == "web"
+
+
+def _browser_app(url):
+    """Open a page as its own app window (Chrome or Chromium keep you signed in), else in the default browser."""
+    import shutil
+    import subprocess
+    for b in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"):
+        if shutil.which(b):
+            subprocess.Popen([b, "--app=" + url], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+    subprocess.Popen(["xdg-open", url], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def open_web(pid=None, question="", login=False):
+    """Open ChatGPT (or Claude, Gemini, Mistral) on its official site, asking the question when there is one."""
+    import urllib.parse
+    pid = pid or load().get("provider", "")
+    home, ask_url, login_url = WEB[pid]
+    if login:
+        _browser_app(login_url)
+        return
+    if question and ask_url:
+        _browser_app(ask_url.replace("{q}", urllib.parse.quote(question)))
+        return
+    if question:               # this site cannot take a question in its address: it is on the clipboard, ready to paste
+        try:
+            import subprocess
+            subprocess.run(["wl-copy", question], timeout=3)
+            subprocess.Popen(["notify-send", "-a", "VELTHON", f"Ask {SHORT.get(pid, 'AI')}",
+                              "Your question is copied: paste it with Ctrl+V."])
+        except Exception:
+            pass
+    _browser_app(home)
+
+
 def uses_signin(pid, cfg=None):
     """True when this service is reached by signing in (no key of your own): the default for every service but the
     private one. Your own key is used only when you chose "Use my own key" and typed one."""
     cfg = cfg or load()
     p = provider_info(pid)
-    if not p or not p[3]:
+    if not p or not p[3] or uses_web(pid, cfg):
         return False
     return not (cfg.get("via", {}).get(pid) == "key" and cfg.get("keys", {}).get(pid))
 
@@ -119,6 +166,8 @@ def ready():
     p = provider_info(pid)
     if not p:
         return False, "Choose an AI in Settings › AI."
+    if uses_web(pid, cfg):
+        return True, SHORT[pid]
     if p[3] and uses_signin(pid, cfg) and not signed_in(cfg):
         return False, f"Sign in to use {SHORT[pid]} (Settings › AI)."
     if p[3] and not uses_signin(pid, cfg) and not cfg.get("keys", {}).get(pid):
@@ -185,6 +234,8 @@ def ask(messages, on_text=None):
     sysp = system_prompt()        # the prompt in use for this question (with the laptop actions when they are on)
     cfg = load()
     pid = cfg.get("provider", "")
+    if uses_web(pid, cfg):
+        raise RuntimeError(f"{SHORT[pid]} answers on its own site with your account: press Ask to open it.")
     p = provider_info(pid)
     if not p:
         raise RuntimeError("Choose an AI in Settings › AI.")
@@ -364,6 +415,13 @@ def openrouter_signin(timeout=300):     # older name, kept for anything that sti
 def migrate():
     """Laptops that signed in before: that key was saved as the OpenRouter key; it is the sign-in key now."""
     cfg = load()
+    if not cfg.get("web_v1"):      # once: ChatGPT, Claude, Gemini and Mistral now sign in on their own site by default
+        via = cfg.get("via", {})
+        for k in list(via):
+            if k in WEB and via[k] == "signin":
+                del via[k]
+        cfg["web_v1"] = True
+        save(cfg)
     if cfg.get("keys", {}).get("openrouter", "").startswith("sk-or-") and not cfg.get("keys", {}).get("signin") \
             and cfg.get("provider") == "openrouter" and not cfg.get("via", {}).get("openrouter"):
         cfg["keys"]["signin"] = cfg["keys"]["openrouter"]
@@ -647,6 +705,12 @@ def speak(text):
 
 # ------------------------------------------------------------------ the chat window
 def main():
+    cfg = load()
+    if uses_web(cfg.get("provider", ""), cfg) and "--listen" not in sys.argv:
+        # ChatGPT, Claude, Gemini or Mistral with your own account: the official app window, asking straight away
+        q = sys.argv[sys.argv.index("--ask") + 1] if "--ask" in sys.argv[:-1] else ""
+        open_web(cfg["provider"], q)
+        return
     import gi
     gi.require_version("Gtk", "3.0")
     from gi.repository import GLib, Gtk, Pango

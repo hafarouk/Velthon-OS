@@ -545,9 +545,9 @@ from velthon import ai
 c = ai.load(); c['provider'] = 'openai'; c.setdefault('keys', {}).pop('openai', None); ai.save(c)
 before = ai.ready()[0]
 c = ai.load(); c.setdefault('keys', {})['signin'] = 'sk-or-test'; ai.save(c)
-print(before, ai.ready()[0], ai.short_name(), ai.uses_signin('openai'), ai.model_for('openai').startswith('openai/'))")
+print(before, ai.ready()[0], ai.short_name(), ai.uses_web('openai') and not ai.uses_signin('openai'), ai.WEB['openai'][2].startswith('https://chatgpt.com/'))")
 grep -q "^Name=Ask ChatGPT" ~/.local/share/applications/velthon-ai.desktop 2>/dev/null && nm=yes || nm=no
-[ "$air" = "False True ChatGPT True True" ] && [ $nm = yes ] && log "OK AI sign-in: ChatGPT without a key, named Ask ChatGPT" \
+[ "$air" = "True True ChatGPT True True" ] && [ $nm = yes ] && log "OK AI sign-in: ChatGPT on chatgpt.com with your account, named Ask ChatGPT" \
   || log "FAIL AI sign-in naming: [$air] launcher=$nm"
 velthon-settings ai >/dev/null 2>&1 & shot 52b_settings_ai_signed_in 6; pkill -f velthon/settings.py
 python3 -c "
