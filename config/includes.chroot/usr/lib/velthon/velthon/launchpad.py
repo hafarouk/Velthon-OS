@@ -595,6 +595,9 @@ class AllApps(Gtk.Window):
 
 
 def main():
+    if C.settings().get("apps_view", "phone") == "windows":      # Settings › All Apps view: like Windows 11's Start
+        from velthon import startmenu
+        return startmenu.main()
     sock = C.single_instance("launchpad")
     if sock is None:       # already open → the running copy closes itself
         return

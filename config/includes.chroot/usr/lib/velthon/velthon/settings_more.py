@@ -1295,7 +1295,7 @@ class More:
         tier = C.hardware().get("tier", "standard")
         self.row("Live weather on the desktop", "Rain, snow, thunder, wind, fog and hot sun move on the desktop when it's "
                  "that weather outside. Nothing moves on calm days, and it uses fewer frames on battery."
-                 + (" Automatic keeps it off on this laptop to keep it fast." if tier == "light" else ""),
+                 + (" On this laptop it uses fewer frames to stay fast." if tier == "light" else ""),
                  self.combo("weather_fx", [("auto", "Automatic"), ("on", "On"), ("off", "Off")], "auto"), "Weather")
         try_box = Gtk.ComboBoxText()
         try_box.append("", "Choose one…")

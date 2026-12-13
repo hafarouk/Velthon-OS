@@ -6,7 +6,7 @@ card), and Settings › Weather can show each one for a minute to try it.
 
 Kept light on purpose:
   - drawn with simple lines and dots in one pass (no pictures, no extra files, no disk space)
-  - frames per second follow the laptop: 24 on fast PCs, 15 on standard ones, off on light ones (unless you turn it on),
+  - frames per second follow the laptop: 24 on fast PCs, 15 on standard ones, 9 with fewer drops on light ones,
     and half as many on battery; nothing moves at all on clear, cloudy or calm days
   - stops while the screen is locked or off (the desktop isn't drawn then)
 """
@@ -52,7 +52,7 @@ def kind_for(w):
 
 
 def setting():
-    """auto (on, except on light laptops), on, off."""
+    """auto (on, sized to the laptop), on, off."""
     return C.settings().get("weather_fx", "auto")
 
 
@@ -60,9 +60,7 @@ def enabled():
     s = setting()
     if s == "off":
         return False
-    if s == "on":
-        return True
-    return not C.reduced_effects()
+    return True      # every laptop, every desktop picture and mode: light laptops get fewer frames and drops
 
 
 def preview():
@@ -76,7 +74,7 @@ def preview():
 
 def fps():
     tier = C.hardware().get("tier", "standard")
-    f = {"full": 24, "standard": 15, "light": 10}.get(tier, 15)
+    f = {"full": 24, "standard": 15, "light": 9}.get(tier, 15)
     try:
         import glob
         for ac in glob.glob("/sys/class/power_supply/*/online"):
@@ -117,6 +115,8 @@ class Fx:
     def _seed(self, w, h):
         self.size = (w, h)
         area = w * h / (1366 * 768)
+        if C.hardware().get("tier") == "light":
+            area *= 0.55          # older laptops: fewer drops and flakes, same look
         r = random.random
         if self.kind in ("rain", "storm"):
             n = int((150 + 230 * self.strength) * max(area, 0.6))

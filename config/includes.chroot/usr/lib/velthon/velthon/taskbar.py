@@ -98,30 +98,8 @@ class Bar(Gtk.Window):
 
     def paint_band(self, cr):
         """The V Launcher's band: frosted glass across the screen, fully clear at the left and right edges."""
-        import cairo
-        w, h = self.get_allocated_width(), self.get_allocated_height()
-        t = C.theme()
-        op = C.dock_opacity()
-        import re
-        m = re.match(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", C.with_alpha(t["glass"], 1))
-        r, g, b = (int(x) / 255 for x in m.groups()) if m else (0.5, 0.5, 0.5)
-        fade = min(0.22, 260 / max(w, 1))
-        grad = cairo.LinearGradient(0, 0, w, 0)
-        for x, a in ((0, 0), (fade, op), (1 - fade, op), (1, 0)):
-            grad.add_color_stop_rgba(x, r, g, b, a)
-        cr.rectangle(0, 0, w, h)
-        cr.set_source(grad)
-        cr.fill()
-        # a faint light line along the top edge, fading the same way
-        hi = cairo.LinearGradient(0, 0, w, 0)
-        k = 0.16 if t["dark"] else 0.5
-        for x, a in ((0, 0), (fade, k), (1 - fade, k), (1, 0)):
-            hi.add_color_stop_rgba(x, 1, 1, 1, a)
-        cr.rectangle(0, 0, w, 1)
-        cr.set_source(hi)
-        cr.fill()
+        C.paint_fade_band(cr, self.get_allocated_width(), 0, self.get_allocated_height())
 
-    # ------------------------------------------------------------------ look
     def css(self):
         t = C.theme()
         op = C.dock_opacity()        # see-through level from Settings › Dock & taskbar (50% by default)
@@ -262,6 +240,24 @@ class Bar(Gtk.Window):
         b.ind = ind
         return b
 
+    def weather_chip(self):
+        """Like the weather on the left of Windows 11's taskbar: temperature and sky, opens Weather."""
+        b = Gtk.Button()
+        b.get_style_context().add_class("vb-btn")
+        self.wx_l = Gtk.Label(label="")
+        self.wx_l.get_style_context().add_class("vb-tray")
+        b.add(self.wx_l)
+        b.connect("clicked", lambda *_: C.run("velthon-settings", "weather"))
+
+        def upd(w=None):
+            w = w or C.weather_cached()
+            if w:
+                self.wx_l.set_text(f"{w['temp']}\u00b0  {C.weather_label(w['code'])}")
+            return True
+        upd()
+        GLib.timeout_add_seconds(600, upd)
+        return b
+
     def tray(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if self.vertical else Gtk.Orientation.HORIZONTAL, spacing=10)
         self.net_l = Gtk.Label()
@@ -341,7 +337,26 @@ class Bar(Gtk.Window):
             self.items[C.app_id(a)] = btn
             self.apps_box.pack_start(btn, False, False, 0)
         self.apps_box.pack_start(self.extra_box, False, False, 0)
-        if self.style_name == "taskbar":
+        if self.style_name == "taskbar" and self.s.get("taskbar_center", True):
+            # Windows 11 layout: weather on the left; Start (the VELTHON button), search and apps centred together;
+            # tray and the two-line clock on the right
+            mid = Gtk.Box(spacing=4)
+            mid.pack_start(self.start_button(), False, False, 0)
+            sb = Gtk.Button()
+            sb.get_style_context().add_class("vb-btn")
+            sl = Gtk.Label(label="\uf002")
+            sl.get_style_context().add_class("vb-icon")
+            sb.add(sl)
+            hint.attach(sb, "Search")
+            sb.connect("clicked", lambda *_: C.run("velthon-search"))
+            mid.pack_start(sb, False, False, 0)
+            mid.pack_start(self.apps_box, False, False, 0)
+            bar.set_center_widget(mid)
+            bar.pack_start(self.weather_chip(), False, False, 6)
+            bar.pack_end(self.tray(), False, False, 4)
+            self.set_size_request(-1, self.icon_px + 18)
+            GtkLayerShell.set_exclusive_zone(self, self.icon_px + 18)
+        elif self.style_name == "taskbar":
             # Windows-style: start and search on the left, apps next to them, tray and clock on the right
             bar.pack_start(self.start_button(), False, False, 0)
             sb = Gtk.Button()

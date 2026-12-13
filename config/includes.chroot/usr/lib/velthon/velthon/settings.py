@@ -785,6 +785,12 @@ class Settings(More, Gtk.Window):
         if s.get("dock_style", "dock") == "taskbar":
             self.row("Centre the taskbar apps", "Off: apps sit next to Search on the left",
                      self.switch(s.get("taskbar_center", True), lambda v: C.save(taskbar_center=v)), "Spaces")
+        view = Gtk.ComboBoxText()
+        view.append("phone", "Phone (grid and folders)")
+        view.append("windows", "Windows (Start menu)")
+        view.set_active_id(s.get("apps_view", "phone"))
+        view.connect("changed", lambda c: C.save(apps_view=c.get_active_id(), apps_view_own=c.get_active_id()))
+        self.row("All Apps view", "Like a phone, with folders, or like Windows 11's Start menu", view, "AllApps")
         self.row("Icon size", "Bigger or smaller icons in the Dock or taskbar.",
                  self.slider(28, 72, int(s.get("dock_size", 42)), lambda v: C.save(dock_size=v)), "zoom-in")
         self.row("Opacity", "How solid the Dock or taskbar looks. 50% lets the wallpaper show through.",

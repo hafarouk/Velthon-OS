@@ -84,6 +84,8 @@ done
 set -e
 if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 systemctl enable velthon-hwdetect.service >/dev/null 2>&1 || true
+# set this PC up now (sound drivers, model fixes) instead of waiting for the next start
+[ -d /run/live/medium ] || /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true
 """,
     # velthon-branding has no script: choosing the boot screen rewrites plymouth's own settings file, which made
     # dpkg stop and ask about it while the image was built; the image's hook sets the boot screen instead.

@@ -71,7 +71,8 @@ class Item:
         self.scale = scale
         size = self.dock.size
         tile = int(size * scale)
-        inner = tile if self.kind == "v" else int(tile * 0.56)
+        own = C.tile_style()[0] == "rgba(0,0,0,0)"       # the icon design draws its own tile: let it fill the space
+        inner = int(tile * 0.94) if self.kind == "v" or own else int(tile * 0.56)
         self.tile.set_size_request(tile, tile)
         if self.base is not None:
             self.img.set_from_pixbuf(self.base.scale_simple(max(inner, 8), max(inner, 8), GdkPixbuf.InterpType.BILINEAR))
@@ -128,7 +129,11 @@ class Dock(Gtk.Window):
         GtkLayerShell.set_namespace(self, "velthon-dock")
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
         GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
+        # the V Launcher's look: a band across the whole bottom that fades out at both ends, apps in the middle
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 0)
+        self.connect("size-allocate", lambda *_: GLib.idle_add(self.set_input_area))
 
         self.outer = Gtk.EventBox()
         self.outer.set_visible_window(False)
@@ -150,11 +155,34 @@ class Dock(Gtk.Window):
         self._mon = mon
         Gio.AppInfoMonitor.get().connect("changed", lambda *_: GLib.timeout_add(800, self.reload))
 
+    def band_h(self):
+        return self.size + PAD + 14
+
     def clear_bg(self, _w, cr):
         import cairo
         cr.set_operator(cairo.OPERATOR_CLEAR)
         cr.paint()
         cr.set_operator(cairo.OPERATOR_OVER)
+        if C.settings().get("dock_glass") != "clear":
+            h = self.get_allocated_height()
+            C.paint_fade_band(cr, self.get_allocated_width(), h - self.band_h(), self.band_h())
+        return False
+
+    def set_input_area(self):
+        """Only the band and the icons take clicks; the clear space beside and above them goes to the desktop."""
+        try:
+            import cairo
+            w, h = self.get_allocated_width(), self.get_allocated_height()
+            reg = cairo.Region(cairo.RectangleInt(0, h - self.band_h(), w, self.band_h()))
+            row = getattr(self, "row", None)
+            if row is not None:
+                ok, x, y = row.translate_coordinates(self, 0, 0)
+                if ok:
+                    a = row.get_allocation()
+                    reg.union(cairo.RectangleInt(x, max(0, y - int(self.size * 0.7)), a.width, a.height + int(self.size * 0.7)))
+            self.input_shape_combine_region(reg)
+        except Exception:
+            pass
         return False
 
     # ---------------------------------------------------------- style
@@ -172,8 +200,8 @@ class Dock(Gtk.Window):
             "0 6px 16px rgba(0,0,0,0.30)" if t["dark"] else "0 6px 16px rgba(0,0,0,0.20)")
         extra = f"""
         window, window.background, .background {{ background-color: transparent; background-image: none; box-shadow: none; }}
-        .v-dock {{ background: {glass}; border: 1px solid {edge}; border-radius: 24px; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
-                   box-shadow: {shadow}; margin: 0 {SHADOW}px {SHADOW}px {SHADOW}px; }}
+        .v-dock {{ background: transparent; border: none; padding: {PAD}px {PAD + 4}px 4px {PAD + 4}px;
+                   box-shadow: none; margin: 0 {SHADOW}px 4px {SHADOW}px; }}
         .v-tile {{ background: {tile}; border: {ring}; border-radius: 30%; }}
         .v-dot {{ border-radius: 3px; background: transparent; }}
         .v-dot.on {{ background: {t['accent']}; }}
@@ -225,6 +253,8 @@ class Dock(Gtk.Window):
         self.add_item(row, Item(self, kind="downloads"))
         self.add_item(row, Item(self, kind="trash"))
         self.add_item(row, Item(self, kind="v"))
+        self.row = row
+        row.set_halign(Gtk.Align.CENTER)
         holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         holder.set_size_request(-1, int(self.size * 1.6) + PAD + 16)
         holder.pack_end(row, False, False, 0)

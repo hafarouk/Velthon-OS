@@ -169,6 +169,21 @@ def input_devices():
     return {"touchscreen": touch, "touchpad": pad}
 
 
+def extras():
+    """The rest of the hardware people notice when it doesn't work."""
+    cams = [rd(f"{p}/name") for p in glob.glob("/sys/class/video4linux/video*") if rd(f"{p}/index", "0") == "0"]
+    iio = [rd(f"{p}/name") for p in glob.glob("/sys/bus/iio/devices/iio:device*")]
+    usb = run("lsusb").lower()
+    return {"camera": sorted(set(c for c in cams if c)),
+            "screen_brightness": bool(glob.glob("/sys/class/backlight/*")),
+            "keyboard_light": bool(glob.glob("/sys/class/leds/*kbd_backlight*")),
+            "rotation_sensor": any("accel" in n.lower() for n in iio),
+            "light_sensor": any(re.search(r"als|light|illuminance", n, re.I) for n in iio),
+            "fingerprint": bool(re.search(r"fingerprint|goodix|synaptics.*(fp|finger)|elan.*finger|validity", usb)),
+            "card_reader": bool(glob.glob("/sys/class/mmc_host/*")),
+            "lid": bool(glob.glob("/proc/acpi/button/lid/*")) or "chromebook" in rd("/sys/class/dmi/id/sys_vendor").lower()}
+
+
 def missing_firmware():
     log = run("journalctl", "-k", "-b", "--no-pager", "-o", "cat", timeout=8) or run("dmesg", timeout=5)
     found = set(re.findall(r"Direct firmware load for (\S+) failed", log)) | set(re.findall(r"firmware: failed to load (\S+)", log))
@@ -184,13 +199,54 @@ def is_live():
     return "boot=live" in rd("/proc/cmdline")
 
 
+# Chromebook sound: which Intel/AMD platform, from the board family (or the chipset when the family is missing).
+# Same table as WeirdTreeThing's chromebook-linux-audio (BSD-3), whose UCM files ship in /usr/share/velthon/hw/cros-audio.
+CROS_FAMILY = {"intel_strago": "bsw", "google_glados": "skl", "google_coral": "apl", "google_reef": "apl",
+               "google_octopus": "glk", "google_hatch": "cml", "google_puff": "cml", "google_dedede": "jsl",
+               "google_volteer": "tgl", "google_brya": "adl", "google_brask": "adl", "google_brox": "adl",
+               "google_nissa": "adl", "google_trulo": "adl", "google_rex": "mtl", "google_kahlee": "st",
+               "google_zork": "pco", "google_guybrush": "czn", "google_skyrim": "mdn"}
+for _f in ("atlas", "poppy", "nami", "nautilus", "nocturne", "rammus", "soraka", "eve", "fizz", "kalista", "endeavour"):
+    CROS_FAMILY["google_" + _f] = "kbl"
+CROS_NAMES = {"bdw": "Intel Broadwell", "byt": "Intel Bay Trail", "bsw": "Intel Braswell", "skl": "Intel Skylake",
+              "kbl": "Intel Kaby Lake", "apl": "Intel Apollo Lake", "glk": "Intel Gemini Lake", "cml": "Intel Comet Lake",
+              "jsl": "Intel Jasper Lake", "tgl": "Intel Tiger Lake", "adl": "Intel Alder Lake / N100", "mtl": "Intel Meteor Lake",
+              "st": "AMD Stoney Ridge", "pco": "AMD Picasso", "czn": "AMD Cezanne", "mdn": "AMD Mendocino"}
+
+
+def cros_platform(d):
+    pf = (d.get("product_family") or "").lower()
+    pn = (d.get("product_name") or "").lower()
+    if pf in CROS_FAMILY:
+        return CROS_FAMILY[pf]
+    if pn == "cyan":
+        return "bsw"
+    if pn in ("samus", "buddy"):
+        return "bdw"
+    pid = rd("/sys/bus/pci/devices/0000:00:00.0/device").lower()
+    if pid == "0x0f00":
+        return "byt"
+    if pid in ("0x4e22", "0x4e12", "0x4e26"):
+        return "jsl"
+    return ""
+
+
+def sound_works():
+    """True when a speaker/headphone output exists (an output that isn't HDMI/DisplayPort)."""
+    for l in rd("/proc/asound/pcm").splitlines():
+        if "playback" in l and not re.search(r"hdmi|displayport|\bDP\b", l, re.I):
+            return True
+    return False
+
+
 def detect():
     d = dmi()
     pci = pci_devices()
     mem = memory_gb()
     c = cpu()
     gpus = graphics(pci)
-    chromebook = d["sys_vendor"].upper() == "GOOGLE"
+    chromebook = d["sys_vendor"].upper() == "GOOGLE" or (d.get("product_family") or "").lower().startswith("google") \
+        or os.path.exists("/dev/cros_ec")
     form = "laptop" if d["chassis_type"] in LAPTOP_CHASSIS or chromebook else "desktop" if d["chassis_type"] else "unknown"
     if battery().get("present") and form == "unknown":
         form = "laptop"
@@ -212,6 +268,9 @@ def detect():
     profiles = []
     if chromebook:
         profiles.append("chromebook")
+    cros = cros_platform(d) if chromebook else ""
+    if cros:
+        profiles.append("cros-audio-" + cros)
     if any(re.search(r"max98090", x, re.I) for x in audio(pci)["cards"]) or (chromebook and re.search(r"glimmer|gnawty|banjo|candy|clapper|enguarde|expresso|heli|kip|ninja|orco|quawks|squawks|sumo|swanky|winky|cyan", (d["product_name"] + d["board_name"]).lower())):
         profiles.append("max98090-audio")
     model = " ".join(x for x in (d["sys_vendor"], d["product_family"] if d["product_family"] and d["product_family"] not in d["product_name"] else "", d["product_name"]) if x).strip()
@@ -229,9 +288,10 @@ def detect():
         "disks": disks(),
         "graphics": gpus,
         "network": network(pci),
-        "audio": audio(pci),
+        "audio": dict(audio(pci), works=sound_works(), platform=CROS_NAMES.get(cros, "")),
         "battery": battery(),
         "input": input_devices(),
+        "extras": extras(),
         "missing_firmware": missing_firmware(),
         "live": live,
         "tier": tier,
@@ -266,13 +326,16 @@ def apply(hw):
     # which has the board quirks for these Chromebooks (cht-bsw-max98090, PMC clock 0 for Glimmer). A choice made in
     # Settings › Sound (no VELTHON-auto mark) is never overwritten. Takes effect at the next start.
     aud = "/etc/modprobe.d/velthon-audio.conf"
-    if "max98090-audio" in hw["profiles"]:
+    if "max98090-audio" in hw["profiles"] and not any(p.startswith("cros-audio-") for p in hw["profiles"]):
         if not os.path.exists(aud) or "VELTHON-auto" in rd(aud):
             if write_if_changed(aud, "# VELTHON-auto: Atom SST audio driver for MAX98090 Chromebooks (velthon-hwdetect)\n"
                                      "options snd-intel-dspcfg dsp_driver=2\n"):
                 subprocess.run(["update-initramfs", "-u"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    elif os.path.exists(aud) and "VELTHON-auto" in rd(aud):
+    elif os.path.exists(aud) and "VELTHON-auto" in rd(aud) and not any(p.startswith("cros-audio-") for p in hw["profiles"]):
         os.remove(aud)
+    restart = cros_audio(hw)
+    if restart:
+        hw["restart_for"] = "sound"
     # compressed memory sized to the PC: more on small machines, less on big ones
     z = ZRAM
     if os.path.exists(z) and "VELTHON" in rd(z):
@@ -288,6 +351,109 @@ def apply(hw):
         json.dump(hw, f, indent=1)
     os.chmod(tmp, 0o644)
     os.replace(tmp, STATE)
+
+
+CROS = f"{PROFILES}/cros-audio"
+
+
+def _copy_tree(src, dst):
+    """Copy files that differ; True if anything changed."""
+    changed = False
+    for root, _dirs, files in os.walk(src):
+        for f in files:
+            a = os.path.join(root, f)
+            b = os.path.join(dst, os.path.relpath(a, src))
+            try:
+                if open(a, "rb").read() == open(b, "rb").read():
+                    continue
+            except OSError:
+                pass
+            os.makedirs(os.path.dirname(b), exist_ok=True)
+            shutil.copyfile(a, b)
+            changed = True
+    return changed
+
+
+def _tplg_link(path, a, b):
+    for ext in ("", ".xz", ".zst"):
+        if os.path.exists(f"{path}/{a}.tplg{ext}") and not os.path.exists(f"{path}/{b}.tplg{ext}"):
+            os.symlink(f"{path}/{a}.tplg{ext}", f"{path}/{b}.tplg{ext}")
+
+
+def _tplg_replace(src, dest):
+    import lzma
+    data = open(src, "rb").read()
+    if os.path.exists(dest):
+        open(dest, "wb").write(data)
+    elif os.path.exists(dest + ".xz"):
+        open(dest + ".xz", "wb").write(lzma.compress(data, check=lzma.CHECK_CRC32))
+    elif os.path.exists(dest + ".zst") and shutil.which("zstd"):
+        subprocess.run(["zstd", "-qf", src, "-o", dest + ".zst"])
+
+
+def cros_audio(hw):
+    """Sound on every Chromebook model, set up by itself at install, at each update and at every start:
+    the right Intel/AMD audio driver for the platform, ChromeOS's sound routing (UCM) for its chips, fixed DSP
+    topologies, and PipeWire settings that stop crackling. Returns True when a restart is needed.
+    Safety: on Skylake/Kaby Lake/Apollo Lake boards with the MAX98357A amplifier there is no volume limiter, so the
+    speakers stay off (headphones, Bluetooth and HDMI work) — the same choice as chromebook-linux-audio."""
+    plat = next((p[len("cros-audio-"):] for p in hw["profiles"] if p.startswith("cros-audio-")), "")
+    aud = "/etc/modprobe.d/velthon-audio.conf"
+    mine = not os.path.exists(aud) or "VELTHON-auto" in rd(aud)
+    if not plat or not os.path.isdir(CROS):
+        return False
+    google = hw["dmi"].get("sys_vendor", "").lower() == "google"
+    lines = []
+    if plat in ("bdw", "byt", "bsw"):
+        lines.append("options snd-intel-dspcfg dsp_driver=2")          # Intel's Atom SST driver (board quirks)
+    elif plat in ("skl", "kbl", "apl"):
+        lines += ["options snd-intel-dspcfg dsp_driver=4", "options snd-soc-avs ignore_fw_version=1",
+                  "options snd-soc-avs obsolete_card_names=1"]
+        if os.path.isdir("/sys/bus/acpi/devices/MX98357A:00"):
+            lines.append("blacklist snd-soc-avs-max98357a     # speakers off: no volume limiter on this amplifier")
+            hw["audio"]["speakers_off"] = True
+    elif plat in ("glk", "cml", "tgl", "jsl", "adl", "mtl"):
+        if not google or plat == "mtl":
+            lines.append("options snd-intel-dspcfg dsp_driver=3")
+        if plat == "adl":
+            lines.append("options snd_sof_intel_hda_generic dmic_num=4")
+    changed = False
+    if mine:
+        text = "# VELTHON-auto: Chromebook sound (" + CROS_NAMES.get(plat, plat) + "), velthon-hwdetect\n" + "\n".join(lines) + "\n"
+        if lines:
+            changed = write_if_changed(aud, text) or changed
+        elif os.path.exists(aud):
+            os.remove(aud)
+            changed = True
+    # topologies
+    try:
+        if plat == "adl":
+            for t in ("cs35l41", "max98357a-rt5682-4ch", "max98357a-rt5682", "max98360a-cs42l42", "max98360a-da7219",
+                      "max98360a-nau8825", "max98360a-rt5682-2way", "max98360a-rt5682-4ch", "max98360a-rt5682",
+                      "max98373-nau8825", "max98390-rt5682", "max98390-ssp2-rt5682-ssp0", "nau8825", "rt1019-nau8825",
+                      "rt1019-rt5682", "rt5682", "rt711", "sdw-max98373-rt5682"):
+                _tplg_link("/lib/firmware/intel/sof-tplg", f"sof-adl-{t}", f"sof-rpl-{t}")
+            _tplg_link("/lib/firmware/intel/sof-tplg", "sof-adl-max98360a-rt5682", "sof-adl-max98360a-cs42l42")
+            _tplg_replace(f"{CROS}/blobs/adl/sof-adl-rt1019-rt5682.tplg", "/lib/firmware/intel/sof-tplg/sof-adl-rt1019-rt5682.tplg")
+        elif plat == "mtl":
+            for t in ("sof-mtl-rt5650", "sof-mtl-rt1019-rt5682"):
+                _tplg_replace(f"{CROS}/blobs/mtl/{t}.tplg", f"/lib/firmware/intel/sof-ace-tplg/{t}.tplg")
+        elif plat == "mdn" and not os.path.exists("/lib/firmware/amd/sof/community/sof-rmb.ri"):
+            hw["audio"]["note"] = "AMD Mendocino Chromebooks need AMD's sound firmware, which isn't included yet."
+    except OSError:
+        pass
+    # ChromeOS sound routing for Chromebook chips, and quieter-buffer PipeWire settings
+    _copy_tree(f"{CROS}/ucm2", "/usr/share/alsa/ucm2")
+    _copy_tree(f"{CROS}/overrides", "/usr/share/alsa/ucm2/conf.d")
+    for f in ("51-disable-pro-audio.conf", "51-increase-headroom.conf"):
+        write_if_changed(f"/etc/wireplumber/wireplumber.conf.d/{f}", rd(f"{CROS}/conf/common/{f}") + "\n")
+    if plat == "st":
+        hw["audio"]["note"] = "AMD Stoney Ridge Chromebooks need Linux 6.19 or newer for sound."
+    if changed:
+        subprocess.run(["update-initramfs", "-u"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif not hw["audio"].get("works") and shutil.which("alsactl"):
+        subprocess.run(["alsactl", "init"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return changed
 
 
 # ------------------------------------------------------------------ report
@@ -311,10 +477,19 @@ def report(hw):
     if n["ethernet"]:
         L.append(f"Ethernet:      {', '.join(n['ethernet'])}")
     L.append(f"Bluetooth:     {yn(n['bluetooth'])}")
-    L.append(f"Sound:         {', '.join(hw['audio']['cards']) or 'no sound card found'}")
+    a = hw["audio"]
+    L.append(f"Sound:         {', '.join(a['cards']) or 'no sound card found'}  ·  speakers/headphones "
+             + ("working" if a.get("works") else "NOT working") + (f"  ·  {a['platform']} Chromebook setup" if a.get("platform") else "")
+             + ("  ·  speakers kept off for safety (no volume limiter)" if a.get("speakers_off") else "")
+             + (f"  ·  {a['note']}" if a.get("note") else ""))
     b = hw["battery"]
     L.append("Battery:       " + (f"{b['percent']}% {b['status'].lower()}" + (f", health {b['health']}%" if b.get("health") else "") if b["present"] else "none"))
     L.append(f"Touchscreen:   {yn(hw['input']['touchscreen'])}  ·  touchpad {yn(hw['input']['touchpad'])}")
+    x = hw.get("extras", {})
+    L.append(f"Camera:        {', '.join(x.get('camera', [])) or 'none found'}")
+    L.append(f"Also:          brightness {yn(x.get('screen_brightness'))}  ·  keyboard light {yn(x.get('keyboard_light'))}  ·  "
+             f"rotation sensor {yn(x.get('rotation_sensor'))}  ·  light sensor {yn(x.get('light_sensor'))}  ·  "
+             f"fingerprint {yn(x.get('fingerprint'))}  ·  card reader {yn(x.get('card_reader'))}")
     L.append(f"Model fixes:   {', '.join(hw['profiles']) or 'none needed'}")
     L.append(f"Missing firmware: {', '.join(hw['missing_firmware']) or 'none'}")
     la = hw["layers"]

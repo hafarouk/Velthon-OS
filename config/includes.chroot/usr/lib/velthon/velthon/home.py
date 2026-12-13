@@ -152,6 +152,17 @@ class Home(Gtk.Window):
         # (this used to read the settings file four times a second on every PC)
         if not C.reduced_effects() and C.settings().get("wallpaper", "dusk") == "sky":
             GLib.timeout_add(250, self.animate)
+        # a hardware setup that needs one restart (Chromebook sound driver): say so once per start
+        try:
+            import json as _json
+            hwj = _json.load(open("/var/lib/velthon/hardware.json"))
+            flag = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "velthon-restart-noted")
+            if hwj.get("restart_for") == "sound" and not os.path.exists(flag):
+                open(flag, "w").close()
+                C.run("notify-send", "-a", "VELTHON", "Restart to finish setting up sound",
+                      "VELTHON set up this laptop's sound chip. It works after one restart.")
+        except Exception:
+            pass
         # live weather on the desktop (rain, snow, storm, wind, fog, hot sun): only runs while there is weather to show
         self.fx = weatherfx.Fx() if weatherfx.enabled() else None
         self._fx_timer = None

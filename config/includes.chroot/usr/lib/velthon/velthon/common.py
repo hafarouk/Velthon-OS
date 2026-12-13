@@ -132,7 +132,7 @@ MODES = {
                          "velthon-recorder", "velthon-web-google-classroom", "velthon-web-wikipedia", "velthon-store"],
                 "web": [("Google Classroom", "https://classroom.google.com"), ("Wikipedia", "https://www.wikipedia.org")],
                 "suggest": ["office", "office-lite"], "dnd": False},
-    "work": {"name": "Work", "about": "Office work: Windows-style taskbar, mail, calendar, documents and meetings",
+    "work": {"name": "Business", "about": "Laid out like Windows 11: centred taskbar, Start menu, window buttons on the right; mail, documents and meetings",
              "theme": "graphite", "dock_style": "taskbar", "window_buttons": "classic",
              "pins": ["firefox-esr", "thunar", "evolution", "org.gnome.evolution", "velthon-calendar", "libreoffice-writer", "libreoffice-calc",
                       "velthon-web-outlook", "velthon-web-teams", "remmina", "velthon-notes", "foot", "velthon-settings"],
@@ -158,6 +158,7 @@ def apply_mode(key):
             pass
     apply_theme_pack(m["theme"])
     save(mode=key, mode_chosen=True, dock_style=m["dock_style"], window_buttons=m["window_buttons"], dock_pins=m["pins"],
+         apps_view="windows" if key == "work" else settings().get("apps_view_own", "phone"), taskbar_center=True,
          dock_size=40 if m["dock_style"] == "dock" else settings().get("dock_size", 42))
 
 
@@ -308,6 +309,29 @@ def tile_style(t=None):
         tile = t['accent']
     ring = f"1px solid alpha({t['accent']}, 0.55)" if s.get("dock_ring", True) and s.get("dock_tile") != "none" else "1px solid transparent"
     return tile, ring
+
+
+def paint_fade_band(cr, w, y, h, t=None, op=None):
+    """The V Launcher's band, shared by every Dock style: frosted glass across the screen, fully clear at both ends."""
+    import cairo
+    t = t or theme()
+    op = dock_opacity() if op is None else op
+    m = re.match(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", with_alpha(t["glass"], 1))
+    r, g, b = (int(x) / 255 for x in m.groups()) if m else (0.5, 0.5, 0.5)
+    fade = min(0.22, 260 / max(w, 1))
+    grad = cairo.LinearGradient(0, 0, w, 0)
+    for x, a in ((0, 0), (fade, op), (1 - fade, op), (1, 0)):
+        grad.add_color_stop_rgba(x, r, g, b, a)
+    cr.rectangle(0, y, w, h)
+    cr.set_source(grad)
+    cr.fill()
+    hi = cairo.LinearGradient(0, 0, w, 0)
+    k = 0.16 if t["dark"] else 0.5
+    for x, a in ((0, 0), (fade, k), (1 - fade, k), (1, 0)):
+        hi.add_color_stop_rgba(x, 1, 1, 1, a)
+    cr.rectangle(0, y, w, 1)
+    cr.set_source(hi)
+    cr.fill()
 
 
 def contrast(a, b):
@@ -1023,9 +1047,60 @@ def _get(url):
         return json.loads(r.read().decode())
 
 
+def wifi_location():
+    """Where this laptop is, from the Wi-Fi networks it can hear (BeaconDB, the open successor of Mozilla's location
+    service; only network IDs and signal strengths are sent, never names or passwords). Kept for 6 hours.
+    {"latitude", "longitude", "city", "country_code"} or None."""
+    import time as _t
+    cache = os.path.join(os.path.expanduser("~"), ".cache", "velthon", "location.json")
+    try:
+        c = json.load(open(cache))
+        if _t.time() - c.get("at", 0) < 6 * 3600:
+            return c
+    except Exception:
+        pass
+    try:
+        out = subprocess.run(["nmcli", "-t", "-f", "BSSID,SIGNAL", "dev", "wifi", "list"], capture_output=True, text=True,
+                             timeout=12).stdout
+    except Exception:
+        return None
+    aps = []
+    for line in out.splitlines():
+        line = line.replace("\\:", "-")
+        bssid, _sep, sig = line.rpartition(":")
+        if re.match(r"^([0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}$", bssid) and sig.isdigit():
+            aps.append({"macAddress": bssid.replace("-", ":").lower(), "signalStrength": int(sig) // 2 - 100})
+    if len(aps) < 2:
+        return None
+    try:
+        import urllib.request
+        req = urllib.request.Request("https://api.beacondb.net/v1/geolocate",
+                                     data=json.dumps({"considerIp": False, "wifiAccessPoints": aps[:20]}).encode(),
+                                     headers={"Content-Type": "application/json", "User-Agent": "VELTHON-OS"})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            j = json.loads(r.read().decode())
+        lat, lon = j["location"]["lat"], j["location"]["lng"]
+        if j.get("accuracy", 0) > 20000:
+            return None
+        g = {"latitude": lat, "longitude": lon, "city": "", "country_code": "", "at": _t.time()}
+        try:
+            rv = _get(f"https://api.bigdatacloud.net/data/reverse-geocode-client?latitude={lat}&longitude={lon}&localityLanguage=en")
+            g["city"] = rv.get("city") or rv.get("locality") or ""
+            g["country_code"] = rv.get("countryCode", "")
+        except Exception:
+            pass
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        json.dump(g, open(cache, "w"))
+        return g
+    except Exception:
+        return None
+
+
 def refresh_weather(done=None):
     """Fetch in a thread; call done(weather) on the GTK thread.
-    Asks get.geojs.io for the town (from the internet address) and Open-Meteo for its weather; nothing is
+    Finds where you are from the Wi-Fi networks around (BeaconDB, accurate to a street or two; the internet
+    address is often a town 20 km away), else from the internet address (get.geojs.io); Open-Meteo gives the
+    weather. Nothing is
     asked when weather is off in Settings › Appearance."""
     def work():
         w = None
@@ -1041,7 +1116,7 @@ def refresh_weather(done=None):
                 g = _get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + urllib.parse.quote(want))["results"][0]
                 lat, lon, city = g["latitude"], g["longitude"], g.get("name", want)
             else:
-                g = _get("https://get.geojs.io/v1/ip/geo.json")
+                g = wifi_location() or _get("https://get.geojs.io/v1/ip/geo.json")
                 lat, lon, city = g["latitude"], g["longitude"], g.get("city", "")
             unit = s.get("temp_unit", "auto")
             if unit == "auto":

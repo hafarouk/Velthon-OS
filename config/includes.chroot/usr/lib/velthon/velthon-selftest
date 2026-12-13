@@ -562,6 +562,16 @@ wn=$(python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon i
 print(' '.join(K.windows_needs({'Dependencies':{'PackageDependencies':[{'PackageIdentifier':'Microsoft.VCRedist.2015+.x64'},{'PackageIdentifier':'Microsoft.DotNet.DesktopRuntime.8'}]}}, {})))")
 [ "$wn" = "corefonts vcrun2022 dotnetdesktop8" ] && log "OK Windows app needs ($wn)" || log "FAIL Windows app needs [$wn]"
 velthon-settings windows >/dev/null 2>&1 & shot 53b_settings_windows 6; pkill -f velthon/settings.py
+# Chromebook sound: every board family maps to its platform; the report says whether sound works
+cp=$(python3 -c "import importlib.util as u,importlib.machinery as m
+l=m.SourceFileLoader('hw','/usr/lib/velthon/velthon-hwdetect'); s=u.spec_from_loader('hw',l); h=u.module_from_spec(s); l.exec_module(h)
+print(h.cros_platform({'product_family':'Google_Octopus'}), h.cros_platform({'product_family':'Google_Nissa'}), h.cros_platform({'product_family':'Google_Coral'}), h.cros_platform({'product_name':'Cyan'}))")
+[ "$cp" = "glk adl apl bsw" ] && log "OK Chromebook sound platforms ($cp)" || log "FAIL Chromebook sound platforms [$cp]"
+/usr/lib/velthon/velthon-hwdetect --report 2>/dev/null | grep -q "speakers/headphones" && log "OK sound check in hardware report" || log "FAIL sound check missing from report"
+# All Apps like Windows 11's Start (Business mode uses it)
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(apps_view='windows')"
+velthon-launchpad >/dev/null 2>&1 & shot 31b_start_menu 4; pkill -f velthon/launchpad.py
+python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(apps_view='phone')"
 # the official app first: a search for ChatGPT knows OpenAI makes it
 off=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import official as o; print(o.lookup('ChatGPT Desktop')[1], o.lookup('spotify music')[1], o.lookup('wordpress'))")
 [ "$off" = "OpenAI Spotify AB None" ] && log "OK official apps known ($off)" || log "FAIL official apps: [$off]"
