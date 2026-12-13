@@ -8,6 +8,7 @@ import datetime
 import glob
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -152,6 +153,12 @@ class Home(Gtk.Window):
         # (this used to read the settings file four times a second on every PC)
         if not C.reduced_effects() and C.settings().get("wallpaper", "dusk") == "sky":
             GLib.timeout_add(250, self.animate)
+        # an update installed but not running yet: one notice with a Restart now button (also in Settings › Software updates)
+        pend = C.restart_pending()
+        if pend:
+            subprocess.Popen(["sh", "-c", f'sleep 8; a=$(notify-send -a "VELTHON Update" -i system-reboot -t 0 -A restart="Restart now" '
+                              f'-A later="Later" "VELTHON {pend} is installed" "Restart to finish. Save your open work first."); '
+                              '[ "$a" = restart ] && velthon-session do-power reboot'], start_new_session=True)
         # a hardware setup that needs one restart (Chromebook sound driver): say so once per start
         try:
             import json as _json

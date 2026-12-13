@@ -811,6 +811,7 @@ class More:
     def p_updates(self):
         self.clear("Software updates")
         self.upd_label = Gtk.Label(label=C.settings().get("updates_status", "Check for VELTHON and app updates."), xalign=0)
+        pending = C.restart_pending()
         self.upd_label.set_line_wrap(True)
         self.upd_label.get_style_context().add_class("st-sub")
         self.row(velthon_version(), None, self.button("Check now", self.check_updates), "Recents")
@@ -819,6 +820,12 @@ class More:
         self.upd_btn.set_halign(Gtk.Align.START)
         self.upd_btn.set_no_show_all(True)
         self.body.pack_start(self.upd_btn, False, False, 0)
+        if pending:
+            # an update is installed but this start still runs the old version: one big, obvious button
+            self.restart_pending = True
+            self.upd_label.set_text(f"VELTHON {pending} is installed. Restart to finish.")
+            self.upd_btn.set_label("Restart now")
+            self.upd_btn.set_visible(True)
         self.news = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.body.pack_start(self.news, False, False, 0)
         self.fill_news()

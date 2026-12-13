@@ -1128,6 +1128,17 @@ def wifi_location():
         return None
 
 
+def restart_pending():
+    """The installed VELTHON version when it is newer than the one this start is running (an update is waiting for a
+    restart), else None."""
+    try:
+        booted = open("/run/velthon-booted-version").read().strip()
+        inst = open("/usr/share/velthon/version").read().strip()
+        return inst if booted and inst and inst != booted else None
+    except OSError:
+        return None
+
+
 def chrome_default():
     """Google Chrome becomes the default browser by itself as soon as it is installed (from its website, the App
     Center or Flathub), and takes Firefox's place in the Dock — unless you chose another browser in Settings ›

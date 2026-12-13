@@ -6,7 +6,7 @@ All Apps: Style menu to pick Phone or Windows 11 look and folder sets, in every 
 Screensaver with motivation lines for your mode
 Message bar shows the same motivation lines
 Public holidays for every country in Calendar
-Restart now button after updates install
+Restart now button after updates install (Settings, desktop notice and the Today chip)
 Chrome becomes the default browser once installed
 Window buttons are clear icons instead of coloured circles
 Start menu: close button, solid panel, Recent files and calendar with next events on the side
