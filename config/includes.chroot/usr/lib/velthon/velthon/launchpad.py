@@ -515,6 +515,7 @@ class AllApps(Gtk.Window):
             m.append(mi)
         add("Open", lambda: self.open(a))
         add("Remove from VIP" if C.is_vip(a) else "Add to VIP  \u2605", lambda: (C.toggle_vip(a), self.render()))
+        add("Add to desktop", lambda: (C.add_to_desktop(a), self.toast_msg(a.get_display_name() + " is on the desktop.")))
         if aid in pins:
             add("Remove from Dock", lambda: C.save(dock_pins=[p for p in pins if p != aid]))
         else:
@@ -541,6 +542,13 @@ class AllApps(Gtk.Window):
             add("Uninstall…", lambda: (subprocess.Popen(["velthon-uninstall", aid], start_new_session=True), Gtk.main_quit()))
         m.show_all()
         m.popup_at_pointer(e)
+        self._menu = m                 # held, so the menu stays open
+
+    def toast_msg(self, text):
+        try:
+            subprocess.Popen(["notify-send", "-a", "VELTHON", "-t", "2500", text])
+        except Exception:
+            pass
 
     # ---------------------------------------------------------- your own folders
     def move_app(self, a, folder):

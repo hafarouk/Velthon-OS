@@ -6,7 +6,7 @@ gtk_theme() {
   dark=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print(int(C.theme()["dark"]))' 2>/dev/null || echo 1)
   if [ "$dark" = 1 ]; then g=Adwaita-dark; i=Papirus-Dark; s=prefer-dark; l=VELTHON-Dark; else g=Adwaita; i=Papirus-Light; s=prefer-light; l=VELTHON-Light; fi
   i=$(python3 -c 'import sys;sys.path.insert(0,"/usr/lib/velthon");from velthon import common as C;print(C.gtk_icon_theme())' 2>/dev/null || echo "$i")
-  [ -d /usr/share/icons/$i ] || i=Papirus
+  [ -d /usr/share/icons/$i ] || [ -d "$HOME/.local/share/icons/$i" ] || i=Papirus
   gsettings set org.gnome.desktop.interface gtk-theme "$g"
   gsettings set org.gnome.desktop.interface icon-theme "$i"
   gsettings set org.gnome.desktop.interface color-scheme "$s"

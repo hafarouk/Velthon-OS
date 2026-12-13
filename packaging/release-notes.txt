@@ -19,3 +19,5 @@ Accounts: Google and Microsoft 365 open their own sign-in page; the account then
 Storage: automatic clean-up (daily, weekly or monthly; idle priority, mains power only), optional old-Trash emptying
 Memory: a notice with Close when memory runs low
 Sign-in screen lists everyone once there are two or more people; Switch user in the VELTHON menu
+Right-click any app in Start or All Apps: Pin to Start, Add to Dock, Add to VIP, Add to desktop
+Files: folders and places drawn in the VELTHON icon style, matching the Dock

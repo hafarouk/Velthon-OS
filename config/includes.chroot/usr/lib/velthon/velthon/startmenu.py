@@ -193,6 +193,12 @@ class Start(Gtk.Window):
         self.show_all()
         self.search.grab_focus()
 
+    def app_menu(self, a, e):
+        """Right-click an app: Open, Pin to Start, Add to Dock, VIP, Add to desktop (Start stays open)."""
+        self._menu = C.app_menu(a, e, changed=lambda: GLib.idle_add(self.render))
+        self._menu.connect("deactivate", lambda *_: GLib.timeout_add(300, lambda: setattr(self, "_menu", None) or False))
+        return True
+
     def style_menu(self, e):
         m = Gtk.Menu()
         st = C.settings()
@@ -357,6 +363,7 @@ class Start(Gtk.Window):
         b.add(col)
         b.set_size_request(88, -1)
         b.connect("clicked", lambda *_: self.open(a))
+        b.connect("button-press-event", lambda _b, e, a=a: self.app_menu(a, e) if e.button == 3 else False)
         return b
 
     def line(self, a, sub=""):
@@ -375,6 +382,7 @@ class Start(Gtk.Window):
         row.pack_start(v, True, True, 0)
         b.add(row)
         b.connect("clicked", lambda *_: self.open(a))
+        b.connect("button-press-event", lambda _b, e, a=a: self.app_menu(a, e) if e.button == 3 else False)
         return b
 
     def grid(self, apps):

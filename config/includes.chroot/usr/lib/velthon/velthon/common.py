@@ -95,10 +95,56 @@ THEMES = {
 
 
 def gtk_icon_theme(t=None):
-    """The system icon set for a theme, falling back to Papirus if that set isn't installed."""
+    """The icon set apps use (Files and the rest): VELTHON's own folders and places drawn in the same style as the Dock,
+    on top of the system set (Papirus) for everything else."""
     t = t or theme()
     name = t.get("gtk_icons", "Papirus-Dark" if t["dark"] else "Papirus-Light")
-    return name if os.path.isdir(f"/usr/share/icons/{name}") else ("Papirus-Dark" if t["dark"] else "Papirus-Light")
+    base = name if os.path.isdir(f"/usr/share/icons/{name}") else ("Papirus-Dark" if t["dark"] else "Papirus-Light")
+    try:
+        return ensure_icon_theme(t, base)
+    except Exception:
+        return base
+
+
+# icon names apps ask for → the VELTHON symbol drawn for them
+PLACE_ICONS = {
+    "folder": "Files", "folder-open": "Files", "inode-directory": "Files", "folder-remote": "Cloud",
+    "user-home": "Files", "user-desktop": "Spaces", "folder-documents": "Document", "folder-download": "Download",
+    "folder-music": "Music", "folder-pictures": "Gallery", "folder-videos": "Video", "folder-publicshare": "Contacts",
+    "folder-templates": "Notes", "user-trash": "Trash", "user-trash-full": "Trash", "folder-recent": "Recents",
+    "document-open-recent": "Recents", "computer": "Display", "drive-harddisk": "Vault", "network-workgroup": "Browser",
+    "folder-cloud": "Cloud", "user-bookmarks": "Heart",
+}
+
+
+def ensure_icon_theme(t, base):
+    """~/.local/share/icons/VELTHON-icons: made once for the current look (icon style, colour, light or dark);
+    after that it is only a small file check."""
+    root = os.path.join(HOME, ".local", "share", "icons", "VELTHON-icons")
+    sig = f"3|{icon_style()}|{icon_color()}|{t['dark']}|{icon_weight()}|{base}"
+    try:
+        if open(os.path.join(root, ".made")).read() == sig:
+            return "VELTHON-icons"
+    except OSError:
+        pass
+    import shutil as _sh
+    _sh.rmtree(root, ignore_errors=True)
+    sizes = (16, 22, 24, 32, 48, 64, 96, 128, 256)
+    for px in sizes:
+        d = os.path.join(root, f"{px}x{px}", "places")
+        os.makedirs(d, exist_ok=True)
+        for icon_name, sym in PLACE_ICONS.items():
+            if sym not in VICONS:
+                sym = "Files"
+            vicon_pixbuf(sym, px, icon_color()).savev(os.path.join(d, icon_name + ".png"), "png", [], [])
+    dirs = ",".join(f"{px}x{px}/places" for px in sizes)
+    body = "".join(f"\n[{px}x{px}/places]\nSize={px}\nContext=Places\nType=Fixed\n" for px in sizes)
+    with open(os.path.join(root, "index.theme"), "w") as f:
+        f.write(f"[Icon Theme]\nName=VELTHON icons\nComment=VELTHON places on {base}\nInherits={base},hicolor\n"
+                f"Directories={dirs}\n{body}")
+    with open(os.path.join(root, ".made"), "w") as f:
+        f.write(sig)
+    return "VELTHON-icons"
 
 
 # ------------------------------------------------------------------ Dock styles and window buttons
@@ -1364,6 +1410,63 @@ def velthon_menu(ev):
     m.show_all()
     m.popup_at_pointer(ev)
     return m
+
+
+def add_to_desktop(a):
+    """A shortcut for the app in the Desktop folder (shown on the desktop), ready to open with a click."""
+    import shutil as _sh
+    src = a.get_filename() if hasattr(a, "get_filename") else None
+    if not src:
+        return False
+    d = os.path.join(HOME, "Desktop")
+    try:
+        d = subprocess.run(["xdg-user-dir", "DESKTOP"], capture_output=True, text=True, timeout=2).stdout.strip() or d
+    except Exception:
+        pass
+    os.makedirs(d, exist_ok=True)
+    dst = os.path.join(d, os.path.basename(src))
+    _sh.copyfile(src, dst)
+    os.chmod(dst, 0o755)
+    subprocess.run(["gio", "set", dst, "metadata::trusted", "true"], capture_output=True)
+    return True
+
+
+def app_menu(a, ev, changed=None, extra=None):
+    """Right-click on an app anywhere (Start, All Apps, search): Open, Pin to Start, Dock, VIP, Desktop.
+    The menu is kept on the module so it stays open (a menu nobody holds closes straight away)."""
+    from gi.repository import Gtk as _G
+    global _APP_MENU
+    m = _G.Menu()
+    s = settings()
+    aid = app_id(a)
+    pins = list(s.get("dock_pins", []))
+    start = list(s.get("start_pins") or s.get("dock_pins", []))
+
+    def add(label, fn):
+        mi = _G.MenuItem(label=label)
+        mi.connect("activate", lambda *_: (fn(), changed and changed()))
+        m.append(mi)
+    add("Open", lambda: launch(a))
+    m.append(_G.SeparatorMenuItem())
+    if aid in start:
+        add("Unpin from Start", lambda: save(start_pins=[p for p in start if p != aid]))
+    else:
+        add("Pin to Start", lambda: save(start_pins=start + [aid]))
+    if aid in pins:
+        add("Remove from Dock", lambda: save(dock_pins=[p for p in pins if p != aid]))
+    else:
+        add("Add to Dock", lambda: save(dock_pins=pins + [aid]))
+    add("Remove from VIP" if is_vip(a) else "Add to VIP  \u2605", lambda: toggle_vip(a))
+    add("Add to desktop", lambda: add_to_desktop(a))
+    for item in extra or []:
+        m.append(item)
+    m.show_all()
+    m.popup_at_pointer(ev)
+    _APP_MENU = m
+    return m
+
+
+_APP_MENU = None
 
 
 def friendly_error(out, what="That"):
