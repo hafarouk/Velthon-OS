@@ -120,10 +120,12 @@ class Start(Gtk.Window):
             sw = Gdk.Display.get_default().get_monitor(0).get_geometry().width
         except Exception:
             pass
-        side_w = 280 if sw >= 1100 else 0          # the side column needs room: small screens get the classic panel
+        # the side column (recent files, calendar, next events) is on every laptop; very small screens get it narrower
+        side_w = 280 if sw >= 1150 else (240 if sw >= 900 else 0)
+        main_w = 640 if sw >= 1150 else 560
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         panel.get_style_context().add_class("st-panel")
-        panel.set_size_request(640 + side_w, min(720, int(sh * 0.86)))
+        panel.set_size_request(main_w + side_w, min(720, int(sh * 0.86)))
         self.add(panel)
         top = Gtk.Box()
         x = Gtk.Button(label="\u2715")
@@ -163,12 +165,10 @@ class Start(Gtk.Window):
         un = Gtk.Label(label=first_name(), xalign=0)
         un.get_style_context().add_class("st-user")
         foot.pack_start(un, False, False, 0)
-        look = Gtk.Button(label="Phone view")
+        look = Gtk.Button(label="Style ▾")
         look.get_style_context().add_class("st-more")
-        look.set_tooltip_text("Show All Apps like a phone, with folders (change back in its Style menu)")
-        look.connect("clicked", lambda *_: (C.save(apps_view="phone", apps_view_own="phone"),
-                                            subprocess.Popen(["sh", "-c", "sleep 0.4; velthon-launchpad"], start_new_session=True),
-                                            self.close_now()))
+        look.set_tooltip_text("Choose how All Apps looks: Windows 11 Start or phone folders, and how folders are sorted")
+        look.connect("button-release-event", lambda _b, e: (self.style_menu(e), True)[1])
         foot.pack_end(look, False, False, 6)
         pw = Gtk.Button(label="⏻")
         pw.get_style_context().add_class("st-power")
@@ -192,6 +192,39 @@ class Start(Gtk.Window):
             C.on_message(sock, lambda _m: self.close_now())
         self.show_all()
         self.search.grab_focus()
+
+    def style_menu(self, e):
+        m = Gtk.Menu()
+        st = C.settings()
+
+        def item(label, on, fn):
+            mi = Gtk.MenuItem(label=("\u2713  " if on else "     ") + label)
+            mi.connect("activate", lambda *_: fn())
+            m.append(mi)
+
+        def head(text):
+            mi = Gtk.MenuItem(label=text)
+            mi.set_sensitive(False)
+            m.append(mi)
+        head("Look")
+        item("Windows 11 \u2014 Start menu", True, lambda: None)
+        item("Phone \u2014 folders and pages", False, lambda: self.restyle(apps_view="phone", apps_view_own="phone"))
+        m.append(Gtk.SeparatorMenuItem())
+        head("Folders (phone look)")
+        cur = st.get("folder_scheme", "mode")
+        item("Follow my mode", cur == "mode", lambda: self.restyle(folder_scheme="mode", apps_view="phone", apps_view_own="phone"))
+        for k, (n, _x) in C.FOLDER_SCHEMES.items():
+            item(n, cur == k, lambda k=k: self.restyle(folder_scheme=k, apps_view="phone", apps_view_own="phone"))
+        m.show_all()
+        self.menu_open = True
+        m.connect("deactivate", lambda *_: setattr(self, "menu_open", False))
+        m.popup_at_pointer(e)
+        self._menu = m
+
+    def restyle(self, **kw):
+        C.save(**kw)
+        subprocess.Popen(["sh", "-c", "sleep 0.4; velthon-launchpad"], start_new_session=True)
+        self.close_now()
 
     # ---------------------------------------------------------------- side: recent files, then the calendar
     def side_column(self):
