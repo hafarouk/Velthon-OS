@@ -1187,9 +1187,21 @@ def restart_pending():
     """The installed VELTHON version when it is newer than the one this start is running (an update is waiting for a
     restart), else None."""
     try:
-        booted = open("/run/velthon-booted-version").read().strip()
         inst = open("/usr/share/velthon/version").read().strip()
-        return inst if booted and inst and inst != booted else None
+    except OSError:
+        return None
+    if not inst:
+        return None
+    try:
+        # installed after this start began → the laptop still runs the older version until it restarts
+        up = float(open("/proc/uptime").read().split()[0])
+        if os.path.getmtime("/usr/share/velthon/version") > time.time() - up + 30:
+            return inst
+    except (OSError, ValueError):
+        pass
+    try:
+        booted = open("/run/velthon-booted-version").read().strip()
+        return inst if booted and inst != booted else None
     except OSError:
         return None
 
