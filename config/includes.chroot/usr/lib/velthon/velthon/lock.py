@@ -104,7 +104,7 @@ def next_event():
     today = now.date()
     for i in range(15):
         d = today + datetime.timedelta(days=i)
-        for t, what in sorted(evs.get(d.isoformat(), []), key=lambda e: e[0] or ""):
+        for t, what, *_ in sorted(evs.get(d.isoformat(), []), key=lambda e: e[0] or ""):
             if i == 0 and t and t < now.strftime("%H:%M"):
                 continue
             day = "Today" if i == 0 else "Tomorrow" if i == 1 else d.strftime("%a, %b %-d")

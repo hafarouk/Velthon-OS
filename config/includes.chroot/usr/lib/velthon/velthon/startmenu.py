@@ -17,6 +17,7 @@ from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
+from velthon import calevents as CE  # noqa: E402
 
 GLib.set_prgname("velthon-start")
 COLS = 6
@@ -102,6 +103,9 @@ class Start(Gtk.Window):
         .st-power {{ background: transparent; border: none; box-shadow: none; border-radius: 6px; padding: 6px 9px; color: {t['text']}; }}
         .st-power:hover {{ background: {C.with_alpha(t['text'], 0.10)}; }}
         .st-side {{ background: {C.with_alpha(t['text'], 0.035)}; border-left: 1px solid {t['edge']}; }}
+        .st-seg {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px; padding: 1px 7px; font-size: 11px; min-height: 0; }}
+        .st-seg.on {{ background: {C.with_alpha(t['accent'], 0.22)}; color: {t['text']}; }}
+        {CE.chip_css()}
         .st-close {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px; padding: 2px 8px; }}
         .st-close:hover {{ background: #E81123; color: #FFFFFF; }}
         .st-day {{ color: {t['text']}; font-size: 11px; min-width: 26px; min-height: 22px; }}
@@ -275,63 +279,138 @@ class Start(Gtk.Window):
             b.add(row)
             b.connect("clicked", lambda _b, p=path: (subprocess.Popen(["xdg-open", p]), self.close_now()))
             inner.pack_start(b, False, False, 0)
-        # calendar: this month, then what's next
-        today = _dt.date.today()
-        ch = Gtk.Box()
-        h2 = Gtk.Label(label=today.strftime("%B %Y"), xalign=0)
-        h2.get_style_context().add_class("st-h")
-        ch.pack_start(h2, True, True, 0)
-        ob = Gtk.Button(label="Open")
-        ob.get_style_context().add_class("st-more")
-        ob.connect("clicked", lambda *_: (C.run("velthon-calendar"), self.close_now()))
-        ch.pack_end(ob, False, False, 0)
+        # calendar: Day, Week or Month, events coloured by status (Busy, Tentative, Free, Out of office, Holiday)
+        ch = Gtk.Box(spacing=4)
         ch.set_margin_top(12)
+        self.cal_title = Gtk.Label(xalign=0)
+        self.cal_title.get_style_context().add_class("st-h")
+        ch.pack_start(self.cal_title, True, True, 0)
+        self.cal_btns = {}
+        for k, lab in (("day", "Day"), ("week", "Week"), ("month", "Month")):
+            b = Gtk.Button(label=lab)
+            b.get_style_context().add_class("st-seg")
+            b.connect("clicked", lambda _b, k=k: (C.save(start_cal_view=k), self.fill_cal()))
+            self.cal_btns[k] = b
+            ch.pack_start(b, False, False, 0)
         inner.pack_start(ch, False, False, 2)
-        g = Gtk.Grid(column_homogeneous=True, row_spacing=2)
-        for i, d in enumerate("MTWTFSS"):
-            l = Gtk.Label(label=d)
-            l.get_style_context().add_class("st-sub")
-            g.attach(l, i, 0, 1, 1)
-        for r, week in enumerate(_cal.Calendar(0).monthdatescalendar(today.year, today.month)):
-            for c, d in enumerate(week):
-                l = Gtk.Label(label=str(d.day))
-                sc = l.get_style_context()
-                sc.add_class("st-day")
-                if d == today:
-                    sc.add_class("today")
-                elif d.month != today.month:
-                    sc.add_class("other")
-                else:
-                    try:
-                        hol = C.holidays_on(d)
-                    except Exception:
-                        hol = []
-                    if hol:
-                        sc.add_class("hol")
-                        l.set_tooltip_text(", ".join(hol))
-                g.attach(l, c, r + 1, 1, 1)
-        inner.pack_start(g, False, False, 0)
-        try:
-            from velthon.today import _events
-            evs = _events(3)
-        except Exception:
-            evs = []
-        if not evs:
-            e = Gtk.Label(label="Nothing planned", xalign=0)
-            e.get_style_context().add_class("st-sub")
-            inner.pack_start(e, False, False, 4)
-        for when, what in evs:
-            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-            a = Gtk.Label(label=when, xalign=0)
-            a.get_style_context().add_class("st-when")
-            b2 = Gtk.Label(label=what, xalign=0)
-            b2.set_ellipsize(Pango.EllipsizeMode.END)
-            b2.get_style_context().add_class("st-name")
-            v.pack_start(a, False, False, 0)
-            v.pack_start(b2, False, False, 0)
-            v.set_margin_top(4)
-            inner.pack_start(v, False, False, 0)
+        self.cal_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        inner.pack_start(self.cal_body, False, False, 0)
+        legend = Gtk.FlowBox()
+        legend.set_selection_mode(Gtk.SelectionMode.NONE)
+        legend.set_max_children_per_line(3)
+        for k in CE.ORDER:
+            lb = Gtk.Box(spacing=4)
+            lb.pack_start(Gtk.Image.new_from_pixbuf(CE.dot_pixbuf(k, 8)), False, False, 0)
+            t = Gtk.Label(label=CE.name(k))
+            t.get_style_context().add_class("st-sub")
+            lb.pack_start(t, False, False, 0)
+            legend.add(lb)
+        inner.pack_start(legend, False, False, 2)
+        ob = Gtk.Button(label="Open Calendar")
+        ob.get_style_context().add_class("st-more")
+        ob.set_halign(Gtk.Align.START)
+        ob.connect("clicked", lambda *_: (C.run("velthon-calendar"), self.close_now()))
+        inner.pack_start(ob, False, False, 2)
+        self.fill_cal()
         return side
+
+    def ev_row(self, e, when=""):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        v.get_style_context().add_class("ev-" + e["status"])
+        top = (when or e["time"] or "All day") + "  \u00b7  " + CE.name(e["status"])
+        a = Gtk.Label(label=top, xalign=0)
+        a.get_style_context().add_class("st-when")
+        b = Gtk.Label(label=e["title"], xalign=0)
+        b.set_ellipsize(Pango.EllipsizeMode.END)
+        b.set_max_width_chars(26)
+        b.get_style_context().add_class("st-name")
+        v.pack_start(a, False, False, 0)
+        v.pack_start(b, False, False, 0)
+        return v
+
+    def fill_cal(self):
+        import calendar as _cal
+        import datetime as _dt
+        view = C.settings().get("start_cal_view", "month")
+        for k, b in self.cal_btns.items():
+            (b.get_style_context().add_class if k == view else b.get_style_context().remove_class)("on")
+        for c in self.cal_body.get_children():
+            self.cal_body.remove(c)
+        today = _dt.date.today()
+        if view == "day":
+            self.cal_title.set_text(today.strftime("%A %-d"))
+            evs = CE.on(today)
+            for e in evs:
+                self.cal_body.pack_start(self.ev_row(e), False, False, 1)
+            if not evs:
+                n = Gtk.Label(label="Nothing today", xalign=0)
+                n.get_style_context().add_class("st-sub")
+                self.cal_body.pack_start(n, False, False, 2)
+        elif view == "week":
+            start = today - _dt.timedelta(days=today.weekday())
+            self.cal_title.set_text("Week of " + start.strftime("%b %-d"))
+            for i in range(7):
+                d = start + _dt.timedelta(days=i)
+                row = Gtk.Box(spacing=8)
+                dl = Gtk.Label(label=d.strftime("%a %-d"), xalign=0)
+                dl.set_size_request(52, -1)
+                dl.get_style_context().add_class("st-when" if d == today else "st-sub")
+                row.pack_start(dl, False, False, 0)
+                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                evs = CE.on(d)
+                for e in evs[:3]:
+                    t = Gtk.Label(label=((e["time"] + " ") if e["time"] else "") + e["title"], xalign=0)
+                    t.set_ellipsize(Pango.EllipsizeMode.END)
+                    t.set_max_width_chars(20)
+                    t.get_style_context().add_class("ev-" + e["status"])
+                    col.pack_start(t, False, False, 0)
+                if len(evs) > 3:
+                    m = Gtk.Label(label=f"+{len(evs) - 3} more", xalign=0)
+                    m.get_style_context().add_class("st-sub")
+                    col.pack_start(m, False, False, 0)
+                if not evs:
+                    m = Gtk.Label(label="\u2014", xalign=0)
+                    m.get_style_context().add_class("st-sub")
+                    col.pack_start(m, False, False, 0)
+                row.pack_start(col, True, True, 0)
+                self.cal_body.pack_start(row, False, False, 1)
+        else:
+            self.cal_title.set_text(today.strftime("%B %Y"))
+            g = Gtk.Grid(column_homogeneous=True, row_spacing=1)
+            for i, d in enumerate("MTWTFSS"):
+                l = Gtk.Label(label=d)
+                l.get_style_context().add_class("st-sub")
+                g.attach(l, i, 0, 1, 1)
+            for r, week in enumerate(_cal.Calendar(0).monthdatescalendar(today.year, today.month)):
+                for c, d in enumerate(week):
+                    cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                    l = Gtk.Label(label=str(d.day))
+                    sc = l.get_style_context()
+                    sc.add_class("st-day")
+                    if d == today:
+                        sc.add_class("today")
+                    elif d.month != today.month:
+                        sc.add_class("other")
+                    cell.pack_start(l, False, False, 0)
+                    evs = CE.on(d) if d.month == today.month else []
+                    dots = Gtk.Box(spacing=2)
+                    dots.set_halign(Gtk.Align.CENTER)
+                    dots.set_size_request(-1, 6)
+                    for st in [k for k in CE.ORDER if any(e["status"] == k for e in evs)][:3]:
+                        dots.pack_start(Gtk.Image.new_from_pixbuf(CE.dot_pixbuf(st, 5)), False, False, 0)
+                    if evs:
+                        cell.set_tooltip_text("\n".join(f"{e['time'] or 'All day'}  {e['title']} ({CE.name(e['status'])})" for e in evs))
+                    cell.pack_start(dots, False, False, 0)
+                    g.attach(cell, c, r + 1, 1, 1)
+            self.cal_body.pack_start(g, False, False, 0)
+            up = CE.upcoming(3)
+            if not up:
+                n = Gtk.Label(label="Nothing planned", xalign=0)
+                n.get_style_context().add_class("st-sub")
+                self.cal_body.pack_start(n, False, False, 4)
+            for d, e in up:
+                self.cal_body.pack_start(self.ev_row(e, CE.when_label(d, e)), False, False, 2)
+        self.cal_body.show_all()
 
     # ---------------------------------------------------------------- views
     def clear(self):

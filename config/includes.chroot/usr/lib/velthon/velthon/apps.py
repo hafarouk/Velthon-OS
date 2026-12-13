@@ -216,27 +216,52 @@ class Calendar(App):
 
     def __init__(self):
         super().__init__()
+        from velthon import calevents as CE
+        self.CE = CE
+        C.apply_css(CE.chip_css() + f"""
+        .ap-seg {{ border-radius: 8px; padding: 2px 10px; }}
+        .ap-seg.on {{ background: alpha({C.theme()['accent']}, 0.25); }}
+        .ap-wcol {{ border-left: 1px solid alpha({C.theme()['text']}, 0.10); padding: 4px; }}
+        """)
         self.events = load("events.json", {})
         today = dt.date.today()
         self.year, self.month, self.sel = today.year, today.month, today
+        self.view = C.settings().get("calendar_view", "month")
         root = Gtk.Box()
         self.add(root)
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         left.set_border_width(18)
         h = self.header(left, "Calendar", "Calendar")
         nav = Gtk.Box(spacing=6)
+        self.seg = {}
+        for k, lab in (("day", "Day"), ("week", "Week"), ("month", "Month")):
+            b = self.btn(lab, lambda k=k: self.set_view(k), False)
+            b.get_style_context().add_class("ap-seg")
+            self.seg[k] = b
+            nav.pack_start(b, False, False, 0)
+        nav.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 4)
         nav.pack_start(self.btn("‹", lambda: self.step(-1), False), False, False, 0)
         nav.pack_start(self.btn("Today", self.today), False, False, 0)
         nav.pack_start(self.btn("›", lambda: self.step(1), False), False, False, 0)
         h.pack_end(nav, False, False, 0)
         self.title = self.label("", "ap-mid", xalign=0)
         left.pack_start(self.title, False, False, 0)
-        self.grid = Gtk.Grid(column_homogeneous=True, row_homogeneous=True, column_spacing=4, row_spacing=4)
-        left.pack_start(self.grid, True, True, 0)
+        self.grid = Gtk.Grid(column_homogeneous=True, row_homogeneous=False, column_spacing=4, row_spacing=4)
+        sc = Gtk.ScrolledWindow()
+        sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        sc.add(self.grid)
+        left.pack_start(sc, True, True, 0)
+        legend = Gtk.Box(spacing=14)
+        for k in CE.ORDER:
+            lb = Gtk.Box(spacing=5)
+            lb.pack_start(Gtk.Image.new_from_pixbuf(CE.dot_pixbuf(k, 10)), False, False, 0)
+            lb.pack_start(self.label(CE.name(k), "ap-sub"), False, False, 0)
+            legend.pack_start(lb, False, False, 0)
+        left.pack_start(legend, False, False, 0)
         root.pack_start(left, True, True, 0)
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         right.get_style_context().add_class("ap-side")
-        right.set_size_request(270, -1)
+        right.set_size_request(290, -1)
         right.set_border_width(18)
         self.day_title = self.label("", "ap-mid", xalign=0)
         right.pack_start(self.day_title, False, False, 0)
@@ -249,12 +274,28 @@ class Calendar(App):
         add.pack_start(self.time_e, False, False, 0)
         add.pack_start(self.what_e, True, True, 0)
         right.pack_start(add, False, False, 0)
+        self.status_c = Gtk.ComboBoxText()
+        for k in ("busy", "tentative", "free", "away"):
+            self.status_c.append(k, "Show as: " + CE.name(k))
+        self.status_c.set_active_id("busy")
+        right.pack_start(self.status_c, False, False, 0)
         right.pack_start(self.btn("Add event", self.add_event), False, False, 0)
         root.pack_start(right, False, False, 0)
         self.redraw()
         self.show_all()
 
+    def set_view(self, k):
+        self.view = k
+        C.save(calendar_view=k)
+        self.redraw()
+
     def step(self, d):
+        if self.view == "day":
+            self.pick(self.sel + dt.timedelta(days=d))
+            return
+        if self.view == "week":
+            self.pick(self.sel + dt.timedelta(days=7 * d))
+            return
         m = self.month + d
         self.year, self.month = self.year + (m - 1) // 12, (m - 1) % 12 + 1
         self.redraw()
@@ -266,67 +307,113 @@ class Calendar(App):
 
     def pick(self, d):
         self.sel = d
-        if (d.year, d.month) != (self.year, self.month):
-            self.year, self.month = d.year, d.month
+        self.year, self.month = d.year, d.month
         self.redraw()
 
+    def chip(self, e, full=True):
+        lab = ((e["time"] or "All day") + "  " if full else (e["time"] + "\n" if e["time"] else "")) + e["title"]
+        w = self.label(lab, "ap-txt", xalign=0)
+        if full:
+            w.set_ellipsize(Pango.EllipsizeMode.END)
+        else:                                  # week columns are narrow: the title wraps instead of being cut
+            w.set_line_wrap(True)
+            w.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            w.set_max_width_chars(10)
+        w.get_style_context().add_class("ev-" + e["status"])
+        w.set_tooltip_text(f"{e['time'] or 'All day'}  {e['title']}\n{self.CE.name(e['status'])}")
+        return w
+
     def redraw(self):
+        CE = self.CE
+        for k, b in self.seg.items():
+            (b.get_style_context().add_class if k == self.view else b.get_style_context().remove_class)("on")
         for c in self.grid.get_children():
             self.grid.remove(c)
-        self.title.set_text(dt.date(self.year, self.month, 1).strftime("%B %Y"))
-        for i, n in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
-            self.grid.attach(self.label(n, "ap-sub"), i, 0, 1, 1)
-        cal = calendar.Calendar(0)
         today = dt.date.today()
-        for r, week in enumerate(cal.monthdatescalendar(self.year, self.month)):
-            for c, d in enumerate(week):
-                b = Gtk.Button()
-                v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-                v.pack_start(Gtk.Label(label=str(d.day)), True, True, 0)
-                hol = C.holidays_on(d)
-                if self.events.get(d.isoformat()) or hol:
-                    v.pack_start(self.label("●", "ap-dot"), False, False, 0)
-                if hol:
-                    b.set_tooltip_text(", ".join(hol))
-                    b.get_style_context().add_class("holiday")
-                b.add(v)
-                sc = b.get_style_context()
-                sc.add_class("ap-day")
-                if d.month != self.month:
-                    sc.add_class("other")
+        if self.view == "month":
+            self.title.set_text(dt.date(self.year, self.month, 1).strftime("%B %Y"))
+            for i, n in enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
+                self.grid.attach(self.label(n, "ap-sub"), i, 0, 1, 1)
+            for r, week in enumerate(calendar.Calendar(0).monthdatescalendar(self.year, self.month)):
+                for c, d in enumerate(week):
+                    b = Gtk.Button()
+                    b.set_size_request(-1, 64)
+                    v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                    v.pack_start(Gtk.Label(label=str(d.day)), False, False, 0)
+                    evs = CE.on(d)
+                    dots = Gtk.Box(spacing=3)
+                    dots.set_halign(Gtk.Align.CENTER)
+                    for e in evs[:4]:
+                        dots.pack_start(Gtk.Image.new_from_pixbuf(CE.dot_pixbuf(e["status"], 7)), False, False, 0)
+                    v.pack_start(dots, False, False, 0)
+                    if evs:
+                        b.set_tooltip_text("\n".join(f"{e['time'] or 'All day'}  {e['title']} ({CE.name(e['status'])})" for e in evs))
+                    if any(e["status"] == "holiday" for e in evs):
+                        b.get_style_context().add_class("holiday")
+                    b.add(v)
+                    sc = b.get_style_context()
+                    sc.add_class("ap-day")
+                    if d.month != self.month:
+                        sc.add_class("other")
+                    if d == today:
+                        sc.add_class("today")
+                    if d == self.sel:
+                        sc.add_class("sel")
+                    b.connect("clicked", lambda _b, d=d: self.pick(d))
+                    self.grid.attach(b, c, r + 1, 1, 1)
+        elif self.view == "week":
+            start = self.sel - dt.timedelta(days=self.sel.weekday())
+            end = start + dt.timedelta(days=6)
+            self.title.set_text(f"{start.strftime('%b %-d')} – {end.strftime('%b %-d, %Y')}")
+            for i in range(7):
+                d = start + dt.timedelta(days=i)
+                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                col.get_style_context().add_class("ap-wcol")
+                hb = self.btn(d.strftime("%a %-d"), lambda d=d: self.pick(d), False)
                 if d == today:
-                    sc.add_class("today")
-                if d == self.sel:
-                    sc.add_class("sel")
-                b.connect("clicked", lambda _b, d=d: self.pick(d))
-                self.grid.attach(b, c, r + 1, 1, 1)
+                    hb.get_style_context().add_class("suggested-action")
+                col.pack_start(hb, False, False, 0)
+                for e in CE.on(d):
+                    col.pack_start(self.chip(e, full=False), False, False, 0)
+                col.set_size_request(-1, 360)
+                self.grid.attach(col, i, 0, 1, 1)
+        else:
+            self.title.set_text(self.sel.strftime("%A, %B %-d, %Y"))
+            evs = CE.on(self.sel)
+            hours = sorted({e["time"][:2] for e in evs if e["time"]} | {f"{h:02d}" for h in range(8, 19)})
+            row = 0
+            allday = [e for e in evs if not e["time"]]
+            if allday:
+                self.grid.attach(self.label("All day", "ap-sub", xalign=0), 0, row, 1, 1)
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                for e in allday:
+                    box.pack_start(self.chip(e), False, False, 0)
+                self.grid.attach(box, 1, row, 6, 1)
+                row += 1
+            for hh in hours:
+                self.grid.attach(self.label(f"{hh}:00", "ap-sub", xalign=0), 0, row, 1, 1)
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                box.set_size_request(-1, 34)
+                for e in evs:
+                    if e["time"][:2] == hh:
+                        box.pack_start(self.chip(e), False, False, 0)
+                self.grid.attach(box, 1, row, 6, 1)
+                row += 1
         self.grid.show_all()
         self.day_title.set_text(self.sel.strftime("%A, %B %-d"))
         for c in self.day_list.get_children():
             self.day_list.remove(c)
-
-        for name in C.holidays_on(self.sel):
-            row = Gtk.Box(spacing=8)
-            row.get_style_context().add_class("ap-card")
-            row.pack_start(self.label("Holiday", "ap-h2"), False, False, 0)
-            w = self.label(name, "ap-txt", xalign=0)
-            w.set_line_wrap(True)
-            row.pack_start(w, True, True, 0)
-            self.day_list.pack_start(row, False, False, 0)
-        evs = sorted(self.events.get(self.sel.isoformat(), []))
-        if not evs and not C.holidays_on(self.sel):
+        evs = CE.on(self.sel)
+        if not evs:
             self.day_list.pack_start(self.label("No events", "ap-sub", xalign=0), False, False, 0)
-        for i, (tm, what) in enumerate(evs):
-            row = Gtk.Box(spacing=8)
-            row.get_style_context().add_class("ap-card")
-            row.pack_start(self.label(tm or "All day", "ap-h2"), False, False, 0)
-            w = self.label(what, "ap-txt", xalign=0)
-            w.set_line_wrap(True)
-            row.pack_start(w, True, True, 0)
-            x = Gtk.Button(label="×")
-            x.get_style_context().add_class("v-flat")
-            x.connect("clicked", lambda _b, e=[tm, what]: self.remove_event(e))
-            row.pack_end(x, False, False, 0)
+        for e in evs:
+            row = Gtk.Box(spacing=6)
+            row.pack_start(self.chip(e), True, True, 0)
+            if e["source"] == "VELTHON":
+                x = Gtk.Button(label="×")
+                x.get_style_context().add_class("v-flat")
+                x.connect("clicked", lambda _b, e=e: self.remove_event(e))
+                row.pack_end(x, False, False, 0)
             self.day_list.pack_start(row, False, False, 0)
         self.day_list.show_all()
 
@@ -334,7 +421,8 @@ class Calendar(App):
         what = self.what_e.get_text().strip()
         if not what:
             return
-        self.events.setdefault(self.sel.isoformat(), []).append([self.time_e.get_text().strip(), what])
+        self.events.setdefault(self.sel.isoformat(), []).append(
+            [self.time_e.get_text().strip(), what, self.status_c.get_active_id() or "busy"])
         store("events.json", self.events)
         self.what_e.set_text("")
         self.time_e.set_text("")
@@ -342,7 +430,7 @@ class Calendar(App):
 
     def remove_event(self, e):
         k = self.sel.isoformat()
-        self.events[k] = [x for x in self.events.get(k, []) if list(x) != e]
+        self.events[k] = [x for x in self.events.get(k, []) if not (x[0] == e["time"] and x[1] == e["title"])]
         store("events.json", self.events)
         self.redraw()
 

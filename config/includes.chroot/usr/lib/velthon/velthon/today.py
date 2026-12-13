@@ -19,27 +19,9 @@ WIDTH = 330
 
 
 def _events(n=3):
-    try:
-        evs = json.load(open(os.path.expanduser("~/.local/share/velthon/events.json")))
-    except Exception:
-        evs = {}
-    now = datetime.datetime.now()
-    out = []
-    for i in range(30):
-        d = now.date() + datetime.timedelta(days=i)
-        day_evs = list(evs.get(d.isoformat(), []))
-        try:
-            day_evs += [["", f"{h} (holiday)"] for h in C.holidays_on(d)]
-        except Exception:
-            pass
-        for t, what in sorted(day_evs, key=lambda e: e[0] or ""):
-            if i == 0 and t and t < now.strftime("%H:%M"):
-                continue
-            day = "Today" if i == 0 else "Tomorrow" if i == 1 else d.strftime("%a %b %-d")
-            out.append((f"{day} {t}".strip(), what))
-            if len(out) >= n:
-                return out
-    return out
+    """What's next: VELTHON Calendar, your Mail & Calendar accounts and holidays (when, title)."""
+    from velthon import calevents as CE
+    return [(CE.when_label(d, e), e["title"]) for d, e in CE.upcoming(n)]
 
 
 class Card(Gtk.EventBox):
