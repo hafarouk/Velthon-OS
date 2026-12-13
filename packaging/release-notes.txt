@@ -1,18 +1,11 @@
 # What's new in the next VELTHON update: one line per change, written for the person using the laptop.
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Start a fresh list after each published update. Lines starting with # are skipped.
-Chromebook sound set up automatically for every model
-Hardware check with sound and microphone tests (Settings › This PC)
-Performance tuned to each laptop
-Dock: fading glass band on all laptops
 Live weather plays a few seconds at start and unlock
-Location from nearby Wi-Fi
-All Apps: Phone or Windows 11 Start view; folders follow your mode
-Business mode laid out like Windows 11
+All Apps folders follow your mode, or pick a set
 Screensaver with motivation lines for your mode
 Message bar shows the same motivation lines
 Public holidays for every country in Calendar
 Restart now button after updates install
 Chrome becomes the default browser once installed
 Window buttons are clear icons instead of coloured circles
-USB stick menu: Try VELTHON live, or Install it
