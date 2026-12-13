@@ -26,3 +26,5 @@ My Desktop AI: your AI in a panel on the right (about a fifth of the screen), be
 AI settings show Signed in once you have signed in to the AI's site
 Start: recent files show their file-type icon
 Personal and Work on the desktop: the other space opens the sign-in screen
+Weather card: a small moving weather symbol (sun, clouds, rain, snow, storm, fog, wind, moon)
+Location: fresh Wi-Fi scan for a precise place; when only the internet address is known, the card says so and one click sets your city

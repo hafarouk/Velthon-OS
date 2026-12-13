@@ -1147,8 +1147,8 @@ def wifi_location():
     except Exception:
         pass
     try:
-        out = subprocess.run(["nmcli", "-t", "-f", "BSSID,SIGNAL", "dev", "wifi", "list"], capture_output=True, text=True,
-                             timeout=12).stdout
+        out = subprocess.run(["nmcli", "-t", "-f", "BSSID,SIGNAL", "dev", "wifi", "list", "--rescan", "auto"],
+                             capture_output=True, text=True, timeout=15).stdout
     except Exception:
         return None
     aps = []
@@ -1310,12 +1310,16 @@ def refresh_weather(done=None):
         try:
             s = settings()
             want = (s.get("weather_city") or "").strip()      # Settings › Weather: your city, or found from the internet address
+            approx = False
             if want:
                 import urllib.parse
                 g = _get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + urllib.parse.quote(want))["results"][0]
                 lat, lon, city = g["latitude"], g["longitude"], g.get("name", want)
             else:
-                g = wifi_location() or _get("https://get.geojs.io/v1/ip/geo.json")
+                g = wifi_location()
+                approx = not g
+                if not g:              # no Wi-Fi fix: the internet address, which can be a town or two away
+                    g = _get("https://get.geojs.io/v1/ip/geo.json")
                 lat, lon, city = g["latitude"], g["longitude"], g.get("city", "")
             unit = s.get("temp_unit", "auto")
             if unit == "auto":
@@ -1330,7 +1334,7 @@ def refresh_weather(done=None):
             w = {"temp": round(c["temperature_2m"]), "code": c["weather_code"], "is_day": c["is_day"] == 1, "city": city,
                  "country_code": (g.get("country_code") or "").upper(),
                  "wind": round(c.get("wind_speed_10m") or 0), "wind_dir": c.get("wind_direction_10m") or 0,
-                 "unit": unit, "days": days, "at": time.time()}
+                 "unit": unit, "days": days, "at": time.time(), "approx": approx}
             with open(WEATHER_FILE, "w") as f:
                 json.dump(w, f)
         except Exception:

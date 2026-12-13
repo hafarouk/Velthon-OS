@@ -107,9 +107,21 @@ class Today(Gtk.Box):
         self.wx_hilo.get_style_context().add_class("td-sub")
         col.pack_start(self.wx_what, False, False, 0)
         col.pack_start(self.wx_hilo, False, False, 0)
+        from velthon import wxicon
+        th = C.theme()
+
+        def rgb(h):
+            h = h.lstrip("#")
+            return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        self.wx_icon = wxicon.WeatherIcon(46 if not small else 34, rgb(th["text"]), rgb(th["accent"]))
+        row.pack_start(self.wx_icon, False, False, 0)
         row.pack_start(self.wx_temp, False, False, 0)
         row.pack_start(col, True, True, 0)
         self.wx.box.pack_start(row, False, False, 0)
+        self.wx_where = Gtk.Label(xalign=0)
+        self.wx_where.get_style_context().add_class("td-sub")
+        self.wx_where.set_no_show_all(True)
+        self.wx.box.pack_start(self.wx_where, False, False, 0)
         self.wx_days = Gtk.Box(spacing=6, homogeneous=True)
         if not small:
             self.wx.box.pack_start(self.wx_days, False, False, 0)
@@ -178,6 +190,10 @@ class Today(Gtk.Box):
         if w:
             self.wx_temp.set_text(f"{w['temp']}°")
             self.wx_what.set_text(C.weather_label(w["code"]) + (f" · {w['city']}" if w.get("city") else ""))
+            self.wx_icon.set_weather(w)
+            # placed from the internet address only: say so, and how to fix it in one click
+            self.wx_where.set_text("Not your town? Click to set your city.")
+            self.wx_where.set_visible(bool(w.get("approx")))
             days = w.get("days") or []
             self.wx_hilo.set_text(f"High {days[0]['max']}°  ·  Low {days[0]['min']}°" if days else "")
             for c in self.wx_days.get_children():
