@@ -133,6 +133,12 @@ class AllApps(Gtk.Window):
             b.connect("clicked", lambda _b, k=key: self.set_mode(k))
             tabs.pack_start(b, False, False, 0)
             self.tab_btns[key] = b
+        # Style: change how All Apps looks right here, in every mode (Phone or Windows 11 Start, and the folder set)
+        sb = Gtk.Button(label="Style \u25BE")
+        sb.get_style_context().add_class("v-flat")
+        sb.get_child().get_style_context().add_class("lp-tab")
+        sb.connect("button-release-event", lambda w, e: (self.style_menu(e), True)[1])
+        tabs.pack_start(sb, False, False, 0)
         col.pack_start(tabs, False, False, 0)
 
         # a small inline question (folder name), because a separate window would open behind All Apps
@@ -425,6 +431,38 @@ class AllApps(Gtk.Window):
             self.tool("+  New folder", lambda: self.ask("New folder", "", lambda v: v and self.start_pick(v)))
         self.ftools.set_visible(bool(self.ftools.get_children()))
         self.ftools.show_all()
+
+    def style_menu(self, e):
+        m = Gtk.Menu()
+        s = C.settings()
+
+        def item(label, on, fn):
+            mi = Gtk.MenuItem(label=("\u2713  " if on else "     ") + label)
+            mi.connect("activate", lambda *_: fn())
+            m.append(mi)
+
+        def head(text):
+            mi = Gtk.MenuItem(label=text)
+            mi.set_sensitive(False)
+            m.append(mi)
+        head("Look")
+        item("Phone — folders and pages", s.get("apps_view", "phone") == "phone", lambda: self.restyle(apps_view="phone", apps_view_own="phone"))
+        item("Windows 11 — Start menu", s.get("apps_view") == "windows", lambda: self.restyle(apps_view="windows", apps_view_own="windows"))
+        m.append(Gtk.SeparatorMenuItem())
+        head("Folders")
+        cur = s.get("folder_scheme", "mode")
+        item("Follow my mode", cur == "mode", lambda: self.restyle(folder_scheme="mode"))
+        for k, (n, _x) in C.FOLDER_SCHEMES.items():
+            item(n, cur == k, lambda k=k: self.restyle(folder_scheme=k))
+        m.show_all()
+        m.popup_at_pointer(e)
+        self._menu = m
+
+    def restyle(self, **kw):
+        C.save(**kw)
+        # reopen in the chosen look
+        subprocess.Popen(["sh", "-c", "sleep 0.4; velthon-launchpad"], start_new_session=True)
+        Gtk.main_quit()
 
     def back(self):
         self.folder = None

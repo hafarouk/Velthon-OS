@@ -105,6 +105,13 @@ class Start(Gtk.Window):
         un = Gtk.Label(label=first_name(), xalign=0)
         un.get_style_context().add_class("st-user")
         foot.pack_start(un, False, False, 0)
+        look = Gtk.Button(label="Phone view")
+        look.get_style_context().add_class("st-more")
+        look.set_tooltip_text("Show All Apps like a phone, with folders (change back in its Style menu)")
+        look.connect("clicked", lambda *_: (C.save(apps_view="phone", apps_view_own="phone"),
+                                            subprocess.Popen(["sh", "-c", "sleep 0.4; velthon-launchpad"], start_new_session=True),
+                                            self.close_now()))
+        foot.pack_end(look, False, False, 6)
         pw = Gtk.Button(label="⏻")
         pw.get_style_context().add_class("st-power")
         pw.set_tooltip_text("Lock, sleep, restart or shut down")

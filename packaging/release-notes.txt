@@ -2,7 +2,7 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Start a fresh list after each published update. Lines starting with # are skipped.
 Live weather plays a few seconds at start and unlock
-All Apps folders follow your mode, or pick a set
+All Apps: Style menu to pick Phone or Windows 11 look and folder sets, in every mode
 Screensaver with motivation lines for your mode
 Message bar shows the same motivation lines
 Public holidays for every country in Calendar
