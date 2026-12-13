@@ -617,7 +617,16 @@ def folder_order(names):
 
 
 def folder_color(name):
-    return settings().get("folder_colors", {}).get(name, "theme")
+    """The colour you picked for a folder, or (by default) its own colour so every folder looks different."""
+    s = settings()
+    c = s.get("folder_colors", {}).get(name)
+    if c:
+        return c
+    if not s.get("folder_colors_auto", True) or name in ("VIP",):
+        return "theme"
+    pal = [code for code, _n in FOLDER_COLORS if code not in ("theme", "#7A828E")]
+    import zlib
+    return pal[zlib.crc32(name.encode()) % len(pal)]
 
 
 def move_app_to_folder(a, folder):

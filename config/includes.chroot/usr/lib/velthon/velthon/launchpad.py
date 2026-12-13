@@ -331,6 +331,23 @@ class AllApps(Gtk.Window):
         self.picking, self.folder = name, None
         self.search.set_text("")
         self.render()
+        self.search.set_placeholder_text(f"Search apps to add to {name}")
+        self.search.grab_focus()
+
+    def plus_pixbuf(self, size):
+        """A big "+" tile in the folder's own colour."""
+        col = C.folder_color(self.folder or "") if self.folder else "theme"
+        col = C.theme()["accent"] if col == "theme" else col
+        px = round(size * C.icon_scale())
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="0 0 48 48">'
+               f'<rect x="3" y="3" width="42" height="42" rx="13" fill="{col}" fill-opacity="0.18" stroke="{col}" '
+               f'stroke-opacity="0.8" stroke-width="1.4" stroke-dasharray="4 3"/>'
+               f'<path d="M24 15v18M15 24h18" stroke="{col}" stroke-width="3" stroke-linecap="round"/></svg>')
+        from gi.repository import GdkPixbuf
+        ld = GdkPixbuf.PixbufLoader.new_with_type("svg")
+        ld.write(svg.encode())
+        ld.close()
+        return ld.get_pixbuf()
 
     def pick_toggle(self, a):
         if C.folder_for(a) == self.picking:
@@ -375,12 +392,17 @@ class AllApps(Gtk.Window):
                 apps = [a for a in apps if q in a.get_display_name().lower() or q in (a.get_keywords() and " ".join(a.get_keywords()).lower() or "")
                         or q in (a.get_description() or "").lower()]
             self.shown = apps
+            plus_for = self.folder if (self.folder and self.folder not in ("VIP", "Work") and not q
+                                       and not getattr(self, "picking", None)) else None
             for a in apps:
                 if getattr(self, "picking", None):        # the launcher's "Add apps": tick the apps for this folder
                     mark = "\u2713 " if C.folder_for(a) == self.picking else ""
                     self.grid.add(self.cell(mark + a.get_display_name(), C.icon(a, ICON), lambda a=a: self.pick_toggle(a)))
                 else:
                     self.grid.add(self.cell(a.get_display_name(), C.icon(a, ICON), lambda a=a: self.open(a), lambda e, a=a: self.app_menu(a, e)))
+            if plus_for:
+                # "+" at the end of the folder: add more apps — search for them right away
+                self.grid.add(self.cell("Add apps", self.plus_pixbuf(ICON), lambda n=plus_for: self.start_pick(n)))
         else:
             groups = {}
             for a in self.apps:
@@ -471,6 +493,7 @@ class AllApps(Gtk.Window):
 
     def end_pick(self):
         self.folder, self.picking = self.picking, None
+        self.search.set_placeholder_text("")
         self.render()
 
     def open(self, a):
