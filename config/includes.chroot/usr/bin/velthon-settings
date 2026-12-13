@@ -1,2 +1,4 @@
 #!/bin/sh
+# a running copy answers at once; otherwise start it
+python3 -S -c "import os,socket,sys;s=socket.socket(socket.AF_UNIX);s.connect('\0velthon-%s-%d'%(sys.argv[1],os.getuid()));s.send(sys.argv[2].encode())" settings "page:${1:-setup}" 2>/dev/null && exit 0
 exec python3 /usr/lib/velthon/velthon/settings.py "$@"

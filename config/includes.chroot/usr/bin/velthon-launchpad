@@ -1,2 +1,7 @@
 #!/bin/sh
+# Windows 11 look: Start is kept loaded, so ask it first (a tiny Python that starts in a few milliseconds)
+case " $* " in *" --direct "*|*" --folder "*) ;; *)
+  grep -q '"apps_view": "windows"' "$HOME/.config/velthon/settings.json" 2>/dev/null && \
+  python3 -S -c "import os,socket;s=socket.socket(socket.AF_UNIX);s.connect('\0velthon-start-%d'%os.getuid());s.send(b'toggle')" 2>/dev/null && exit 0 ;;
+esac
 exec python3 /usr/lib/velthon/velthon/launchpad.py "$@"

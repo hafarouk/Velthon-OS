@@ -42,6 +42,8 @@ case "$cmd" in
     mkdir -p "$HOME/.cache/velthon"; velthon-home 2>"$HOME/.cache/velthon/home.log" &
     # My Desktop AI comes back if it was open when you signed out
     (sleep 4; velthon-desktop-ai --restore) >/dev/null 2>&1 &
+    # Start (Windows 11 look) loaded in the background, so the VELTHON button opens it at once
+    (sleep 8; nice -n 5 python3 /usr/lib/velthon/velthon/startmenu.py --preload) >/dev/null 2>&1 &
     top_bar && waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
     velthon-dock &
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &

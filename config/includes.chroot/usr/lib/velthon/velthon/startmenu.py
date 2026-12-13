@@ -191,7 +191,7 @@ class Start(Gtk.Window):
         self.render()
         self.connect("key-press-event", self.on_key)
         self.connect("focus-out-event", lambda *_: GLib.timeout_add(150, self.maybe_close))
-        self.connect("destroy", Gtk.main_quit)
+        self.connect("destroy", lambda *_: None if RESIDENT["on"] else Gtk.main_quit())
         if sock is not None:
             C.on_message(sock, lambda _m: self.close_now())
         self.show_all()
@@ -233,7 +233,7 @@ class Start(Gtk.Window):
 
     def restyle(self, **kw):
         C.save(**kw)
-        subprocess.Popen(["sh", "-c", "sleep 0.4; velthon-launchpad"], start_new_session=True)
+        subprocess.Popen(["sh", "-c", "sleep 0.4; velthon-launchpad --direct"], start_new_session=True)
         self.close_now()
 
     # ---------------------------------------------------------------- side: recent files, then the calendar
@@ -557,11 +557,33 @@ class Start(Gtk.Window):
         self.destroy()
 
 
+RESIDENT = {"on": False, "win": None}
+
+
 def main():
-    sock = C.single_instance("start")
+    """Start stays loaded once it has opened (or from sign-in with --preload), so pressing VELTHON shows it at once."""
+    preload = "--preload" in sys.argv
+    sock = C.single_instance("start", "preload" if preload else "toggle")
     if sock is None:
         return
-    Start(sock)
+    RESIDENT["on"] = True
+
+    def toggle(msg="toggle"):
+        w = RESIDENT["win"]
+        if w is not None and w.get_mapped():
+            if msg != "preload":
+                w.close_now()
+            return
+        if msg == "preload":
+            return
+        if C.settings().get("apps_view", "phone") != "windows":   # switched to the phone look meanwhile
+            subprocess.Popen(["velthon-launchpad", "--direct"], start_new_session=True)
+            return
+        RESIDENT["win"] = Start(None)
+        RESIDENT["win"].connect("destroy", lambda *_: RESIDENT.update(win=None))
+    C.on_message(sock, toggle)
+    if not preload:
+        toggle()
     Gtk.main()
 
 

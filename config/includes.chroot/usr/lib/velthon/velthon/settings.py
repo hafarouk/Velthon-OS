@@ -1062,7 +1062,29 @@ class Settings(More, Gtk.Window):
 
 def main():
     start = sys.argv[1] if len(sys.argv) > 1 else "setup"
+    sock = C.single_instance("settings", "page:" + start)
+    if not sock:                    # already running: it shows the page and comes to the front
+        return
     w = Settings("about" if start in ("legal", "licences") else start)
+
+    def on_msg(m):
+        page = m[5:] if m.startswith("page:") else "setup"
+        if getattr(w, "_quit_timer", None):
+            GLib.source_remove(w._quit_timer)
+            w._quit_timer = None
+        try:
+            w.show_panel("about" if page in ("legal", "licences") else page)
+        except Exception:
+            pass
+        w.show()
+        w.present()
+    C.on_message(sock, on_msg)
+
+    def hide(*_):                   # closing keeps it ready in memory, so it opens again at once
+        w.hide()
+        w._quit_timer = GLib.timeout_add_seconds(600, lambda: (Gtk.main_quit(), False)[1])
+        return True
+    w.connect("delete-event", hide)
     if start == "legal":       # About, scrolled to the copyright and licences
         GLib.timeout_add(600, lambda: [sw.get_vadjustment().set_value(sw.get_vadjustment().get_upper()) for sw in [w.body.get_parent().get_parent()] if isinstance(sw, Gtk.ScrolledWindow)] and False)
     if start == "licences":

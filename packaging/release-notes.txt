@@ -28,3 +28,4 @@ Start: recent files show their file-type icon
 Personal and Work on the desktop: the other space opens the sign-in screen
 Weather card: a small moving weather symbol (sun, clouds, rain, snow, storm, fog, wind, moon)
 Location: fresh Wi-Fi scan for a precise place; when only the internet address is known, the card says so and one click sets your city
+Faster: Start is loaded at sign-in and opens at once; Settings stays ready after you close it and reopens instantly
