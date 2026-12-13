@@ -533,6 +533,14 @@ class Settings(More, Gtk.Window):
         self.row("Message bar", "Your own words gliding across the top bar, fading in and out at its ends. Click the "
                  "bar to write (up to 70 words). It shows with the Dock and Side Dock styles.",
                  self.switch(s.get("ticker_on", True), lambda v: C.save(ticker_on=v)), "Messages")
+        self.row("Motivation in the message bar", "When you haven't written your own message, the bar shows short "
+                 "motivation lines for your mode (Student, Business…) — the same ones the screensaver shows.",
+                 self.switch(s.get("ticker_quotes", True), lambda v: C.save(ticker_quotes=v)), "Messages")
+        self.row("Screensaver", "Motivation lines for your mode over a slowly moving sky, before the screen locks. "
+                 "Any key or click ends it.",
+                 self.combo("screensaver", [("0", "Off"), ("3", "After 3 minutes"), ("5", "After 5 minutes"),
+                                            ("8", "After 8 minutes")], "5",
+                            after=lambda: subprocess.Popen(["velthon-session", "idle"], start_new_session=True)), "Display")
         self.row("Message colour", None, self.combo("ticker_color", [("accent", "Theme colour"), ("white", "White"),
                  ("gold", "Gold"), ("sky", "Sky blue"), ("mint", "Mint"), ("rose", "Rose"), ("lilac", "Lilac")], "accent"), "Messages")
         self.row("Message speed", None, self.combo("ticker_speed", [("slow", "Slow"), ("normal", "Normal"), ("fast", "Fast")],
@@ -781,7 +789,7 @@ class Settings(More, Gtk.Window):
             b.connect("clicked", lambda _b, k=key: (C.save(window_buttons=k), subprocess.Popen(["velthon-session", "apply-theme"]),
                                                     GLib.timeout_add(1200, lambda: (self.show_panel("dock"), False)[1])))
             box.pack_start(b, False, False, 0)
-        self.row("Title-bar buttons", "Round VELTHON buttons on the left, or classic buttons on the right", box, "Display")
+        self.row("Title-bar buttons", "VELTHON: close, minimise and maximise icons on the left. Classic: on the right, like Windows", box, "Display")
         if s.get("dock_style", "dock") == "taskbar":
             self.row("Centre the taskbar apps", "Off: apps sit next to Search on the left",
                      self.switch(s.get("taskbar_center", True), lambda v: C.save(taskbar_center=v)), "Spaces")
@@ -791,6 +799,14 @@ class Settings(More, Gtk.Window):
         view.set_active_id(s.get("apps_view", "phone"))
         view.connect("changed", lambda c: C.save(apps_view=c.get_active_id(), apps_view_own=c.get_active_id()))
         self.row("All Apps view", "Like a phone, with folders, or like Windows 11's Start menu", view, "AllApps")
+        fs = Gtk.ComboBoxText()
+        fs.append("mode", "Follow my mode")
+        for k, (n, _m) in C.FOLDER_SCHEMES.items():
+            fs.append(k, n)
+        fs.set_active_id(s.get("folder_scheme", "mode"))
+        fs.connect("changed", lambda c: C.save(folder_scheme=c.get_active_id()))
+        self.row("All Apps folders", "Folders named for your mode (Student: Classes & homework, Study…; Business: "
+                 "Documents, Mail & meetings…), or pick a set", fs, "AllApps")
         self.row("Icon size", "Bigger or smaller icons in the Dock or taskbar.",
                  self.slider(28, 72, int(s.get("dock_size", 42)), lambda v: C.save(dock_size=v)), "zoom-in")
         self.row("Opacity", "How solid the Dock or taskbar looks. 50% lets the wallpaper show through.",

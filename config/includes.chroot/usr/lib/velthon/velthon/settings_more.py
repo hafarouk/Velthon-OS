@@ -120,6 +120,13 @@ class More:
         now.get_style_context().add_class("st-h2")
         self.body.pack_start(now, False, False, 0)
         self.row("Set the time automatically", "Uses the internet", self.switch(ntp, lambda v: self.admin("ntp", "true" if v else "false")), "Clock")
+        hc = Gtk.ComboBoxText()
+        hc.append("auto", f"Automatic ({C.holiday_country()})")
+        for code, name in C.holiday_countries():
+            hc.append(code, name if name == code else f"{name}")
+        hc.set_active_id(C.settings().get("holiday_country", "auto"))
+        hc.connect("changed", lambda c: C.save(holiday_country=c.get_active_id()))
+        self.row("Public holidays", "Shown in Calendar and Today. Automatic uses the country this laptop is in.", hc, "Calendar")
         zones = [z for z in sh("timedatectl", "list-timezones").split() if "/" in z] or [tz]
         cb = Gtk.ComboBoxText.new_with_entry()
         for z in zones:
@@ -882,12 +889,29 @@ class More:
         self.admin("check", done=done)
 
     def install_updates(self):
+        if getattr(self, "restart_pending", False):          # the same button says "Restart now" once installed
+            subprocess.Popen(["velthon-session", "do-power", "reboot"])
+            return
         self.set_upd("Installing updates… you can keep working.")
 
         def done(code, out):
-            self.set_upd("Updates installed. Restart when it suits you." if code == 0 else "Some updates didn't install. Try again later.")
+            self.set_upd("Updates installed. Restart to finish." if code == 0 else "Some updates didn't install. Try again later.")
             self.fill_news()
+            if code == 0:
+                self.restart_offer()
         self.admin("upgrade", done=done)
+
+    def restart_offer(self):
+        """After updates install: Restart now, right here and in a notice (or later, when it suits you)."""
+        self.restart_pending = True
+        try:
+            self.upd_btn.set_label("Restart now")
+            self.upd_btn.set_visible(True)
+        except Exception:
+            pass
+        subprocess.Popen(["sh", "-c", 'a=$(notify-send -a "VELTHON Update" -i system-reboot -t 0 -A restart="Restart now" -A later="Later" '
+                          '"Updates installed" "Restart to finish. Your open work: save it first."); '
+                          '[ "$a" = restart ] && velthon-session do-power reboot'], start_new_session=True)
 
     def free_space(self, *_):
         self.clean_btn.set_sensitive(False)
@@ -1357,9 +1381,10 @@ class More:
         from velthon import weatherfx
         tier = C.hardware().get("tier", "standard")
         self.row("Live weather on the desktop", "Rain, snow, thunder, wind, fog and hot sun move on the desktop when it's "
-                 "that weather outside. Nothing moves on calm days, and it uses fewer frames on battery."
+                 "that weather outside: for a few seconds when the laptop starts and when you sign in or unlock, then it "
+                 "stays still so it never distracts. Nothing moves on calm days."
                  + (" On this laptop it uses fewer frames to stay fast." if tier == "light" else ""),
-                 self.combo("weather_fx", [("auto", "Automatic"), ("on", "On"), ("off", "Off")], "auto"), "Weather")
+                 self.combo("weather_fx", [("auto", "A few seconds at start and unlock"), ("on", "Always"), ("off", "Off")], "auto"), "Weather")
         try_box = Gtk.ComboBoxText()
         try_box.append("", "Choose one…")
         for k, n in weatherfx.KINDS:

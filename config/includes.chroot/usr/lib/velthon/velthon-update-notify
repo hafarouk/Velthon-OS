@@ -31,7 +31,16 @@ if [ -n "$ver" ]; then
 fi
 
 sleep 120
+running=$(cat /usr/share/velthon/version 2>/dev/null)
 while true; do
+  # updates installed by themselves (daily) while you work: one notice with a Restart now button
+  inst=$(cat /usr/share/velthon/version 2>/dev/null)
+  if [ -n "$running" ] && [ -n "$inst" ] && [ "$inst" != "$running" ] && [ "$inst" != "$(cat "$D/restart-offered" 2>/dev/null)" ]; then
+    echo "$inst" > "$D/restart-offered"
+    ( a=$(notify-send -a "VELTHON Update" -i system-reboot -t 0 -A restart="Restart now" -A later="Later" \
+        "VELTHON $inst is installed" "Restart to finish. Save your open work first.")
+      [ "$a" = restart ] && velthon-session do-power reboot ) &
+  fi
   new=$($W available)
   ver=$(echo "$new" | head -1)
   if [ -n "$ver" ] && [ "$ver" != "$(cat "$OFFERED" 2>/dev/null)" ]; then

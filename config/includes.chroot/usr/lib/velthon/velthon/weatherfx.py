@@ -51,8 +51,15 @@ def kind_for(w):
     return None, 0, wind
 
 
+BRIEF_SECONDS = 25
+
+
+def always():
+    return setting() == "on" or preview() is not None
+
+
 def setting():
-    """auto (on, sized to the laptop), on, off."""
+    """auto = brief (plays at start, sign-in and unlock, then stops), on = always moving, off."""
     return C.settings().get("weather_fx", "auto")
 
 

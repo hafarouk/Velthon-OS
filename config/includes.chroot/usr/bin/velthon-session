@@ -65,28 +65,7 @@ for f in glob.glob(os.path.expanduser("~/.local/share/applications/velthon-web-*
 PY
     # Chrome is VELTHON's default browser: once it is on the laptop it opens web links and sits in the Dock in place of
     # Firefox, until you choose another browser in Settings › Default apps (that choice is kept)
-    python3 - <<'PY' 2>/dev/null
-import os, subprocess, sys
-sys.path.insert(0, "/usr/lib/velthon")
-from velthon import common as C
-s = C.settings()
-if not s.get("browser_chosen"):
-    cand = ["google-chrome.desktop", "com.google.Chrome.desktop"]
-    have = [d for d in cand if any(os.path.exists(os.path.join(p, "applications", d)) for p in
-            os.environ.get("XDG_DATA_DIRS", "/usr/share").split(":") + [os.path.expanduser("~/.local/share")])]
-    if have:
-        d = have[0]
-        subprocess.run(["xdg-settings", "set", "default-web-browser", d], capture_output=True)
-        for t in ("x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"):
-            subprocess.run(["xdg-mime", "default", d, t], capture_output=True)
-        pins = list(s.get("dock_pins", []))
-        app = d[:-8]
-        if app not in pins:
-            pins = [app if p == "firefox-esr" else p for p in pins] if "firefox-esr" in pins else [app] + pins
-            C.save(dock_pins=pins, browser_chosen="auto")
-        else:
-            C.save(browser_chosen="auto")
-PY
+    python3 -c 'import sys; sys.path.insert(0, "/usr/lib/velthon"); from velthon import common as C; C.chrome_default()' 2>/dev/null
     # Google Chrome (added from its website): start without the "keyring" password question, natively on Wayland
     for f in /usr/share/applications/google-chrome.desktop "$HOME/.local/share/flatpak/exports/share/applications/com.google.Chrome.desktop" \
              /var/lib/flatpak/exports/share/applications/com.google.Chrome.desktop; do
@@ -167,6 +146,10 @@ PY
     m=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("sleep_idle","30"))' 2>/dev/null)
     case "$m" in ''|*[!0-9]*) m=30 ;; esac
     S=""; [ "$m" -gt 0 ] && S="timeout $((m * 60)) 'systemctl suspend'"
+    # the screensaver (motivation lines of your mode) before the screen locks: Settings › Appearance › Screensaver
+    ss=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("screensaver","5"))' 2>/dev/null)
+    case "$ss" in ''|*[!0-9]*) ss=0 ;; esac
+    [ "$ss" -gt 0 ] && [ "$ss" -lt 10 ] && S="timeout $((ss * 60)) 'velthon-screensaver' resume 'pkill -f velthon/screensaver.py' $S"
     if grep -q "boot=live" /proc/cmdline; then
       # USB version: just turn the screen off when idle — no password lock
       eval "swayidle -w timeout 600 'wlopm --off \"*\"' resume 'wlopm --on \"*\"' $S" >/dev/null 2>&1 &

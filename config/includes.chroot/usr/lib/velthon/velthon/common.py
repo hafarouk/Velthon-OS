@@ -545,7 +545,39 @@ def folder_for(a):
     return s.get("folder_renames", {}).get(auto, auto)
 
 
+# All Apps folder sets: each mode has its own (Student: Classes & homework, Study…; Business: Documents, Mail &
+# meetings…), and Settings › Dock & taskbar › Folders lets you pick any of them.
+FOLDER_SCHEMES = {
+    "type": ("By kind of app", {}),
+    "student": ("Student", {"Office": "Classes & homework", "Learning": "Study", "Internet": "Research & web",
+                            "Communication": "Friends & chat", "Media": "Music & videos", "Photos": "Photos & art",
+                            "Games": "Free time", "Tools": "Tools", "System": "Settings & system"}),
+    "business": ("Business", {"Office": "Documents", "Communication": "Mail & meetings", "Internet": "Web",
+                              "Learning": "Training", "Media": "Media", "Photos": "Design", "Games": "Personal",
+                              "Tools": "Tools", "System": "System"}),
+    "media": ("Web & media", {"Media": "Watch & listen", "Photos": "Photos", "Internet": "Web", "Communication": "Chat",
+                              "Games": "Games", "Office": "Documents", "Learning": "Learn", "Tools": "Tools",
+                              "System": "System"}),
+    "simple": ("Simple (fewer folders)", {"Office": "Work & study", "Learning": "Work & study", "Internet": "Internet & chat",
+                                          "Communication": "Internet & chat", "Media": "Fun", "Photos": "Fun",
+                                          "Games": "Fun", "Tools": "Tools", "System": "Tools"}),
+}
+MODE_FOLDERS = {"everyday": "type", "student": "student", "work": "business", "web": "media"}
+
+
+def folder_scheme():
+    s = settings()
+    k = s.get("folder_scheme", "mode")
+    return MODE_FOLDERS.get(s.get("mode", "everyday"), "type") if k == "mode" else k
+
+
 def auto_folder(a):
+    """The automatic folder for an app, named by the folder set in use (by mode, or the one you chose)."""
+    base = _base_folder(a)
+    return FOLDER_SCHEMES.get(folder_scheme(), FOLDER_SCHEMES["type"])[1].get(base, base)
+
+
+def _base_folder(a):
     """The automatic folder for an app, from its categories and name."""
     aid = app_id(a).lower()
     cats = (a.get_categories() or "").split(";")
@@ -1096,6 +1128,95 @@ def wifi_location():
         return None
 
 
+def chrome_default():
+    """Google Chrome becomes the default browser by itself as soon as it is installed (from its website, the App
+    Center or Flathub), and takes Firefox's place in the Dock — unless you chose another browser in Settings ›
+    Default apps (that choice is kept)."""
+    s = settings()
+    if s.get("browser_chosen") and s.get("browser_chosen") != "auto":
+        return False
+    dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") + [
+        os.path.expanduser("~/.local/share"), "/var/lib/flatpak/exports/share", os.path.expanduser("~/.local/share/flatpak/exports/share")]
+    have = [d for d in ("google-chrome.desktop", "com.google.Chrome.desktop")
+            if any(os.path.exists(os.path.join(p, "applications", d)) for p in dirs)]
+    if not have:
+        return False
+    d = have[0]
+    cur = subprocess.run(["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True).stdout.strip()
+    if cur != d:
+        subprocess.run(["xdg-settings", "set", "default-web-browser", d], capture_output=True)
+        for t in ("x-scheme-handler/http", "x-scheme-handler/https", "text/html", "application/xhtml+xml"):
+            subprocess.run(["xdg-mime", "default", d, t], capture_output=True)
+    pins = list(s.get("dock_pins", []))
+    app = d[:-8]
+    if app not in pins:
+        pins = [app if p in ("firefox-esr", "firefox") else p for p in pins] if any(p in ("firefox-esr", "firefox") for p in pins) else [app] + pins
+        save(dock_pins=pins, browser_chosen="auto")
+    elif not s.get("browser_chosen"):
+        save(browser_chosen="auto")
+    return cur != d
+
+
+def holiday_country():
+    """The country whose public holidays the Calendar shows: chosen in Settings › Date & time, or found from where the
+    laptop is (Wi-Fi location, then the language setting)."""
+    c = settings().get("holiday_country", "auto")
+    if c and c != "auto":
+        return c
+    try:
+        loc = json.load(open(os.path.join(os.path.expanduser("~"), ".cache", "velthon", "location.json")))
+        if loc.get("country_code"):
+            return loc["country_code"].upper()
+    except Exception:
+        pass
+    w = weather_cached() or {}
+    if w.get("country_code"):
+        return w["country_code"].upper()
+    lang = os.environ.get("LANG", "")
+    m = re.match(r"[a-z]{2}_([A-Z]{2})", lang)
+    return m.group(1) if m else "US"
+
+
+def holiday_countries():
+    """[(code, name)] of every country with a public-holiday calendar."""
+    try:
+        from holidays import registry
+        out = {}
+        for mod, v in registry.COUNTRIES.items():
+            out[v[1]] = mod.replace("_", " ").title()
+        return sorted(out.items(), key=lambda x: x[1])
+    except Exception:
+        try:
+            import holidays
+            return sorted((c, c) for c in holidays.list_supported_countries() if len(c) == 2)
+        except Exception:
+            return []
+
+
+_HOL = {}
+
+
+def holidays_on(day):
+    """Public holiday names on a date for the chosen country (offline, from the python3-holidays calendar)."""
+    country = holiday_country()
+    key = (country, day.year)
+    if key not in _HOL:
+        try:
+            import holidays
+            lang = (os.environ.get("LANG") or "en_US").split(".")[0]
+            h = holidays.country_holidays(country, years=day.year)
+            langs = list(getattr(h, "supported_languages", ()) or [])
+            # names in your language where the calendar has them, otherwise English
+            pick = next((l for l in (lang, lang[:2]) if l in langs), None) or \
+                next((l for l in langs if l.startswith(lang[:2])), None) or \
+                next((l for l in ("en_US", "en_GB", "en") if l in langs), None)
+            _HOL[key] = holidays.country_holidays(country, years=day.year, language=pick) if pick else h
+        except Exception:
+            _HOL[key] = {}
+    h = _HOL[key].get(day)
+    return [x.strip() for x in h.split(";")] if h else []
+
+
 def refresh_weather(done=None):
     """Fetch in a thread; call done(weather) on the GTK thread.
     Finds where you are from the Wi-Fi networks around (BeaconDB, accurate to a street or two; the internet
@@ -1129,6 +1250,7 @@ def refresh_weather(done=None):
             days = [{"date": dly["time"][i], "code": dly["weather_code"][i], "max": round(dly["temperature_2m_max"][i]),
                      "min": round(dly["temperature_2m_min"][i])} for i in range(len(dly.get("time", [])))]
             w = {"temp": round(c["temperature_2m"]), "code": c["weather_code"], "is_day": c["is_day"] == 1, "city": city,
+                 "country_code": (g.get("country_code") or "").upper(),
                  "wind": round(c.get("wind_speed_10m") or 0), "wind_dir": c.get("wind_direction_10m") or 0,
                  "unit": unit, "days": days, "at": time.time()}
             with open(WEATHER_FILE, "w") as f:

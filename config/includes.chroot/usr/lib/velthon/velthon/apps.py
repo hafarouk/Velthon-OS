@@ -68,6 +68,7 @@ class App(Gtk.Window):
         .ap-day {{ color: {t['text']}; border-radius: 12px; padding: 6px; background: transparent; border: none; box-shadow: none; }}
         .ap-day:hover {{ background: alpha({t['accent']}, 0.14); }}
         .ap-day.other {{ color: alpha({t['muted']}, 0.5); }}
+        .ap-day.holiday {{ color: {t['accent']}; }}
         .ap-day.today {{ background: {t['accent']}; color: {t['ink']}; font-weight: 400; }}
         .ap-day.sel {{ border: 1px solid {t['accent']}; }}
         .ap-dot {{ color: {t['accent']}; font-size: 9px; }}
@@ -282,8 +283,12 @@ class Calendar(App):
                 b = Gtk.Button()
                 v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
                 v.pack_start(Gtk.Label(label=str(d.day)), True, True, 0)
-                if self.events.get(d.isoformat()):
+                hol = C.holidays_on(d)
+                if self.events.get(d.isoformat()) or hol:
                     v.pack_start(self.label("●", "ap-dot"), False, False, 0)
+                if hol:
+                    b.set_tooltip_text(", ".join(hol))
+                    b.get_style_context().add_class("holiday")
                 b.add(v)
                 sc = b.get_style_context()
                 sc.add_class("ap-day")
@@ -300,8 +305,16 @@ class Calendar(App):
         for c in self.day_list.get_children():
             self.day_list.remove(c)
 
+        for name in C.holidays_on(self.sel):
+            row = Gtk.Box(spacing=8)
+            row.get_style_context().add_class("ap-card")
+            row.pack_start(self.label("Holiday", "ap-h2"), False, False, 0)
+            w = self.label(name, "ap-txt", xalign=0)
+            w.set_line_wrap(True)
+            row.pack_start(w, True, True, 0)
+            self.day_list.pack_start(row, False, False, 0)
         evs = sorted(self.events.get(self.sel.isoformat(), []))
-        if not evs:
+        if not evs and not C.holidays_on(self.sel):
             self.day_list.pack_start(self.label("No events", "ap-sub", xalign=0), False, False, 0)
         for i, (tm, what) in enumerate(evs):
             row = Gtk.Box(spacing=8)

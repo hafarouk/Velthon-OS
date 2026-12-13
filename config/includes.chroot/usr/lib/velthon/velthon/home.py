@@ -163,12 +163,27 @@ class Home(Gtk.Window):
                       "VELTHON set up this laptop's sound chip. It works after one restart.")
         except Exception:
             pass
+        # Chrome installed while you work: it becomes the default browser right away (Settings › Default apps keeps
+        # any other choice you made)
+        try:
+            Gio.AppInfoMonitor.get().connect("changed", lambda *_: GLib.timeout_add_seconds(3, lambda: (C.chrome_default(), False)[1]))
+        except Exception:
+            pass
         # live weather on the desktop (rain, snow, storm, wind, fog, hot sun): only runs while there is weather to show
         self.fx = weatherfx.Fx() if weatherfx.enabled() else None
         self._fx_timer = None
+        # "Brief" (the default): the weather plays for a few seconds when the laptop starts, when you sign in and
+        # when you unlock, then the desktop goes still so it never distracts. "Always" keeps it moving.
+        self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
         if self.fx:
             self.fx.set_weather(C.weather_cached())
             self.fx_schedule()
+            try:
+                rt = Gio.File.new_for_path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
+                self._lockmon = rt.monitor_directory(Gio.FileMonitorFlags.NONE, None)
+                self._lockmon.connect("changed", self.on_runtime_change)
+            except Exception:
+                pass
         C.refresh_weather(self.got_weather)
         GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
@@ -374,7 +389,7 @@ class Home(Gtk.Window):
 
     def fx_schedule(self):
         """Start or stop the weather animation to match the weather; slow kinds (fog, sun) move at fewer frames."""
-        want = self.fx is not None and self.fx.moving()
+        want = self.fx_showing()
         if self._fx_timer:
             GLib.source_remove(self._fx_timer)
             self._fx_timer = None
@@ -385,9 +400,21 @@ class Home(Gtk.Window):
             self._fx_timer = GLib.timeout_add(int(1000 / f), self.fx_tick)
         self.area.queue_draw()
 
+    def on_runtime_change(self, _m, f, _o, ev):
+        if f.get_basename() == "velthon-locked" and ev == Gio.FileMonitorEvent.DELETED:
+            self.fx_until = time.time() + weatherfx.BRIEF_SECONDS        # unlocked: play it once more
+            self.fx_schedule()
+
+    def fx_showing(self):
+        return self.fx is not None and self.fx.moving() and (weatherfx.always() or time.time() < self.fx_until)
+
     def fx_tick(self):
         if not self.get_mapped():
             return True
+        if not self.fx_showing():
+            self._fx_timer = None
+            self.area.queue_draw()          # one last frame without the weather, then nothing moves
+            return False
         self.fx.step()
         self.area.queue_draw()
         return True
@@ -408,6 +435,8 @@ class Home(Gtk.Window):
             was = self.fx.kind
             self.fx.set_weather(C.weather_cached())
             if self.fx.kind != was:
+                if weatherfx.preview():
+                    self.fx_until = time.time() + 60
                 self.fx_schedule()
         now = time.localtime()
         h = now.tm_hour
@@ -504,7 +533,7 @@ class Home(Gtk.Window):
         g.add_color_stop_rgba(1, 0, 0, 0, 0.55 * k)
         cr.set_source(g)
         cr.paint()
-        if getattr(self, "fx", None):
+        if getattr(self, "fx", None) and self.fx_showing():
             self.fx.draw(cr, a.width, a.height, self.light)
         if C.night_now():                     # the launcher's night mode: the whole desktop dims late at night
             cr.set_source_rgba(0, 0, 0, 0.62)

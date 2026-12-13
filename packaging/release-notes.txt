@@ -2,11 +2,17 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Start a fresh list after each published update. Lines starting with # are skipped.
 Chromebook sound set up automatically for every model
-Dock: fading glass band on all laptops; icons fill their tiles
-Live weather now on every laptop and mode
-Location from nearby Wi-Fi, accurate to your street
-All Apps: choose Phone or Windows 11 Start view
+Hardware check with sound and microphone tests (Settings › This PC)
+Performance tuned to each laptop
+Dock: fading glass band on all laptops
+Live weather plays a few seconds at start and unlock
+Location from nearby Wi-Fi
+All Apps: Phone or Windows 11 Start view; folders follow your mode
 Business mode laid out like Windows 11
+Screensaver with motivation lines for your mode
+Message bar shows the same motivation lines
+Public holidays for every country in Calendar
+Restart now button after updates install
+Chrome becomes the default browser once installed
+Window buttons are clear icons instead of coloured circles
 USB stick menu: Try VELTHON live, or Install it
-Hardware check: sound, microphone, camera and more, with tests in Settings › This PC
-Performance tuned to each laptop (memory, disk, power)

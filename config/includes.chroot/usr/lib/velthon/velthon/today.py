@@ -22,12 +22,17 @@ def _events(n=3):
     try:
         evs = json.load(open(os.path.expanduser("~/.local/share/velthon/events.json")))
     except Exception:
-        return []
+        evs = {}
     now = datetime.datetime.now()
     out = []
     for i in range(30):
         d = now.date() + datetime.timedelta(days=i)
-        for t, what in sorted(evs.get(d.isoformat(), []), key=lambda e: e[0] or ""):
+        day_evs = list(evs.get(d.isoformat(), []))
+        try:
+            day_evs += [["", f"{h} (holiday)"] for h in C.holidays_on(d)]
+        except Exception:
+            pass
+        for t, what in sorted(day_evs, key=lambda e: e[0] or ""):
             if i == 0 and t and t < now.strftime("%H:%M"):
                 continue
             day = "Today" if i == 0 else "Tomorrow" if i == 1 else d.strftime("%a %b %-d")

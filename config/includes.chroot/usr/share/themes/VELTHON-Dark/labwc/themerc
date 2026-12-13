@@ -1,4 +1,4 @@
-# VELTHON Dark — Title bars with traffic-light buttons
+# VELTHON Dark — title bars with clear icon buttons (gold on hover, red close)
 border.width: 1
 padding.height: 7
 titlebar.padding.width: 8

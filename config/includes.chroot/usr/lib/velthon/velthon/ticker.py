@@ -81,7 +81,14 @@ class Ticker(Gtk.Window):
     # ---------------------------------------------------------- settings
     def load(self):
         s = C.settings()
-        self.text = clip(s.get("ticker_text", "") or "")
+        self.own = clip(s.get("ticker_text", "") or "")
+        # your own message first; otherwise the motivation lines of your mode (the same ones the screensaver shows)
+        self.quotes = not self.own and s.get("ticker_quotes", True)
+        if self.quotes:
+            from velthon import quotes
+            self.text = quotes.current(s.get("mode"))
+        else:
+            self.text = self.own
         self.speed = SPEEDS.get(s.get("ticker_speed", "normal"), 50)
         self.rgba = colour(s.get("ticker_color", "accent"))
         self.on = s.get("ticker_on", True) and C.top_bar_wanted(s)     # lives in the top bar
@@ -108,6 +115,13 @@ class Ticker(Gtk.Window):
             self.offset -= self.speed / self.fps
             if self.offset < -(self.text_w + self.width * 0.35):
                 self.offset = 0.0
+                if getattr(self, "quotes", False):       # next motivation line on each pass
+                    from velthon import quotes
+                    nxt = quotes.current(C.settings().get("mode"))
+                    if nxt == self.text:
+                        ls = quotes.lines(C.settings().get("mode"))
+                        nxt = ls[(ls.index(self.text) + 1) % len(ls)] if self.text in ls else nxt
+                    self.text, self.text_w = nxt, 0
             self.area.queue_draw()
         return True
 
@@ -156,7 +170,7 @@ class Ticker(Gtk.Window):
         if self.editor:
             self.editor.present()
             return
-        self.editor = Editor(self.text, self.saved)
+        self.editor = Editor(self.own, self.saved)
 
     def saved(self, text):
         self.editor = None

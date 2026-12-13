@@ -572,6 +572,13 @@ print(h.cros_platform({'product_family':'Google_Octopus'}), h.cros_platform({'pr
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(apps_view='windows')"
 velthon-launchpad >/dev/null 2>&1 & shot 31b_start_menu 4; pkill -f velthon/launchpad.py
 python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(apps_view='phone')"
+# holidays, folder sets and motivation lines
+hol=$(python3 -c "import sys,datetime;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C;C.save(holiday_country='CA');print(C.holidays_on(datetime.date(2026,7,1)));C.save(holiday_country='auto')")
+echo "$hol" | grep -q "Canada Day" && log "OK public holidays ($hol)" || log "FAIL public holidays [$hol]"
+fsx=$(python3 -c "import sys;sys.path.insert(0,'/usr/lib/velthon');from velthon import common as C, quotes as Q;C.save(folder_scheme='student');print(C.FOLDER_SCHEMES[C.folder_scheme()][1]['Office'], len(Q.lines('student')));C.save(folder_scheme='mode')")
+[ "$fsx" = "Classes & homework 15" ] && log "OK folder sets and quotes ($fsx)" || log "FAIL folder sets [$fsx]"
+velthon-screensaver >/dev/null 2>&1 & sleep 4; shot 28_screensaver 1; pkill -f velthon/screensaver.py
+velthon-settings appearance >/dev/null 2>&1 & shot 50b_settings_appearance 6; pkill -f velthon/settings.py
 # the official app first: a search for ChatGPT knows OpenAI makes it
 off=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import official as o; print(o.lookup('ChatGPT Desktop')[1], o.lookup('spotify music')[1], o.lookup('wordpress'))")
 [ "$off" = "OpenAI Spotify AB None" ] && log "OK official apps known ($off)" || log "FAIL official apps: [$off]"
