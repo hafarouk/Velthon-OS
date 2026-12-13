@@ -333,6 +333,8 @@ class Bar(Gtk.Window):
         self.apps_box = Gtk.Box(orientation=orient, spacing=4)
         self.extra_box = Gtk.Box(orientation=orient, spacing=4)
         for a in self.pinned():
+            if self.style_name == "shelf" and C.app_id(a) == "velthon-settings":
+                continue                   # the Launcher bar has its own Settings button, next to Trash
             btn = self.app_button(a)
             self.items[C.app_id(a)] = btn
             self.apps_box.pack_start(btn, False, False, 0)
@@ -375,7 +377,7 @@ class Bar(Gtk.Window):
             self.set_size_request(-1, self.icon_px + 18)
             GtkLayerShell.set_exclusive_zone(self, self.icon_px + 18)
         elif self.style_name == "shelf":
-            # the V Launcher's bar: apps, a line, then the VELTHON button, centred; status on the right
+            # the V Launcher's bar, centred: VELTHON | Trash, Settings | apps; status on the right
             tp = self.tile_px()
             pad = max(6, round(tp * 0.16))
             band = tp + 2 * (4 + 3) + 2 * pad - 6
@@ -383,15 +385,26 @@ class Bar(Gtk.Window):
             self.extra_box.set_spacing(max(8, round(tp * 0.22)))
             mid = Gtk.Box(spacing=max(8, round(tp * 0.22)))
             mid.set_valign(Gtk.Align.CENTER)
-            mid.pack_start(self.apps_box, False, False, 0)
-            line = Gtk.Box()
-            line.get_style_context().add_class("vb-vline")
-            line.set_size_request(2, int(tp * 0.62))
-            line.set_valign(Gtk.Align.CENTER)
-            line.set_margin_start(4)
-            line.set_margin_end(4)
-            mid.pack_start(line, False, False, 0)
+            # always: VELTHON | Trash, Settings | your apps
+            def vline():
+                line = Gtk.Box()
+                line.get_style_context().add_class("vb-vline")
+                line.set_size_request(2, int(tp * 0.62))
+                line.set_valign(Gtk.Align.CENTER)
+                line.set_margin_start(4)
+                line.set_margin_end(4)
+                return line
             mid.pack_start(self.start_button(), False, False, 0)
+            mid.pack_start(vline(), False, False, 0)
+            own = C.tile_style()[0] == "rgba(0,0,0,0)"
+            tb = self.shelf_button(C.icon("user-trash", self.tile_px() if own else self.icon_px), "Trash")
+            tb.connect("clicked", lambda *_: C.run("thunar", "trash:///"))
+            mid.pack_start(tb, False, False, 0)
+            sa = next((a for a in C.all_apps() if C.app_id(a) == "velthon-settings"), None)
+            if sa:
+                mid.pack_start(self.app_button(sa), False, False, 0)
+            mid.pack_start(vline(), False, False, 0)
+            mid.pack_start(self.apps_box, False, False, 0)
             bar.set_center_widget(mid)
             tray = self.tray()
             tray.set_valign(Gtk.Align.CENTER)

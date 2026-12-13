@@ -205,7 +205,7 @@ class Dock(Gtk.Window):
         .v-tile {{ background: {tile}; border: {ring}; border-radius: 30%; }}
         .v-dot {{ border-radius: 3px; background: transparent; }}
         .v-dot.on {{ background: {t['accent']}; }}
-        .v-sep {{ background: {t['edge']}; min-width: 1px; margin: 8px 6px 10px 6px; }}
+        .v-sep {{ background: {t['accent']}; min-width: 2px; margin: 8px 6px 10px 6px; }}
         """
         if self.css:
             Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), self.css)
@@ -242,17 +242,25 @@ class Dock(Gtk.Window):
         row.get_style_context().add_class("v-dock")
         row.set_valign(Gtk.Align.END)
         pins = self.pinned_apps()
-        # your apps, then (after the line) Downloads, Trash and the VELTHON button, kept apart from the apps
+        # always: the VELTHON button | Trash, Settings, Downloads | your apps
+        def sep():
+            b = Gtk.Box()
+            b.get_style_context().add_class("v-sep")
+            row.pack_start(b, False, False, 0)
+        self.add_item(row, Item(self, kind="v"))
+        sep()
+        self.add_item(row, Item(self, kind="trash"))
+        sa = next((a for a in C.all_apps() if C.app_id(a) == "velthon-settings"), None)
+        if sa:
+            self.add_item(row, Item(self, sa))
+        self.add_item(row, Item(self, kind="downloads"))
+        sep()
         for a in pins:
+            if C.app_id(a) == "velthon-settings":
+                continue
             self.add_item(row, Item(self, a))
         self.extra_box = Gtk.Box(spacing=7)
         row.pack_start(self.extra_box, False, False, 0)
-        sep = Gtk.Box()
-        sep.get_style_context().add_class("v-sep")
-        row.pack_start(sep, False, False, 0)
-        self.add_item(row, Item(self, kind="downloads"))
-        self.add_item(row, Item(self, kind="trash"))
-        self.add_item(row, Item(self, kind="v"))
         self.row = row
         row.set_halign(Gtk.Align.CENTER)
         holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
