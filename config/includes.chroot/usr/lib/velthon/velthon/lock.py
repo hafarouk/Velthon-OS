@@ -213,8 +213,8 @@ class LockView(Gtk.Overlay):
         bg.connect("draw", self.paint)
         self.add(bg)
         self.bg = bg
-        # the weather outside, moving across the lock screen for a little while (again when you touch a key or the
-        # mouse), then still, so a locked laptop doesn't spend its battery on it
+        # the weather outside moves across the lock screen for a few seconds, again every 30 minutes while it lasts
+        # and at once when it changes; otherwise still, so a locked laptop doesn't spend its battery on it
         self.fx = None
         if main and weatherfx.enabled():
             try:
@@ -225,9 +225,8 @@ class LockView(Gtk.Overlay):
         self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
         self._fx_timer = None
         if self.fx is not None:
-            bg.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
-            self.connect("motion-notify-event", lambda *_: self.wake_fx())
             self.fx_start()
+            GLib.timeout_add_seconds(weatherfx.REPEAT_SECONDS, lambda: (self.wake_fx(), True)[1])
         if not main:          # second screens: navy only
             return
         try:
@@ -350,6 +349,7 @@ class LockView(Gtk.Overlay):
         GLib.timeout_add_seconds(5, self.tick)
         if not PREVIEW:
             C.refresh_weather(self.got_weather)
+            GLib.timeout_add_seconds(300, lambda: (C.refresh_weather(self.got_weather), True)[1])
         keymap = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
         keymap.connect("state-changed", lambda k: self.caps.set_visible(k.get_caps_lock_state()))
         self.caps.set_visible(keymap.get_caps_lock_state())
@@ -417,8 +417,10 @@ class LockView(Gtk.Overlay):
         if w:
             self.weather = w
             if self.fx is not None:
+                before = self.fx.kind
                 self.fx.set_weather(w)
-                self.fx_start()
+                if self.fx.kind != before and self.fx.kind:   # the weather changed while locked: show it now
+                    self.wake_fx()
         self.tick()
         return False
 
@@ -480,7 +482,6 @@ class LockView(Gtk.Overlay):
         return True
 
     def on_key(self, w, e):
-        self.wake_fx()
         # Enter unlocks however the keyboard sends it (some on-screen and virtual keyboards send a bare CR)
         if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter) or (e.string or "") in ("\r", "\n"):
             self.try_unlock()

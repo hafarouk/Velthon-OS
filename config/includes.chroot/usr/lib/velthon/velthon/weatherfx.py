@@ -51,7 +51,8 @@ def kind_for(w):
     return None, 0, wind
 
 
-BRIEF_SECONDS = 25
+BRIEF_SECONDS = 8          # the weather plays for a few seconds, then the screen goes still…
+REPEAT_SECONDS = 30 * 60   # …and again every 30 minutes while it lasts; a change of weather plays at once
 
 
 def always():

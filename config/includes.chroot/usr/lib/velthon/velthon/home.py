@@ -197,7 +197,8 @@ class Home(Gtk.Window):
             except Exception:
                 pass
         C.refresh_weather(self.got_weather)
-        GLib.timeout_add_seconds(1800, lambda: (C.refresh_weather(self.got_weather), True)[1])
+        GLib.timeout_add_seconds(300, lambda: (C.refresh_weather(self.got_weather), True)[1])     # fresh every 5 minutes
+        GLib.timeout_add_seconds(weatherfx.REPEAT_SECONDS, self.fx_again)
         GLib.timeout_add_seconds(60, self.memory_watch)      # one small file read a minute: no cost
         mon = Gio.File.new_for_path(os.path.join(C.CONF_DIR, "settings.json")).monitor_file(Gio.FileMonitorFlags.NONE, None)
         self._restart_at = None
@@ -453,8 +454,7 @@ class Home(Gtk.Window):
 
     def on_runtime_change(self, _m, f, _o, ev):
         if f.get_basename() == "velthon-locked" and ev == Gio.FileMonitorEvent.DELETED:
-            self.fx_until = time.time() + weatherfx.BRIEF_SECONDS        # unlocked: play it once more
-            self.fx_schedule()
+            self.fx_schedule()          # unlocked: carry on with the same rhythm (a few seconds every 30 minutes)
 
     def fx_showing(self):
         return self.fx is not None and self.fx.moving() and (weatherfx.always() or time.time() < self.fx_until)
@@ -470,9 +470,19 @@ class Home(Gtk.Window):
         self.area.queue_draw()
         return True
 
+    def fx_again(self):
+        """Every 30 minutes: the weather plays again for a few seconds, if it is still raining, snowing…"""
+        if self.fx is not None and self.fx.moving():
+            self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
+            self.fx_schedule()
+        return True
+
     def got_weather(self, w):
         if self.fx and w:
+            before = self.fx.kind
             self.fx.set_weather(w)
+            if self.fx.kind != before and self.fx.kind:      # the weather changed: show the new one now
+                self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
             self.fx_schedule()
         if w or not C.settings().get("weather", True):
             self.weather = w
