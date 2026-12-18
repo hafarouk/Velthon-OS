@@ -1,40 +1,10 @@
 # What's new in the next VELTHON update: one line per change, written for the person using the laptop.
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
-# Start a fresh list after each published update. Lines starting with # are skipped.
-Live weather plays a few seconds at start and unlock
-All Apps: Style menu to pick Simple style or Desk style, in every mode
-Screensaver with motivation lines for your mode
-Message bar shows the same motivation lines
-Public holidays for every country in Calendar
-Restart now button after updates install (Settings, desktop notice and the Today chip)
-Chrome becomes the default browser once installed
-Window buttons are clear icons instead of coloured circles
-Start menu: close button, solid panel, Recent files and calendar with next events on the side
-VELTHON pointer: readable on any background, with the VELTHON mark
-All Apps: each folder has its own colour, and a + inside to search and add apps
-AI: Sign in opens the page of the AI you picked (chatgpt.com, claude.ai, Gemini, Mistral) with your own account; no OpenRouter
-Start menu: side column with Recent, calendar and next events on every laptop; Style menu to switch look
-Dock and Launcher bar: always VELTHON | Trash, Settings | your apps
-Accounts: Google and Microsoft 365 open their own sign-in page; the account then appears in Mail & Calendar
-Storage: automatic clean-up (daily, weekly or monthly; idle priority, mains power only), optional old-Trash emptying
-Memory: a notice with Close when memory runs low
-Sign-in screen lists everyone once there are two or more people; Switch user in the VELTHON menu
-Right-click any app in Start or All Apps: Pin to Start, Add to Dock, Add to VIP, Add to desktop
-Files: folders and places drawn in the VELTHON icon style, matching the Dock
-Calendar: Day, Week and Month views (Calendar app and Start); events coloured Busy, Tentative, Free, Out of office, Holiday, including your Exchange and Google calendars
-My Desktop AI: your AI in a panel on the right (about a fifth of the screen), beside your apps, until you close it
-AI settings show Signed in once you have signed in to the AI's site
-Start: recent files show their file-type icon
-Personal and Work on the desktop: the other space opens the sign-in screen
-Weather card: a small moving weather symbol (sun, clouds, rain, snow, storm, fog, wind, moon)
-Location: fresh Wi-Fi scan for a precise place; when only the internet address is known, the card says so and one click sets your city
-Faster: Start is loaded at sign-in and opens at once; Settings stays ready after you close it and reopens instantly
-All Apps: two styles, Simple style and Desk style, both with Recent, calendar and what's next on the side; the folder list is gone from the Style menu
-Installing VELTHON works on any Wi-Fi or with no internet at all (the start-up menu now comes from the USB stick)
-New VELTHON Setup look: full screen, a slideshow of what VELTHON does, Install alongside Windows lists both at start-up
-The desktop clock and lock screen show AM/PM in 12-hour time
-My Desktop AI sits beside your windows with an orange line between them; the desktop cards move over for it
-Study (Student mode): your timetable from a photo, exam and homework countdowns, a study plan made for you, and reminders
-Lock screen: a line for your mode underlined in gold, and the weather moving for a few seconds
-Lighter: about 50 MB less memory in use, and no manuals taking disk space
-SD card for apps: when the laptop is nearly full, VELTHON offers to use an SD card as part of its storage; new apps then install to the card
+# Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
+# Lines starting with # are skipped; only the first 8 lines are used.
+Installing VELTHON works on any Wi-Fi or offline, with a new VELTHON Setup look and Install alongside Windows
+Study for students: timetable from a photo, exam countdowns, a study plan and reminders
+SD card for apps when the laptop is nearly full, with a warning if the card is taken out
+Lock screen and desktop: AM/PM, your mode's line underlined, the weather moving
+My Desktop AI sits beside your windows with an orange line between them
+Update checks are exact now, and these notes are short; lighter on memory and disk

@@ -209,7 +209,7 @@ def build_debs(src, out, version, strip, repo_url=None, keyring=None):
         except OSError:
             notes = []
         if notes:
-            long += "\n\nWhat's new in this update:\n" + "\n".join("- " + n for n in notes[:30])
+            long += "\n\nWhat's new in this update:\n" + "\n".join("- " + n for n in notes[:8])
         root = os.path.join(tmp, name); os.makedirs(os.path.join(root, "DEBIAN"))
         with open(os.path.join(root, "DEBIAN/control"), "w") as f:
             f.write(control(name, version, depends.replace(", ", f" (= {version}), ") + f" (= {version})", short, long, 1))

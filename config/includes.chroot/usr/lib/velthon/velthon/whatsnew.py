@@ -55,12 +55,32 @@ def notes_for(version):
     return parse("\n".join(desc))
 
 
+def running():
+    """The VELTHON this laptop runs now (velthon-desktop writes it; an update file also changes it)."""
+    try:
+        return open("/usr/share/velthon/version").read().strip()
+    except OSError:
+        return versions()[0]
+
+
+def build(ver):
+    """'0.1~preview+b130' → '130'."""
+    ver = ver or ""
+    return ver.rsplit("+b", 1)[-1] if "+b" in ver else ver
+
+
+def newer(a, b):
+    return bool(a) and subprocess.run(["dpkg", "--compare-versions", a, "gt", b or "0"]).returncode == 0
+
+
 def available():
-    """(version, notes) of a newer VELTHON waiting to be installed, or (None, [])."""
+    """(version, notes) of a VELTHON newer than what this laptop runs, or (None, []). Compared with what really runs,
+    not only the velthon-os package, so an update installed from a file counts too."""
     inst, cand = versions()
-    if not cand or cand == inst:
-        return None, []
-    if subprocess.run(["dpkg", "--compare-versions", cand, "gt", inst or "0"]).returncode != 0:
+    have = running()
+    if newer(inst, have):
+        have = inst
+    if not cand or not newer(cand, have):
         return None, []
     return cand, notes_for(cand)
 

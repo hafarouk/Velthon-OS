@@ -889,16 +889,28 @@ class More:
                 return False          # the page was left meanwhile
             if not ver or not notes:
                 return False
-            h = Gtk.Label(label=(f"WHAT'S NEW IN {ver}" if waiting else f"IN THIS VERSION ({ver})"), xalign=0)
+            from velthon import whatsnew
+            b = whatsnew.build(ver)
+            h = Gtk.Label(label=(f"WHAT'S NEW IN BUILD {b}" if waiting else f"IN THIS VERSION (BUILD {b})"), xalign=0)
             h.get_style_context().add_class("st-h2")
             h.set_margin_top(12)
             box.pack_start(h, False, False, 0)
-            for n in notes:
-                l = Gtk.Label(label="•  " + n, xalign=0)
-                l.set_line_wrap(True)
-                l.set_max_width_chars(80)
-                l.get_style_context().add_class("st-sub")
-                box.pack_start(l, False, False, 0)
+
+            def line(n, into):
+                lab = Gtk.Label(label="•  " + n, xalign=0)
+                lab.set_line_wrap(True)
+                lab.set_max_width_chars(80)
+                lab.get_style_context().add_class("st-sub")
+                into.pack_start(lab, False, False, 0)
+            for n in notes[:5]:                      # the highlights; the rest on request
+                line(n, box)
+            if len(notes) > 5:
+                more = Gtk.Expander(label=f"Show all {len(notes)} changes")
+                inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                for n in notes[5:]:
+                    line(n, inner)
+                more.add(inner)
+                box.pack_start(more, False, False, 4)
             box.show_all()
             return False
         threading.Thread(target=work, daemon=True).start()
@@ -912,17 +924,24 @@ class More:
         self.set_upd("Checking…")
 
         def done(code, out):
-            try:
-                n = int(out.strip().splitlines()[-1])
-            except Exception:
-                n = -1
-            if n > 0:
-                self.set_upd(f"{n} update{'s' if n != 1 else ''} available.", True)
-                self.fill_news()
-            elif n == 0:
-                self.set_upd(f"Everything is up to date. Checked {time.strftime('%b %-d, %H:%M')}.")
-            else:
+            import re
+            m = re.search(r"VELTHON (\d+) OTHER (\d+)", out or "")
+            when = time.strftime("%b %-d, %-I:%M %p") if not C.settings().get("clock24") else time.strftime("%b %-d, %H:%M")
+            if not m:
                 self.set_upd("Couldn't check. Are you connected to the internet?")
+                return
+            v, o = int(m.group(1)), int(m.group(2))
+            from velthon import whatsnew
+            ver, _notes = whatsnew.available()
+            fixes = f"{o} security and stability fix{'es' if o != 1 else ''} from Debian"
+            if v and ver:
+                self.set_upd(f"VELTHON build {whatsnew.build(ver)} is ready" + (f", with {fixes}." if o else "."), True)
+            elif v or o:
+                self.set_upd((f"{fixes} {'are' if o != 1 else 'is'} ready." if o else "Small VELTHON fixes are ready.")
+                             + f" You have the newest VELTHON (build {whatsnew.build(whatsnew.running())}).", True)
+            else:
+                self.set_upd(f"You're up to date: VELTHON build {whatsnew.build(whatsnew.running())}. Checked {when}.")
+            self.fill_news()
         self.admin("check", done=done)
 
     def install_updates(self):

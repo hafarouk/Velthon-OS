@@ -9,7 +9,7 @@ OFFERED="$D/update-notified"; SEEN="$D/version-seen"
 W="python3 -I /usr/lib/velthon/velthon/whatsnew.py"
 
 body() {   # the notes as a short list: the first four, then "and N more"
-  tail -n +2 | awk 'NR<=4 {print "• " $0} END {if (NR>4) printf "…and %d more in Settings › Software updates\n", NR-4}'
+  tail -n +2 | awk 'NR<=3 {print "• " $0} END {if (NR>3) printf "…and %d more in Settings › Software updates\n", NR-3}'
 }
 
 notify() {  # notify TITLE BODY → opens Software updates when its button is clicked
@@ -26,7 +26,7 @@ if [ -n "$ver" ]; then
   echo "$ver" > "$SEEN"
   if [ -n "$last" ] && [ "$last" != "$ver" ]; then
     b=$(echo "$now" | body)
-    notify "VELTHON is updated to $ver" "${b:-Fixes and improvements.}" "What's new"
+    notify "VELTHON is updated to build ${ver##*+b}" "${b:-Fixes and improvements.}" "What's new"
   fi
 fi
 
@@ -46,7 +46,7 @@ while true; do
   if [ -n "$ver" ] && [ "$ver" != "$(cat "$OFFERED" 2>/dev/null)" ]; then
     echo "$ver" > "$OFFERED"
     b=$(echo "$new" | body)
-    notify "VELTHON update $ver is ready" "${b:-Fixes and improvements.}
+    notify "VELTHON build ${ver##*+b} is ready" "${b:-Fixes and improvements.}
 Your files, apps and settings stay." "Update now"
   fi
   sleep 3600

@@ -15,9 +15,13 @@ check_velthon() {   # check_velthon bundle|repo PATH
 case "$1" in
   tz)       [ -e "/usr/share/zoneinfo/$2" ] && timedatectl set-timezone "$2" ;;
   ntp)      timedatectl set-ntp "$2" ;;
-  check)    /usr/lib/velthon/velthon-update-refresh enable-only >/dev/null 2>&1 || true
-            apt-get update -qq >/dev/null 2>&1 || true
-            apt list --upgradable 2>/dev/null | grep -c / || true ;;
+  check)    # a fresh look every time, then only what installing would really change (apt's list also names updates
+            # that are held back or phased in later, so it could say "updates available" forever)
+            /usr/lib/velthon/velthon-update-refresh enable-only >/dev/null 2>&1 || true
+            apt-get update -qq >/dev/null 2>&1 || { echo "OFFLINE"; exit 0; }
+            plan=$(apt-get -s -o Dpkg::Options::=--force-confold full-upgrade 2>/dev/null | awk '/^Inst /{print $2}')
+            v=$(echo "$plan" | grep -c '^velthon-' || true); o=$(echo "$plan" | grep -vc '^velthon-\|^$' || true)
+            echo "VELTHON $v OTHER $o" ;;
   upgrade)  /usr/lib/velthon/velthon-update-refresh enable-only >/dev/null 2>&1 || true
             apt-get update -qq || true
             apt-get -y -o Dpkg::Options::=--force-confold full-upgrade
