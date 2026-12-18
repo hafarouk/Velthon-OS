@@ -554,6 +554,7 @@ class Home(Gtk.Window):
             w = 0
         if w != self.panel_w:
             self.panel_w = w
+            C.refit_maximized()             # windows beside it redraw at their new width (Chrome kept the old one)
             if self.today is not None:
                 self.today.set_margin_end(self.today_end + w)
                 self.items.set_margin_end(self.today.get_allocated_width() + 60 + w)
