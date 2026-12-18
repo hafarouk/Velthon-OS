@@ -45,7 +45,7 @@ def sh(*cmd, timeout=6):
 
 
 class Settings(More, Gtk.Window):
-    def __init__(self, start):
+    def __init__(self, start, preload=False):
         super().__init__(title="Settings")
         # always fits the screen: small laptops (1280x800, 1366x768) and larger text sizes included
         try:
@@ -134,9 +134,12 @@ class Settings(More, Gtk.Window):
         scroller.add(ev)
         paned.pack_start(scroller, True, True, 0)
         self.connect("destroy", Gtk.main_quit)
-        self.show_all()
+        # the page is built before the window appears, so it opens complete (no empty dark window for a moment)
         keys = [p[0] for p in PANELS]
         self.nav.select_row(self.nav.get_row_at_index(keys.index(start) if start in keys else 0))
+        self.get_child().show_all()
+        if not preload:
+            self.show_all()
 
     # ---------------------------------------------------------- building blocks
     def clear(self, title):
@@ -1057,11 +1060,15 @@ class Settings(More, Gtk.Window):
 
 
 def main():
-    start = sys.argv[1] if len(sys.argv) > 1 else "setup"
+    preload = "--preload" in sys.argv          # started hidden at sign-in, so Settings opens at once when asked
+    args = [a for a in sys.argv[1:] if a != "--preload"]
+    start = args[0] if args else "setup"
     sock = C.single_instance("settings", "page:" + start)
     if not sock:                    # already running: it shows the page and comes to the front
         return
-    w = Settings("about" if start in ("legal", "licences") else start)
+    if preload:
+        start = "updates"
+    w = Settings("about" if start in ("legal", "licences") else start, preload=preload)
 
     def on_msg(m):
         page = m[5:] if m.startswith("page:") else "setup"
@@ -1078,6 +1085,8 @@ def main():
 
     def hide(*_):                   # closing keeps it ready in memory, so it opens again at once
         w.hide()
+        if not C.low_memory():      # kept ready; on a laptop short of memory it lets go after 10 minutes
+            return True
         w._quit_timer = GLib.timeout_add_seconds(600, lambda: (Gtk.main_quit(), False)[1])
         return True
     w.connect("delete-event", hide)

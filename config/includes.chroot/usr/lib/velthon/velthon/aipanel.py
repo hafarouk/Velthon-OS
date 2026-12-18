@@ -74,15 +74,22 @@ class Panel(Gtk.Window):
                    padding: 2px 8px; min-height: 0; }}
         .dai-btn:hover {{ background: {C.with_alpha(t['text'], 0.08)}; color: {t['text']}; }}
         .dai-x:hover {{ background: #E81123; color: #FFFFFF; }}
+        .dai-cover {{ background: {t['bg']}; }}
+        .dai-wait {{ color: {t['muted']}; font-size: 13px; font-weight: 400; }}
+        .dai-bar trough {{ background: {C.with_alpha(t['text'], 0.08)}; min-height: 3px; border: none; }}
+        .dai-bar progress {{ background: {t['accent']}; min-height: 3px; border: none; }}
         """)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.get_style_context().add_class("dai")
         self.add(box)
-        # tell the desktop how much room the panel takes (it moves its cards over); gone when the panel closes
-        try:
-            open(C.AIPANEL_FILE, "w").write(f"{w} {os.getpid()}")
-        except OSError:
-            pass
+        # tell the desktop how much room the panel takes (it moves its cards over) once the panel is on screen,
+        # so nothing moves into an empty space first; gone when the panel closes
+        def room(*_):
+            try:
+                open(C.AIPANEL_FILE, "w").write(f"{w} {os.getpid()}")
+            except OSError:
+                pass
+        self.connect("map", room)
         self.connect("destroy", lambda *_: self.forget_room())
         head = Gtk.Box(spacing=6)
         head.get_style_context().add_class("dai-head")
@@ -124,7 +131,22 @@ class Panel(Gtk.Window):
             # links that leave the AI's site (search results, sources) open in your browser
             self.web.connect("decide-policy", self.on_policy)
             self.web.connect("create", lambda _w, nav: (self.open_out(nav.get_request().get_uri()), None)[1])
-            box.pack_start(self.web, True, True, 0)
+            # the page area is the panel's own colour, never black, and a cover with the VELTHON mark stays on it
+            # until the AI's page has drawn (or 8 seconds at most)
+            bg = Gdk.RGBA()
+            bg.parse(t['bg'])
+            try:
+                self.web.set_background_color(bg)
+            except Exception:
+                pass
+            over = Gtk.Overlay()
+            over.add(self.web)
+            self.cover = self.make_cover()
+            over.add_overlay(self.cover)
+            box.pack_start(over, True, True, 0)
+            self.web.connect("notify::estimated-load-progress", self.on_progress)
+            self.web.connect("load-changed", lambda _w, ev: ev == WK.LoadEvent.FINISHED and self.uncover())
+            GLib.timeout_add_seconds(8, self.uncover)
             self.web.load_uri(url_for(self.pid, *first))
         else:
             self.web = None
@@ -136,6 +158,51 @@ class Panel(Gtk.Window):
         self.connect("destroy", Gtk.main_quit)
         C.on_message(sock, self.on_msg)
         self.show_all()
+
+    def make_cover(self):
+        cover = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        cover.get_style_context().add_class("dai-cover")
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        inner.set_valign(Gtk.Align.CENTER)
+        inner.set_halign(Gtk.Align.CENTER)
+        try:
+            inner.pack_start(Gtk.Image.new_from_pixbuf(C.velthon_tile_pixbuf(44)), False, False, 0)
+        except Exception:
+            pass
+        lab = Gtk.Label(label=f"Opening {self.name}…")
+        lab.get_style_context().add_class("dai-wait")
+        inner.pack_start(lab, False, False, 0)
+        self.bar = Gtk.ProgressBar()
+        self.bar.get_style_context().add_class("dai-bar")
+        self.bar.set_size_request(160, -1)
+        self.bar.set_fraction(0.08)
+        inner.pack_start(self.bar, False, False, 0)
+        cover.pack_start(inner, True, True, 0)
+        return cover
+
+    def on_progress(self, web, _p):
+        f = web.get_estimated_load_progress()
+        if getattr(self, "bar", None):
+            self.bar.set_fraction(max(0.08, f))
+        if f >= 0.9:                      # drawn enough to show: no blank page between the cover and the AI
+            GLib.timeout_add(150, self.uncover)
+
+    def uncover(self):
+        """Fade the cover away (about a fifth of a second)."""
+        c = getattr(self, "cover", None)
+        if c is None:
+            return False
+        self.cover = None
+
+        def step(o=[1.0]):
+            o[0] -= 0.2
+            if o[0] <= 0:
+                c.destroy()
+                return False
+            c.set_opacity(o[0])
+            return True
+        GLib.timeout_add(40, step)
+        return False
 
     def on_policy(self, _w, decision, kind):
         try:

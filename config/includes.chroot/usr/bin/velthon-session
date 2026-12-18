@@ -44,6 +44,8 @@ case "$cmd" in
     (sleep 4; velthon-desktop-ai --restore) >/dev/null 2>&1 &
     # Start (Windows 11 look) loaded in the background, so the VELTHON button opens it at once
     (sleep 8; nice -n 5 python3 /usr/lib/velthon/velthon/startmenu.py --preload) >/dev/null 2>&1 &
+    # Settings, also loaded in the background (4 GB laptops and up), so Settings and Software updates open at once
+    (sleep 40; awk '/MemTotal/ {exit !($2 >= 3500000)}' /proc/meminfo && python3 /usr/lib/velthon/velthon/settings.py --preload) >/dev/null 2>&1 &
     top_bar && waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
     velthon-dock &
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &

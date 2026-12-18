@@ -2,6 +2,7 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
+Windows open complete and in the theme's colour: no more dark flash when opening Settings, updates or My Desktop AI
 A trash can on the desktop: drag files and folders onto it; it shows when it needs emptying
 VELTHON Setup opens full screen
 New small tools: clipboard history (Win+V), screenshot to draw on (Win+Shift+S), Focus (Win+F), Send to phone by QR

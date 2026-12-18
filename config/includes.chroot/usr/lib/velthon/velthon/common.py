@@ -1091,6 +1091,17 @@ def close_app(a):
             subprocess.run(["wlrctl", "toplevel", "close", f"app_id:{key}"], capture_output=True)
 
 
+def low_memory():
+    """True on laptops with less than about 3.5 GB of memory: helpers there are not kept waiting in memory."""
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) < 3_500_000
+    except (OSError, ValueError):
+        pass
+    return False
+
+
 def run(*cmd):
     subprocess.Popen(list(cmd), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
