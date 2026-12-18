@@ -17,7 +17,8 @@ from gi.repository import Gdk, GLib, Gtk, GtkLayerShell, Pango, PangoCairo  # no
 
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
-from velthon import quotes  # noqa: E402
+from velthon import quotes
+from velthon import weatherfx  # noqa: E402
 
 GLib.set_prgname("velthon-screensaver")
 EVERY = 12          # seconds per line
@@ -57,9 +58,37 @@ class Saver(Gtk.Window):
         self.connect("motion-notify-event", self.on_motion)
         if sock is not None:
             C.on_message(sock, lambda _m: self.quit())
-        fps = 6 if C.hardware().get("tier") == "light" else 10
-        GLib.timeout_add(int(1000 / fps), self.tick)
+        # the weather, the same way as on the desktop and the lock screen: it plays for a few seconds, again every
+        # 30 minutes while it lasts, and at once when it changes
+        self.fx = None
+        try:
+            if weatherfx.enabled():
+                self.fx = weatherfx.Fx()
+                self.fx.set_weather(C.weather_cached())
+        except Exception:
+            self.fx = None
+        self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
+        GLib.timeout_add_seconds(weatherfx.REPEAT_SECONDS, self.fx_again)
+        GLib.timeout_add_seconds(300, lambda: (C.refresh_weather(self.got_weather), True)[1])
+        self.fps = 6 if C.hardware().get("tier") == "light" else 10
+        GLib.timeout_add(int(1000 / self.fps), self.tick)
         self.show_all()
+
+    def fx_again(self):
+        if self.fx is not None and self.fx.moving():
+            self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
+        return True
+
+    def got_weather(self, w):
+        if self.fx is not None and w:
+            before = self.fx.kind
+            self.fx.set_weather(w)
+            if self.fx.kind != before and self.fx.kind:
+                self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
+        return False
+
+    def fx_on(self):
+        return self.fx is not None and self.fx.moving() and (weatherfx.always() or time.time() < self.fx_until)
 
     def on_motion(self, *_):
         self.moved += 1
@@ -70,6 +99,8 @@ class Saver(Gtk.Window):
         Gtk.main_quit()
 
     def tick(self):
+        if self.fx_on():
+            self.fx.step()
         self.area.queue_draw()
         return True
 
@@ -92,6 +123,11 @@ class Saver(Gtk.Window):
             rg.add_color_stop_rgba(1, r, gg, b, 0)
             cr.set_source(rg)
             cr.paint()
+        if self.fx_on():
+            try:
+                self.fx.draw(cr, W, H)
+            except Exception:
+                self.fx = None
         # the line: fades in, stays, fades out; then the next
         idx = int(time.time() // EVERY) % len(self.lines)
         phase = (time.time() % EVERY) / EVERY
@@ -107,10 +143,15 @@ class Saver(Gtk.Window):
         cr.set_source_rgba(1, 1, 1, 0.95 * alpha)
         cr.move_to((W - W * 0.7) / 2, (H - th) / 2 - H * 0.04 + (1 - alpha) * 8)
         PangoCairo.show_layout(cr, layout)
+        # underlined in gold, as on the lock screen
+        lw = min(tw, W * 0.5)
+        cr.set_source_rgba(0.95, 0.76, 0.19, 0.9 * alpha)
+        cr.rectangle((W - lw) / 2, (H - th) / 2 - H * 0.04 + (1 - alpha) * 8 + th + 14, lw, 2)
+        cr.fill()
         # time, small, and the VELTHON mark in its own colours
         cl = PangoCairo.create_layout(cr)
         cl.set_font_description(Pango.FontDescription(f"Inter {max(16, size // 2)}px"))
-        cl.set_text(time.strftime(C.time_format() if hasattr(C, "time_format") else "%H:%M"), -1)
+        cl.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M %p"), -1)
         cw, ch = cl.get_pixel_size()
         cr.set_source_rgba(1, 1, 1, 0.7)
         cr.move_to((W - cw) / 2, H - ch - 70)

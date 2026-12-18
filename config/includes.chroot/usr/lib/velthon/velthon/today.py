@@ -96,7 +96,8 @@ class Today(Gtk.Box):
         ask.add(ab)
         ask.connect("clicked", lambda *_: C.run("velthon-ai"))
         # Weather
-        self.wx = Card("Weather", "Weather", lambda: C.run("velthon-settings", "weather"))
+        # click: the full forecast on a public weather site, and the weather here fetched again right away
+        self.wx = Card("Weather", "Weather", lambda: (C.open_forecast(), C.refresh_weather(self.refresh)))
         row = Gtk.Box(spacing=12)
         self.wx_temp = Gtk.Label(xalign=0)
         self.wx_temp.get_style_context().add_class("td-big")
@@ -120,8 +121,14 @@ class Today(Gtk.Box):
         self.wx.box.pack_start(row, False, False, 0)
         self.wx_where = Gtk.Label(xalign=0)
         self.wx_where.get_style_context().add_class("td-sub")
-        self.wx_where.set_no_show_all(True)
-        self.wx.box.pack_start(self.wx_where, False, False, 0)
+        where = Gtk.Button()                       # its own click: set your city (the card opens the forecast)
+        where.get_style_context().add_class("v-flat")
+        where.add(self.wx_where)
+        where.set_halign(Gtk.Align.START)
+        where.connect("clicked", lambda *_: C.run("velthon-settings", "weather"))
+        where.set_no_show_all(True)
+        self.wx_where_btn = where
+        self.wx.box.pack_start(where, False, False, 0)
         self.wx_days = Gtk.Box(spacing=6, homogeneous=True)
         if not small:
             self.wx.box.pack_start(self.wx_days, False, False, 0)
@@ -194,7 +201,8 @@ class Today(Gtk.Box):
             self.wx_icon.set_weather(w)
             # placed from the internet address only: say so, and how to fix it in one click
             self.wx_where.set_text("Not your town? Click to set your city.")
-            self.wx_where.set_visible(bool(w.get("approx")))
+            self.wx_where.show()
+            self.wx_where_btn.set_visible(bool(w.get("approx")))
             days = w.get("days") or []
             self.wx_hilo.set_text(f"High {days[0]['max']}°  ·  Low {days[0]['min']}°" if days else "")
             for c in self.wx_days.get_children():

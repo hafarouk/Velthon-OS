@@ -458,6 +458,7 @@ class Home(Gtk.Window):
     def on_runtime_change(self, _m, f, _o, ev):
         if f.get_basename() == "velthon-locked" and ev == Gio.FileMonitorEvent.DELETED:
             self.fx_schedule()          # unlocked: carry on with the same rhythm (a few seconds every 30 minutes)
+            self.refresh_all()          # and bring the weather and events up to date (the laptop may have slept)
 
     def fx_showing(self):
         return self.fx is not None and self.fx.moving() and (weatherfx.always() or time.time() < self.fx_until)

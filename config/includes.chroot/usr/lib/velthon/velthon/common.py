@@ -1295,6 +1295,17 @@ def holidays_on(day):
     return [x.strip() for x in h.split(";")] if h else []
 
 
+def open_forecast():
+    """The full forecast for where you are, on a public weather site (weather.com takes the exact spot)."""
+    w = weather_cached() or {}
+    if w.get("lat") is not None and w.get("lon") is not None:
+        url = f"https://weather.com/weather/today/l/{float(w['lat']):.3f},{float(w['lon']):.3f}"
+    else:
+        import urllib.parse
+        url = "https://weather.com/search?query=" + urllib.parse.quote(w.get("city") or "weather")
+    subprocess.Popen(["xdg-open", url], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def refresh_weather(done=None):
     """Fetch in a thread; call done(weather) on the GTK thread.
     Finds where you are from the Wi-Fi networks around (BeaconDB, accurate to a street or two; the internet
@@ -1334,7 +1345,7 @@ def refresh_weather(done=None):
             w = {"temp": round(c["temperature_2m"]), "code": c["weather_code"], "is_day": c["is_day"] == 1, "city": city,
                  "country_code": (g.get("country_code") or "").upper(),
                  "wind": round(c.get("wind_speed_10m") or 0), "wind_dir": c.get("wind_direction_10m") or 0,
-                 "unit": unit, "days": days, "at": time.time(), "approx": approx}
+                 "unit": unit, "days": days, "at": time.time(), "approx": approx, "lat": lat, "lon": lon}
             with open(WEATHER_FILE, "w") as f:
                 json.dump(w, f)
         except Exception:
