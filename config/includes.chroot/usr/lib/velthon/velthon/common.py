@@ -1036,7 +1036,7 @@ def icon(a_or_name, size, gold=None):
 
 
 # ------------------------------------------------------------------ running windows (labwc via wlrctl)
-def refit_maximized(delay=0.45, apps=None):
+def refit_maximized(delay=0.45, apps=None, done=None):
     """When My Desktop AI opens or closes, full-size windows get narrower or wider. Chrome resizes its frame but can
     keep drawing the page at the old width (the right part cut off under the panel), so each full-size window is
     set to normal size and back to full size once, which makes every app lay the page out again."""
@@ -1047,14 +1047,35 @@ def refit_maximized(delay=0.45, apps=None):
                                  timeout=3).stdout
         except Exception:
             return
+        wins = []
         for line in out.splitlines():
             aid, _s, title = line.partition(": ")
             if not aid or aid.startswith("velthon") or (apps is not None and aid not in apps):
                 continue
-            m = [f"app_id:{aid}", f"title:{title}"] if title else [f"app_id:{aid}"]
-            if subprocess.run(["wlrctl", "toplevel", "unmaximize", *m], capture_output=True, timeout=3).returncode == 0:
-                time.sleep(0.06)
-                subprocess.run(["wlrctl", "toplevel", "maximize", *m], capture_output=True, timeout=3)
+            wins.append([f"app_id:{aid}", f"title:{title}"] if title else [f"app_id:{aid}"])
+        if not wins:
+            return
+        try:
+            act = subprocess.run(["wlrctl", "toplevel", "list", "state:active"], capture_output=True, text=True,
+                                 timeout=3).stdout.splitlines()
+        except Exception:
+            act = []
+        key = ["wtype", "-M", "ctrl", "-M", "alt", "-M", "logo", "-k", "F12", "-m", "logo", "-m", "alt", "-m", "ctrl"]
+        for m in wins:
+            # labwc's own Toggle-maximize, twice (wlrctl can set full size but not take it off)
+            if subprocess.run(["wlrctl", "toplevel", "focus", *m], capture_output=True, timeout=3).returncode != 0:
+                continue
+            time.sleep(0.05)
+            subprocess.run(key, capture_output=True, timeout=3)
+            time.sleep(0.12)
+            subprocess.run(key, capture_output=True, timeout=3)
+            time.sleep(0.05)
+        if act:                              # the window you were in stays the one you're in
+            aid, _s, title = act[0].partition(": ")
+            subprocess.run(["wlrctl", "toplevel", "focus", f"app_id:{aid}"] + ([f"title:{title}"] if title else []),
+                           capture_output=True, timeout=3)
+        if done:
+            GLib.idle_add(done)
     threading.Thread(target=work, daemon=True).start()
 
 

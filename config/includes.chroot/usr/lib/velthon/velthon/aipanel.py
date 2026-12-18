@@ -90,6 +90,8 @@ class Panel(Gtk.Window):
                 open(C.AIPANEL_FILE, "w").write(f"{w} {os.getpid()}")
             except OSError:
                 pass
+            # windows beside it lay themselves out at the narrower width; then typing comes back to the panel
+            C.refit_maximized(done=self.take_keys)
         self.connect("map", room)
         # any app opened while the panel is open sits beside it: a new full-size window is laid out again at the
         # narrower width (Chrome, Firefox, Office web apps and others otherwise draw as if the panel weren't there)
@@ -164,6 +166,12 @@ class Panel(Gtk.Window):
         C.on_message(sock, self.on_msg)
         self.show_all()
 
+    def take_keys(self):
+        """Typing goes to the panel again (a layer surface takes the keyboard when asked for it exclusively)."""
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        GLib.timeout_add(250, lambda: GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND) and False)
+        return False
+
     def watch_windows(self):
         def work():
             try:
@@ -177,7 +185,7 @@ class Panel(Gtk.Window):
                     counts[aid] = counts.get(aid, 0) + 1
             if self.win_counts is not None:
                 new = {a for a, n in counts.items() if n > self.win_counts.get(a, 0)}
-                if new:
+                if new:                          # a new app beside the panel: typing stays in that app
                     C.refit_maximized(delay=0.6, apps=new)
             self.win_counts = counts
         threading.Thread(target=work, daemon=True).start()

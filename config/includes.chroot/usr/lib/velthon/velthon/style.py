@@ -203,6 +203,9 @@ if os.path.exists(rc):
     for k, c in (("W-v", "velthon-clip pick"), ("W-S-s", "velthon-shot"), ("W-f", "velthon-focus 25"), ("W-S-q", "velthon-qr")):
         if f'key="{k}"' not in x and "<keyboard>" in x:
             x = x.replace("<keyboard>", f'<keyboard>\n    <keybind key="{k}"><action name="Execute" command="{c}"/></keybind>', 1)
+    # a key only VELTHON presses: full size off and on, so a window lays itself out again (see refit_maximized)
+    if 'key="C-A-W-F12"' not in x and "<keyboard>" in x:
+        x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="C-A-W-F12"><action name="ToggleMaximize"/></keybind>', 1)
     x = x.replace("<weight>bold</weight>", "")          # no bold window titles
     open(rc, "w").write(x)
 

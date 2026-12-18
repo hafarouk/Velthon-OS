@@ -28,6 +28,7 @@
     <default />
     <repeatRate>30</repeatRate><repeatDelay>400</repeatDelay>
     <!-- VELTHON key = Chromebook Search key -->
+    <keybind key="C-A-W-F12"><action name="ToggleMaximize"/></keybind>
     <keybind key="W-space"><action name="Execute" command="velthon-search"/></keybind>
     <keybind key="W-a"><action name="Execute" command="velthon-launchpad"/></keybind>
     <keybind key="W-e"><action name="Execute" command="thunar"/></keybind>
