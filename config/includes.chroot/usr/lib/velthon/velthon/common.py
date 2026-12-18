@@ -1036,7 +1036,7 @@ def icon(a_or_name, size, gold=None):
 
 
 # ------------------------------------------------------------------ running windows (labwc via wlrctl)
-def refit_maximized(delay=0.45):
+def refit_maximized(delay=0.45, apps=None):
     """When My Desktop AI opens or closes, full-size windows get narrower or wider. Chrome resizes its frame but can
     keep drawing the page at the old width (the right part cut off under the panel), so each full-size window is
     set to normal size and back to full size once, which makes every app lay the page out again."""
@@ -1049,7 +1049,7 @@ def refit_maximized(delay=0.45):
             return
         for line in out.splitlines():
             aid, _s, title = line.partition(": ")
-            if not aid or aid.startswith("velthon"):
+            if not aid or aid.startswith("velthon") or (apps is not None and aid not in apps):
                 continue
             m = [f"app_id:{aid}", f"title:{title}"] if title else [f"app_id:{aid}"]
             if subprocess.run(["wlrctl", "toplevel", "unmaximize", *m], capture_output=True, timeout=3).returncode == 0:

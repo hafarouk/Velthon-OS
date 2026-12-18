@@ -8,6 +8,7 @@ back at the next sign-in if it was open.
 
 The page keeps its own sign-in (cookies in ~/.local/share/velthon/desktop-ai), so you sign in once."""
 import os
+import threading
 import subprocess
 import sys
 import urllib.parse
@@ -90,6 +91,10 @@ class Panel(Gtk.Window):
             except OSError:
                 pass
         self.connect("map", room)
+        # any app opened while the panel is open sits beside it: a new full-size window is laid out again at the
+        # narrower width (Chrome, Firefox, Office web apps and others otherwise draw as if the panel weren't there)
+        self.win_counts = None
+        GLib.timeout_add(1500, self.watch_windows)
         self.connect("destroy", lambda *_: self.forget_room())
         head = Gtk.Box(spacing=6)
         head.get_style_context().add_class("dai-head")
@@ -158,6 +163,25 @@ class Panel(Gtk.Window):
         self.connect("destroy", Gtk.main_quit)
         C.on_message(sock, self.on_msg)
         self.show_all()
+
+    def watch_windows(self):
+        def work():
+            try:
+                out = subprocess.run(["wlrctl", "toplevel", "list"], capture_output=True, text=True, timeout=2).stdout
+            except Exception:
+                return
+            counts = {}
+            for line in out.splitlines():
+                aid = line.partition(": ")[0]
+                if aid and not aid.startswith("velthon"):
+                    counts[aid] = counts.get(aid, 0) + 1
+            if self.win_counts is not None:
+                new = {a for a, n in counts.items() if n > self.win_counts.get(a, 0)}
+                if new:
+                    C.refit_maximized(delay=0.6, apps=new)
+            self.win_counts = counts
+        threading.Thread(target=work, daemon=True).start()
+        return True
 
     def make_cover(self):
         cover = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
