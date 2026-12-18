@@ -23,6 +23,172 @@ def desktop_dir():
     return d
 
 
+class TrashItem(Gtk.EventBox):
+    """The Trash on the desktop. Drop anything on it from Files or the desktop; double-click to open it; right-click
+    to empty it. While it holds something it shows how many and gives a little wiggle now and then (and right after
+    you drop something), so you know it needs emptying."""
+    SIZE = 34
+
+    def __init__(self):
+        super().__init__()
+        self.set_visible_window(False)
+        self.count = 0
+        self.wiggle_t0 = 0.0
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        box.get_style_context().add_class("dk-item")
+        box.set_size_request(96, -1)
+        self.area = Gtk.DrawingArea()
+        self.area.set_size_request(TILE, TILE)
+        self.area.set_halign(Gtk.Align.CENTER)
+        self.area.connect("draw", self.draw)
+        self.name = Gtk.Label(label="Trash")
+        self.name.get_style_context().add_class("dk-name")
+        box.pack_start(self.area, False, False, 0)
+        box.pack_start(self.name, False, False, 0)
+        self.add(box)
+        self.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
+        self.connect("drag-data-received", lambda w, ctx, x, y, data, info, t: self.receive(data.get_uris() or []))
+        self.connect("drag-motion", lambda *_: (self.wiggle(), False)[1])
+        self.connect("button-press-event", self.on_click)
+        self.set_tooltip_text("Trash: drop files here; double-click to open, right-click to empty")
+        self.pix = C.vicon_pixbuf("Trash", self.SIZE, C.icon_color())
+        try:
+            self.mon = Gio.File.new_for_uri("trash:///").monitor_directory(Gio.FileMonitorFlags.NONE, None)
+            self.mon.connect("changed", lambda *_: GLib.timeout_add(300, self.update))
+        except Exception:
+            self.mon = None
+        self.update()
+        GLib.timeout_add_seconds(20, lambda: (self.update(), True)[1])
+        GLib.timeout_add_seconds(45, self.nudge)
+
+    def items(self):
+        try:
+            info = Gio.File.new_for_uri("trash:///").query_info("trash::item-count", Gio.FileQueryInfoFlags.NONE, None)
+            return int(info.get_attribute_uint32("trash::item-count"))
+        except Exception:
+            d = os.path.expanduser("~/.local/share/Trash/files")
+            try:
+                return len(os.listdir(d))
+            except OSError:
+                return 0
+
+    def update(self):
+        n = self.items()
+        if n > self.count:
+            self.wiggle()
+        self.count = n
+        self.name.set_text("Trash" if not n else f"Trash ({n})")
+        self.area.queue_draw()
+        return False
+
+    def nudge(self):
+        if self.count:
+            self.wiggle()
+        return True
+
+    def wiggle(self):
+        import time
+        self.wiggle_t0 = time.time()
+
+        def step():
+            self.area.queue_draw()
+            return time.time() - self.wiggle_t0 < 1.3
+        GLib.timeout_add(33, step)
+
+    def draw(self, w, cr):
+        import math
+        import time
+        W, H = w.get_allocated_width(), w.get_allocated_height()
+        # the same dark tile as the desktop's other items
+        r = 18
+        cr.new_sub_path()
+        cr.arc(W - r, r, r, -math.pi / 2, 0)
+        cr.arc(W - r, H - r, r, 0, math.pi / 2)
+        cr.arc(r, H - r, r, math.pi / 2, math.pi)
+        cr.arc(r, r, r, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+        cr.set_source_rgba(0.08, 0.08, 0.10, 0.88)
+        cr.fill_preserve()
+        acc = Gdk.RGBA()
+        acc.parse(C.theme()["accent"])
+        cr.set_source_rgba(acc.red, acc.green, acc.blue, 0.45 if not self.count else 0.9)
+        cr.set_line_width(1)
+        cr.stroke()
+        # a little wiggle: rocks side to side and settles
+        t = time.time() - self.wiggle_t0
+        ang = math.sin(t * 22) * 0.16 * max(0.0, 1 - t / 1.3) if t < 1.3 else 0.0
+        cr.save()
+        cr.translate(W / 2, H / 2 + 6)
+        cr.rotate(ang)
+        Gdk.cairo_set_source_pixbuf(cr, self.pix, -self.SIZE / 2, -self.SIZE / 2 - 6)
+        cr.paint()
+        if self.count:                       # paper sticking out of the top: it has something in it
+            cr.set_source_rgba(acc.red, acc.green, acc.blue, 0.95)
+            cr.set_line_width(2)
+            for dx, h in ((-5, 7), (1, 9), (6, 6)):
+                cr.move_to(dx, -self.SIZE / 2 - 4)
+                cr.line_to(dx + 1, -self.SIZE / 2 - 4 - h)
+                cr.stroke()
+        cr.restore()
+        if self.count:                       # how many, in a gold badge
+            txt = str(self.count) if self.count < 100 else "99+"
+            cr.select_font_face("Inter", 0, 0)
+            cr.set_font_size(11)
+            ext = cr.text_extents(txt)
+            bw = max(18, ext.width + 10)
+            x0, y0 = W - bw - 2, 2
+            cr.new_sub_path()
+            cr.arc(x0 + 9, y0 + 9, 9, math.pi / 2, 3 * math.pi / 2)
+            cr.arc(x0 + bw - 9, y0 + 9, 9, -math.pi / 2, math.pi / 2)
+            cr.close_path()
+            cr.set_source_rgba(acc.red, acc.green, acc.blue, 1)
+            cr.fill()
+            ink = Gdk.RGBA()
+            ink.parse(C.theme()["ink"])
+            cr.set_source_rgba(ink.red, ink.green, ink.blue, 1)
+            cr.move_to(x0 + (bw - ext.width) / 2 - ext.x_bearing, y0 + 9 - ext.height / 2 - ext.y_bearing)
+            cr.show_text(txt)
+        return False
+
+    def receive(self, uris):
+        for u in uris:
+            try:
+                Gio.File.new_for_uri(u).trash(None)
+            except Exception:
+                f = Gio.File.new_for_uri(u).get_path()
+                if f:
+                    subprocess.run(["gio", "trash", f])
+        self.wiggle()
+        GLib.timeout_add(400, self.update)
+
+    def on_click(self, _w, e):
+        if e.button == 1 and e.type == Gdk.EventType._2BUTTON_PRESS:
+            subprocess.Popen(["thunar", "trash:///"], start_new_session=True)
+        elif e.button == 3:
+            m = Gtk.Menu()
+            for label, fn, ok in (("Open", lambda *_: subprocess.Popen(["thunar", "trash:///"], start_new_session=True), True),
+                                  ("Empty Trash…", lambda *_: self.empty(), bool(self.count))):
+                it = Gtk.MenuItem(label=label)
+                it.set_sensitive(ok)
+                it.connect("activate", fn)
+                m.append(it)
+            m.show_all()
+            m.popup_at_pointer(e)
+        return True
+
+    def empty(self):
+        d = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
+                              text=f"Empty the Trash ({self.count} item{'s' if self.count != 1 else ''})?")
+        d.format_secondary_text("They are deleted for good.")
+        d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        d.add_button("Empty", Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
+        d.set_position(Gtk.WindowPosition.CENTER)
+        if d.run() == Gtk.ResponseType.OK:
+            subprocess.run(["gio", "trash", "--empty"])
+        d.destroy()
+        GLib.timeout_add(300, self.update)
+
+
 class DesktopItems(Gtk.Box):
     def __init__(self, screen_h):
         super().__init__()
@@ -65,8 +231,17 @@ class DesktopItems(Gtk.Box):
         return sorted(full, key=lambda p: (not os.path.isdir(p), os.path.basename(p).lower()))
 
     def refresh(self):
+        t = getattr(self, "trash_item", None)
+        if t is not None and t.get_parent() is not None:
+            t.get_parent().remove(t)                  # keep the Trash (and its watch) across refreshes
         for c in self.flow.get_children():
             self.flow.remove(c)
+        if C.settings().get("desktop_trash", True):
+            if getattr(self, "trash_item", None) is None:
+                self.trash_item = TrashItem()
+            else:
+                self.trash_item.update()
+            self.flow.add(self.trash_item)           # always first, top right
         for p in self.entries():
             self.flow.add(self.item(p))
         self.flow.show_all()
@@ -129,6 +304,9 @@ class DesktopItems(Gtk.Box):
         box.pack_start(lab, False, False, 0)
         ev.add(box)
         ev.connect("button-press-event", self.on_item, path, box)
+        ev.drag_source_set(Gdk.ModifierType.BUTTON1_MASK, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
+        ev.drag_source_set_icon_pixbuf(self.icon_for(path))
+        ev.connect("drag-data-get", lambda w, ctx, data, info, t, p=path: data.set_uris([Gio.File.new_for_path(p).get_uri()]))
         return ev
 
     def on_item(self, _w, e, path, box):

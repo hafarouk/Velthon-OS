@@ -547,6 +547,8 @@ class Settings(More, Gtk.Window):
                             after=lambda: subprocess.Popen(["velthon-session", "idle"], start_new_session=True)), "Display")
         self.row("Message colour", None, self.combo("ticker_color", [("accent", "Theme colour"), ("white", "White"),
                  ("gold", "Gold"), ("sky", "Sky blue"), ("mint", "Mint"), ("rose", "Rose"), ("lilac", "Lilac")], "accent"), "Messages")
+        self.row("Trash on the desktop", "Drop files on it from any window; it shows when it needs emptying.",
+                 self.switch(s.get("desktop_trash", True), lambda v: C.save(desktop_trash=v)), "Trash")
         self.row("Line on the lock screen", "Under the clock, underlined: a line for your mode (Study, Work, Everyday, Web & media).",
                  self.switch(s.get("lock_quote", True), lambda v: C.save(lock_quote=v)), "Lock")
         self.row("Message speed", None, self.combo("ticker_speed", [("slow", "Slow"), ("normal", "Normal"), ("fast", "Fast")],
