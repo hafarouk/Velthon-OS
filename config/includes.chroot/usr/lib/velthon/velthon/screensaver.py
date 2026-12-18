@@ -29,8 +29,15 @@ SKIES = {"everyday": ((0.05, 0.05, 0.08), (0.30, 0.22, 0.10)), "student": ((0.06
 
 
 class Saver(Gtk.Window):
+    """The screensaver is the lock screen itself (same clock on its line, date, weather, Wi-Fi, battery, next
+    event, the profile's line), without the password, and with motion: slow light drifting across it, the
+    profile's lines fading from one to the next, and the weather playing as on the desktop. Any key, click or
+    real movement ends it."""
+
     def __init__(self, sock):
         super().__init__()
+        from velthon import lock
+        C.apply_css(lock.CSS)
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_namespace(self, "velthon-screensaver")
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
@@ -38,18 +45,8 @@ class Saver(Gtk.Window):
         for e in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, e, True)
         GtkLayerShell.set_exclusive_zone(self, -1)
-        self.mode = C.settings().get("mode", "everyday")
-        self.lines = quotes.lines(self.mode)
-        self.start = time.time()
-        self.idx = int(time.time() // EVERY) % len(self.lines)
-        try:
-            self.mark = C.velthon_tile_pixbuf(44)
-        except Exception:
-            self.mark = None
-        area = Gtk.DrawingArea()
-        area.connect("draw", self.draw)
-        self.add(area)
-        self.area = area
+        self.view = lock.LockView(True, self.quit, saver=True)
+        self.add(self.view)
         self.add_events(Gdk.EventMask.KEY_PRESS_MASK | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK
                         | Gdk.EventMask.TOUCH_MASK)
         self.moved = 0
@@ -58,37 +55,7 @@ class Saver(Gtk.Window):
         self.connect("motion-notify-event", self.on_motion)
         if sock is not None:
             C.on_message(sock, lambda _m: self.quit())
-        # the weather, the same way as on the desktop and the lock screen: it plays for a few seconds, again every
-        # 30 minutes while it lasts, and at once when it changes
-        self.fx = None
-        try:
-            if weatherfx.enabled():
-                self.fx = weatherfx.Fx()
-                self.fx.set_weather(C.weather_cached())
-        except Exception:
-            self.fx = None
-        self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
-        GLib.timeout_add_seconds(weatherfx.REPEAT_SECONDS, self.fx_again)
-        GLib.timeout_add_seconds(300, lambda: (C.refresh_weather(self.got_weather), True)[1])
-        self.fps = 6 if C.hardware().get("tier") == "light" else 10
-        GLib.timeout_add(int(1000 / self.fps), self.tick)
         self.show_all()
-
-    def fx_again(self):
-        if self.fx is not None and self.fx.moving():
-            self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
-        return True
-
-    def got_weather(self, w):
-        if self.fx is not None and w:
-            before = self.fx.kind
-            self.fx.set_weather(w)
-            if self.fx.kind != before and self.fx.kind:
-                self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
-        return False
-
-    def fx_on(self):
-        return self.fx is not None and self.fx.moving() and (weatherfx.always() or time.time() < self.fx_until)
 
     def on_motion(self, *_):
         self.moved += 1
@@ -97,69 +64,6 @@ class Saver(Gtk.Window):
 
     def quit(self):
         Gtk.main_quit()
-
-    def tick(self):
-        if self.fx_on():
-            self.fx.step()
-        self.area.queue_draw()
-        return True
-
-    def draw(self, w, cr):
-        import cairo
-        W, H = w.get_allocated_width(), w.get_allocated_height()
-        t = time.time() - self.start
-        top, bot = SKIES.get(self.mode, SKIES["everyday"])
-        g = cairo.LinearGradient(0, 0, 0, H)
-        g.add_color_stop_rgb(0, *top)
-        g.add_color_stop_rgb(1, *bot)
-        cr.set_source(g)
-        cr.paint()
-        # two soft lights drifting slowly
-        for i, (r, gg, b) in enumerate(((1.0, 0.78, 0.25), (0.45, 0.65, 1.0))):
-            x = W * (0.3 + 0.4 * i) + math.sin(t / (23 + 9 * i) + i) * W * 0.18
-            y = H * (0.35 + 0.25 * i) + math.cos(t / (31 + 7 * i)) * H * 0.12
-            rg = cairo.RadialGradient(x, y, 0, x, y, max(W, H) * 0.45)
-            rg.add_color_stop_rgba(0, r, gg, b, 0.16)
-            rg.add_color_stop_rgba(1, r, gg, b, 0)
-            cr.set_source(rg)
-            cr.paint()
-        if self.fx_on():
-            try:
-                self.fx.draw(cr, W, H)
-            except Exception:
-                self.fx = None
-        # the line: fades in, stays, fades out; then the next
-        idx = int(time.time() // EVERY) % len(self.lines)
-        phase = (time.time() % EVERY) / EVERY
-        alpha = min(1.0, phase * 6, (1 - phase) * 6)
-        layout = PangoCairo.create_layout(cr)
-        size = max(26, min(54, int(W / 26)))
-        layout.set_font_description(Pango.FontDescription(f"Inter Light {size}px"))
-        layout.set_width(int(W * 0.7 * Pango.SCALE))
-        layout.set_alignment(Pango.Alignment.CENTER)
-        layout.set_wrap(Pango.WrapMode.WORD)
-        layout.set_text(self.lines[idx], -1)
-        tw, th = layout.get_pixel_size()
-        cr.set_source_rgba(1, 1, 1, 0.95 * alpha)
-        cr.move_to((W - W * 0.7) / 2, (H - th) / 2 - H * 0.04 + (1 - alpha) * 8)
-        PangoCairo.show_layout(cr, layout)
-        # underlined in gold, as on the lock screen
-        lw = min(tw, W * 0.5)
-        cr.set_source_rgba(0.95, 0.76, 0.19, 0.9 * alpha)
-        cr.rectangle((W - lw) / 2, (H - th) / 2 - H * 0.04 + (1 - alpha) * 8 + th + 14, lw, 2)
-        cr.fill()
-        # time, small, and the VELTHON mark in its own colours
-        cl = PangoCairo.create_layout(cr)
-        cl.set_font_description(Pango.FontDescription(f"Inter {max(16, size // 2)}px"))
-        cl.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M %p"), -1)
-        cw, ch = cl.get_pixel_size()
-        cr.set_source_rgba(1, 1, 1, 0.7)
-        cr.move_to((W - cw) / 2, H - ch - 70)
-        PangoCairo.show_layout(cr, cl)
-        if self.mark is not None:
-            Gdk.cairo_set_source_pixbuf(cr, self.mark, (W - self.mark.get_width()) / 2, H - 56)
-            cr.paint_with_alpha(0.9)
-        return False
 
 
 def main():

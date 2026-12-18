@@ -204,10 +204,14 @@ def password_ok(pw):
 
 # ------------------------------------------------------------------ the screen
 
+SAVER_EVERY = 20         # seconds each line stays on the screensaver
+
+
 class LockView(Gtk.Overlay):
-    def __init__(self, main, on_unlock):
+    def __init__(self, main, on_unlock, saver=False):
         super().__init__()
-        self.main, self.on_unlock = main, on_unlock
+        self.main, self.on_unlock, self.saver = main, on_unlock, saver
+        self.t0 = time.time()
         self.weather = C.weather_cached()
         bg = Gtk.DrawingArea()
         bg.connect("draw", self.paint)
@@ -298,6 +302,19 @@ class LockView(Gtk.Overlay):
         self.quote.get_style_context().add_class("lk-quote")
         self.quote.set_margin_top(22)
         col.pack_start(self.quote, False, False, 0)
+
+        if saver:
+            # the screensaver: this same screen without the password, with slow light moving across it and the
+            # profile's lines taking turns (fading out and in)
+            self.add_overlay(col)
+            self.q_idx = -1
+            self.tick()
+            GLib.timeout_add_seconds(5, self.tick)
+            C.refresh_weather(self.got_weather)
+            GLib.timeout_add_seconds(300, lambda: (C.refresh_weather(self.got_weather), True)[1])
+            fps = 6 if C.hardware().get("tier") == "light" else 10
+            GLib.timeout_add(int(1000 / fps), self.saver_tick)
+            return
 
         # who is signed in, and the password
         who = Gtk.Box(spacing=12)
@@ -407,6 +424,19 @@ class LockView(Gtk.Overlay):
         r.add_color_stop_rgba(1, 0.25, 0.38, 0.70, 0.0)
         cr.set_source(r)
         cr.paint()
+        if self.saver:
+            # two soft lights drifting slowly across the navy
+            import math
+            t = time.time() - self.t0
+            W, H = a.width, a.height
+            for i, (rr, gg, bb) in enumerate(((1.0, 0.78, 0.25), (0.45, 0.65, 1.0))):
+                x = W * (0.3 + 0.4 * i) + math.sin(t / (23 + 9 * i) + i) * W * 0.18
+                y = H * (0.35 + 0.25 * i) + math.cos(t / (31 + 7 * i)) * H * 0.12
+                rg = cairo.RadialGradient(x, y, 0, x, y, max(W, H) * 0.45)
+                rg.add_color_stop_rgba(0, rr, gg, bb, 0.16)
+                rg.add_color_stop_rgba(1, rr, gg, bb, 0)
+                cr.set_source(rg)
+                cr.paint()
         if self.fx is not None and self._fx_timer:
             try:
                 self.fx.draw(cr, a.width, a.height)
@@ -454,11 +484,15 @@ class LockView(Gtk.Overlay):
         self.clock.set_text(time.strftime("%H:%M" if h24 else "%-I:%M"), "" if h24 else time.strftime("%p").upper())
         self.ampm.hide()                          # drawn by the clock itself, right beside the digits
         try:
-            q = quotes.current()
+            if self.saver:
+                lines = quotes.lines(C.settings().get("mode", "everyday")) or [quotes.current()]
+                q = lines[int(time.time() // SAVER_EVERY) % len(lines)]
+            else:
+                q = quotes.current()
         except Exception:
             q = ""
         self.quote.set_text(q)
-        self.quote.set_visible(bool(q) and C.settings().get("lock_quote", True))
+        self.quote.set_visible(bool(q) and (self.saver or C.settings().get("lock_quote", True)))
         w = self.weather
         wx = f"{w['temp']}°  {C.weather_label(w['code'])}" if w else ""
         self.date.set_text(time.strftime("%a, %b %-d") + (f"  ·  {wx}" if wx else ""))
@@ -480,6 +514,17 @@ class LockView(Gtk.Overlay):
             self.what.set_text(ev[1])
             self.when.show()
             self.what.show()
+        return True
+
+    def saver_tick(self):
+        """The screensaver's motion: the lights move, and each line fades out and the next fades in."""
+        self.bg.queue_draw()
+        phase = (time.time() % SAVER_EVERY) / SAVER_EVERY
+        self.quote.set_opacity(max(0.0, min(1.0, phase * 8, (1 - phase) * 8)))
+        idx = int(time.time() // SAVER_EVERY)
+        if idx != self.q_idx:
+            self.q_idx = idx
+            self.tick()
         return True
 
     def on_key(self, w, e):

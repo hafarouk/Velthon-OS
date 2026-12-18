@@ -3,8 +3,8 @@
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
 No more dark flash when opening Settings, updates, My Desktop AI or the lock screen
+The screensaver is the lock screen with slow moving light and the profile's lines fading in turn; AM/PM stands on the clock's line
 A trash can on the desktop: drag files and folders onto it; it shows when it needs emptying
 VELTHON Setup opens full screen
 New small tools: clipboard history (Win+V), screenshot to draw on (Win+Shift+S), Focus (Win+F), Send to phone by QR
 Files: right-click a document › Summarise with VELTHON AI (private, on the laptop)
-Child accounts with bedtime and hidden apps; weekly backup to the SD card; a monthly note about big files
