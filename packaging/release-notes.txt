@@ -2,6 +2,7 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
+No more black flash on Intel laptop screens when opening, switching or locking (Panel Self Refresh off)
 Weather city: start typing your town and pick it from the list; the weather is then for that exact place
 Desktop Trash: double-click opens it, right-click offers Open and Empty Trash
 Software updates: the Restart button goes away once you have restarted

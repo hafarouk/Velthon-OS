@@ -386,6 +386,16 @@ def tune_performance(hw):
                 open(sched, "w").write(want)
         except OSError:
             pass
+    # Intel screens: Panel Self Refresh makes the screen go black for a moment when it wakes (opening a window,
+    # switching apps, locking). Turned off now, before the next restart picks up i915.enable_psr=0
+    for dbg in glob.glob("/sys/kernel/debug/dri/*/i915_edp_psr_debug"):
+        try:
+            open(dbg, "w").write("1")          # I915_PSR_DEBUG_DISABLE
+        except OSError:
+            pass
+    if not is_live() and "i915.enable_psr=0" not in rd("/proc/cmdline") and os.path.exists("/boot/grub/grub.cfg") \
+            and "i915.enable_psr=0" not in rd("/boot/grub/grub.cfg") and shutil.which("update-grub"):
+        subprocess.run(["update-grub"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
     # light PCs: the power profile leans to balanced (never performance), so fans and heat stay down
     if shutil.which("powerprofilesctl") and tier == "light":
         subprocess.run(["powerprofilesctl", "set", "balanced"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

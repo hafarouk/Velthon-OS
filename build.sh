@@ -28,7 +28,7 @@ lb config \
   --debian-installer none \
   --binary-images iso-hybrid --bootloaders grub-efi,syslinux --uefi-secure-boot enable \
   --iso-volume "VELTHON" --iso-application "VELTHON OS" --iso-publisher "VELTHON - velthon.tech" \
-  --bootappend-live "boot=live components quiet splash username=velthon user-fullname=VELTHON hostname=velthon locales=en_US.UTF-8" \
+  --bootappend-live "boot=live components quiet splash i915.enable_psr=0 username=velthon user-fullname=VELTHON hostname=velthon locales=en_US.UTF-8" \
   --firmware-binary false --firmware-chroot false \
   --linux-packages linux-image --linux-flavours amd64 \
   --chroot-squashfs-compression-type zstd \
