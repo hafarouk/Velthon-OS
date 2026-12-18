@@ -514,6 +514,11 @@ gio trash --empty 2>/dev/null
 printf 'first copy' | velthon-clip store; printf 'second copy' | velthon-clip store
 python3 -c "import json,os; c=json.load(open(os.path.expanduser('~/.cache/velthon/clipboard.json'))); assert c[0]=='second copy' and c[1]=='first copy', c" \
   && log "OK clipboard history" || log "FAIL clipboard history"
+# weather city search: typing a town lists matching places (with province / state) to pick from
+P=$(timeout 25 python3 -c 'from velthon import common as C; print(" | ".join(p[0] for p in C.find_places("Gravenhurst")[:3]))' 2>&1)
+case "$P" in *Ontario*) log "OK weather city search lists places: $P" ;; "") log "INFO weather city search: no network" ;; *) log "INFO weather city search: $P" ;; esac
+velthon-settings weather >$O/settings-city.log 2>&1 & sleep 6; wtype "Gravenh"; sleep 5; shot 63_weather_city_list 1
+wtype -k Escape; sleep 1; pkill -f "velthon/settings.py" ; sleep 1
 id kidtest >/dev/null 2>&1 || sudo useradd -m kidtest 2>/dev/null
 sudo /usr/lib/velthon/velthon-admin family-set kidtest '{"bedtime": "21:00", "wake": "07:00", "hidden": ["foot"]}' >/dev/null 2>&1
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import family; r=family.rules('kidtest'); assert r and r['hidden']==['foot'] and r['bedtime']=='21:00', r" \

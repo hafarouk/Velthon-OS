@@ -2,4 +2,5 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
+Weather city: start typing your town and pick it from the list; the weather is then for that exact place
 Software updates: the Restart button goes away once you have restarted

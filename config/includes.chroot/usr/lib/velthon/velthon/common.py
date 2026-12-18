@@ -1362,6 +1362,30 @@ def open_forecast():
     subprocess.Popen(["xdg-open", url], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def find_places(q):
+    """Towns and cities matching what was typed, for the list under the city box: [(label, lat, lon, cc)], biggest
+    first, with the province or state so two places of the same name can be told apart."""
+    import urllib.parse
+    try:
+        res = _get("https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name="
+                   + urllib.parse.quote(q)).get("results") or []
+    except Exception:
+        return []
+    out, seen = [], set()
+    for g in res:
+        parts = [g.get("name", "")]
+        if g.get("admin1") and g.get("admin1") != g.get("name"):
+            parts.append(g["admin1"])
+        if g.get("country"):
+            parts.append(g["country"])
+        label = ", ".join(p for p in parts if p)
+        if label in seen:
+            continue
+        seen.add(label)
+        out.append((label, float(g["latitude"]), float(g["longitude"]), (g.get("country_code") or "").upper()))
+    return out
+
+
 def refresh_weather(done=None):
     """Fetch in a thread; call done(weather) on the GTK thread.
     Finds where you are from the Wi-Fi networks around (BeaconDB, accurate to a street or two; the internet
@@ -1378,10 +1402,16 @@ def refresh_weather(done=None):
             s = settings()
             want = (s.get("weather_city") or "").strip()      # Settings › Weather: your city, or found from the internet address
             approx = False
-            if want:
-                import urllib.parse
-                g = _get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + urllib.parse.quote(want))["results"][0]
-                lat, lon, city = g["latitude"], g["longitude"], g.get("name", want)
+            place = s.get("weather_place") or {}
+            if want and place.get("label") == want and place.get("lat") is not None:
+                # picked from the list: its exact position
+                lat, lon, city = place["lat"], place["lon"], want.split(",")[0]
+                g = {"country_code": place.get("cc", "")}
+            elif want:
+                p = find_places(want)
+                if not p:
+                    raise ValueError("place not found")
+                lat, lon, city, g = p[0][1], p[0][2], p[0][0].split(",")[0], {"country_code": p[0][3]}
             else:
                 g = wifi_location()
                 approx = not g

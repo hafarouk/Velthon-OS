@@ -1562,13 +1562,91 @@ class More:
         self.row("Browser", "Firefox opens sites over secure connections only, blocks trackers and sends no usage data.", None, ok)
         self.row("AI keys", "Your AI service key stays on this laptop, readable only by you.", None, ok)
 
+    def place_entry(self):
+        """The city box: as you type, matching places appear in a list under it (town, province or state, country);
+        picking one keeps its exact position, so the weather is for that town and not another of the same name."""
+        e = Gtk.Entry(placeholder_text="Found automatically", text=C.settings().get("weather_city", ""))
+        e.set_width_chars(26)
+        e.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "edit-find-symbolic")
+        store = Gtk.ListStore(str, float, float, str)          # label, latitude, longitude, country code
+        comp = Gtk.EntryCompletion(model=store, text_column=0, minimum_key_length=2, popup_completion=True,
+                                   inline_completion=False)
+        comp.set_match_func(lambda *_: True)                    # the list is already the places that match
+        e.set_completion(comp)
+        state = {"timer": 0, "asked": "", "filling": False}
+
+        def use(label, lat, lon, cc):
+            state["filling"] = True
+            e.set_text(label)
+            state["filling"] = False
+            C.save(weather_city=label, weather_place={"label": label, "lat": lat, "lon": lon, "cc": cc})
+            C.refresh_weather(lambda _w: self.show_panel("weather"))
+
+        def picked(_c, model, it):
+            use(model[it][0], model[it][1], model[it][2], model[it][3])
+            return True
+        comp.connect("match-selected", picked)
+
+        def got(q, places):
+            if q != e.get_text().strip():
+                return False
+            store.clear()
+            for p in places:
+                store.append(p)
+            if places:
+                comp.complete()
+            return False
+
+        def ask():
+            state["timer"] = 0
+            q = e.get_text().strip()
+            if len(q) < 2 or q == state["asked"]:
+                return False
+            state["asked"] = q
+
+            def work():
+                places = C.find_places(q)
+                GLib.idle_add(got, q, places)
+            threading.Thread(target=work, daemon=True).start()
+            return False
+
+        def changed(_e):
+            if state["filling"]:
+                return
+            if state["timer"]:
+                GLib.source_remove(state["timer"])
+            state["timer"] = GLib.timeout_add(300, ask)     # once typing pauses, so it doesn't ask on every letter
+        e.connect("changed", changed)
+
+        def enter(_e):
+            q = e.get_text().strip()
+            if not q:                                       # empty: back to finding it automatically
+                C.save(weather_city="", weather_place=None)
+                C.refresh_weather(lambda _w: self.show_panel("weather"))
+                return
+            it = store.get_iter_first()
+            if it is not None:                              # Enter takes the first place in the list
+                use(store[it][0], store[it][1], store[it][2], store[it][3])
+                return
+
+            def work():
+                places = C.find_places(q)
+                GLib.idle_add(lambda: use(*places[0]) if places else self.toast(f"No place called “{q}” was found."))
+            threading.Thread(target=work, daemon=True).start()
+        e.connect("activate", enter)
+        return e
+
     def p_weather(self):
         import datetime
         self.clear("Weather")
-        e = Gtk.Entry(placeholder_text="Found from your internet address", text=C.settings().get("weather_city", ""))
-        e.set_width_chars(22)
-        e.connect("activate", lambda w: (C.save(weather_city=w.get_text().strip()), C.refresh_weather(lambda _w: self.show_panel("weather"))))
-        self.row("Weather city", "Type your city and press Enter, or leave it empty to find it from your internet address.", e, "Location")
+        e = self.place_entry()
+        GLib.idle_add(e.grab_focus)          # ready to type a town ("Not your town?" on the desktop opens here)
+        w = C.weather_cached() or {}
+        where = ("Now: " + w["city"] + (" (found automatically, may be a nearby town)" if w.get("approx") else "")) \
+            if w.get("city") and not C.settings().get("weather_city") else None
+        self.row("Weather city", "Start typing your city or town and pick it from the list. Leave it empty to find "
+                 "it automatically (from the Wi-Fi networks around, else the internet address)."
+                 + (f" {where}." if where else ""), e, "Location")
         self.row("Temperature", None, self.combo("temp_unit", [("auto", "Automatic"), ("c", "Celsius (\u00b0C)"), ("f", "Fahrenheit (\u00b0F)")],
                                                   "auto", lambda: C.refresh_weather(lambda _w: self.show_panel("weather"))), "Weather")
         # live weather on the desktop
