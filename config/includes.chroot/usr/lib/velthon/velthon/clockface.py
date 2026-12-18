@@ -24,6 +24,7 @@ class Clock(Gtk.DrawingArea):
         self.look = look
         self.px, self.ink, self.accent, self.shadow, self.to_edge = digit_px, ink, accent, shadow, line_to_edge
         self.text = ""
+        self.suffix = ""        # AM / PM: thin, beside the last digit
         self.text_w = 0
         self.line_w = None      # the line spans the text under it (set_line_width), as asked
         self.line = max(5, round(digit_px / 34))
@@ -53,14 +54,50 @@ class Clock(Gtk.DrawingArea):
     def cut_y(self):
         return round(self.px * CUT) if self.look == "line" else self.px
 
-    def set_text(self, text):
+    def set_text(self, text, suffix=None):
+        if suffix is not None and suffix != self.suffix:
+            self.suffix = suffix
+            self.text = None
         if text == self.text:
             return
         self.text = text
         size, _ = self._size()
         ink, _ = self._layout(self, text, size).get_pixel_extents()
         self.text_w = ink.width
+        if self.suffix:
+            sl = self._suffix_layout(self)
+            self.text_w += self.gap() + sl.get_pixel_extents()[0].width
         self._resize()
+
+    def gap(self):
+        return max(6, round(self.px * 0.07))
+
+    def _suffix_layout(self, ctx_or_widget):
+        """AM / PM: a thin weight, about a third of the digits' height."""
+        lay = PangoCairo.create_layout(ctx_or_widget) if not isinstance(ctx_or_widget, Gtk.Widget) else ctx_or_widget.create_pango_layout("")
+        fd = Pango.FontDescription()
+        fd.set_family("Inter")
+        fd.set_weight(Pango.Weight.THIN if self.px >= 140 else Pango.Weight.LIGHT)
+        fd.set_absolute_size(max(16, self.px * 0.30) * Pango.SCALE)
+        lay.set_font_description(fd)
+        lay.set_text(self.suffix, -1)
+        return lay
+
+    def _draw_suffix(self, cr, digits_ink, x, y_digit_top):
+        if not self.suffix:
+            return
+        lay = self._suffix_layout(cr)
+        ink, _ = lay.get_pixel_extents()
+        sx = x + digits_ink.x + digits_ink.width + self.gap() - ink.x
+        sy = y_digit_top + self.px * 0.04 - ink.y            # top-aligned with the digits
+        if self.shadow:
+            cr.set_source_rgba(0, 0, 0, 0.22)
+            cr.move_to(sx + 1, sy + 2)
+            PangoCairo.show_layout(cr, lay)
+        # the digits' own colour (it already follows the wallpaper: light on dark pictures, dark on light ones)
+        cr.set_source_rgba(*self.ink, 0.88)
+        cr.move_to(sx, sy)
+        PangoCairo.show_layout(cr, lay)
 
     def set_line_width(self, w):
         """Make the gold line exactly as wide as the text under the clock."""
@@ -97,6 +134,7 @@ class Clock(Gtk.DrawingArea):
                 fade.add_color_stop_rgba(stop, 0, 0, 0, a_)
             cr.set_source(pat)
             cr.mask(fade)
+            self._draw_suffix(cr, ink, x, 0)
             return False
         cr.save()
         cr.rectangle(0, 0, a.width, cut)      # the digits end straight at the cut, as on the launcher
@@ -109,6 +147,7 @@ class Clock(Gtk.DrawingArea):
         cr.move_to(x, y)
         PangoCairo.show_layout(cr, lay)
         cr.restore()
+        self._draw_suffix(cr, ink, x, 0)
         # the gold line on the cut: from the first digit, on to the right
         right = (self.line_w + 1) if self.line_w else (a.width if self.to_edge else ink.width + 2)
         h, r = self.line, self.line / 2

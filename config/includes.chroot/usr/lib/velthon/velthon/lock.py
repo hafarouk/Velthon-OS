@@ -247,6 +247,7 @@ class LockView(Gtk.Overlay):
         crow.pack_start(self.clock, False, False, 0)
         self.ampm = Gtk.Label()                          # AM / PM beside the digits in 12-hour time
         self.ampm.get_style_context().add_class("lk-ampm")
+        self.ampm.set_no_show_all(True)
         self.ampm.set_valign(Gtk.Align.START)
         self.ampm.set_margin_top(int(size * 0.14))
         crow.pack_start(self.ampm, False, False, 0)
@@ -450,8 +451,8 @@ class LockView(Gtk.Overlay):
 
     def tick(self):
         h24 = C.settings().get("clock24")
-        self.clock.set_text(time.strftime("%H:%M" if h24 else "%-I:%M"))
-        self.ampm.set_text("" if h24 else time.strftime("%p").upper())
+        self.clock.set_text(time.strftime("%H:%M" if h24 else "%-I:%M"), "" if h24 else time.strftime("%p").upper())
+        self.ampm.hide()                          # drawn by the clock itself, right beside the digits
         try:
             q = quotes.current()
         except Exception:

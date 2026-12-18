@@ -258,6 +258,7 @@ class Home(Gtk.Window):
         crow.pack_start(self.vc_clock, False, False, 0)
         self.vc_ampm = Gtk.Label()
         self.vc_ampm.get_style_context().add_class("vc-ampm")
+        self.vc_ampm.set_no_show_all(True)
         self.vc_ampm.set_valign(Gtk.Align.START)
         self.vc_ampm.set_margin_top(int(self.clock_px() * 0.16))
         crow.pack_start(self.vc_ampm, False, False, 0)
@@ -405,8 +406,8 @@ class Home(Gtk.Window):
             self.vc_bat_icon.set_text("\uf1e6" if charging else ("\uf240" if pct > 85 else "\uf241" if pct > 60 else
                                                                  "\uf242" if pct > 35 else "\uf243" if pct > 12 else "\uf244"))
         h24 = C.settings().get("clock24")
-        self.vc_clock.set_text(time.strftime("%H:%M" if h24 else "%-I:%M"))
-        self.vc_ampm.set_text("" if h24 else time.strftime("%p").upper())
+        self.vc_clock.set_text(time.strftime("%H:%M" if h24 else "%-I:%M"), "" if h24 else time.strftime("%p").upper())
+        self.vc_ampm.hide()                       # drawn by the clock itself, right beside the digits
         self.vc_greet.set_text(f"Hi, {name}  \u00b7  {part}" if name else part)
         if C.settings().get("desktop_details", True) and not getattr(self, "today", None):   # the Today page lists them
             ev = self.next_event()
