@@ -51,7 +51,6 @@ class TrashItem(Gtk.EventBox):
         self.connect("drag-motion", lambda *_: (self.wiggle(), False)[1])
         self.connect("button-press-event", self.on_click)
         self.set_tooltip_text("Trash: drop files here; double-click to open, right-click to empty")
-        self.pix = C.vicon_pixbuf("Trash", self.SIZE, C.icon_color())
         self.mons = []
         tf = os.path.expanduser("~/.local/share/Trash/files")
         os.makedirs(tf, exist_ok=True)
@@ -105,57 +104,77 @@ class TrashItem(Gtk.EventBox):
         GLib.timeout_add(33, step)
 
     def draw(self, w, cr):
+        """A trash can drawn on its own (no tile): lid, body and ribs in the theme's colours; paper sticking out and a
+        count when it holds something; a little wiggle now and then."""
         import math
         import time
         W, H = w.get_allocated_width(), w.get_allocated_height()
-        # the same dark tile as the desktop's other items
-        r = 18
-        cr.new_sub_path()
-        cr.arc(W - r, r, r, -math.pi / 2, 0)
-        cr.arc(W - r, H - r, r, 0, math.pi / 2)
-        cr.arc(r, H - r, r, math.pi / 2, math.pi)
-        cr.arc(r, r, r, math.pi, 3 * math.pi / 2)
-        cr.close_path()
-        cr.set_source_rgba(0.08, 0.08, 0.10, 0.88)
-        cr.fill_preserve()
         acc = Gdk.RGBA()
         acc.parse(C.theme()["accent"])
-        cr.set_source_rgba(acc.red, acc.green, acc.blue, 0.45 if not self.count else 0.9)
-        cr.set_line_width(1)
-        cr.stroke()
-        # a little wiggle: rocks side to side and settles
         t = time.time() - self.wiggle_t0
         ang = math.sin(t * 22) * 0.16 * max(0.0, 1 - t / 1.3) if t < 1.3 else 0.0
         cr.save()
-        cr.translate(W / 2, H / 2 + 6)
+        cr.translate(W / 2, H * 0.62)
         cr.rotate(ang)
-        Gdk.cairo_set_source_pixbuf(cr, self.pix, -self.SIZE / 2, -self.SIZE / 2 - 6)
-        cr.paint()
-        if self.count:                       # paper sticking out of the top: it has something in it
-            cr.set_source_rgba(acc.red, acc.green, acc.blue, 0.95)
-            cr.set_line_width(2)
-            for dx, h in ((-5, 7), (1, 9), (6, 6)):
-                cr.move_to(dx, -self.SIZE / 2 - 4)
-                cr.line_to(dx + 1, -self.SIZE / 2 - 4 - h)
-                cr.stroke()
+        bw, bh = W * 0.46, H * 0.50            # body
+        top = -bh * 0.55
+        # soft shadow so it reads on any wallpaper
+        cr.set_source_rgba(0, 0, 0, 0.35)
+        cr.move_to(-bw / 2 + 2, top + 2)
+        cr.line_to(bw / 2 + 2, top + 2)
+        cr.line_to(bw * 0.40 + 2, top + bh + 2)
+        cr.line_to(-bw * 0.40 + 2, top + bh + 2)
+        cr.close_path()
+        cr.fill()
+        if self.count:                          # paper sticking out of the top
+            cr.set_source_rgba(1, 1, 1, 0.92)
+            for dx, dy, rot in ((-bw * 0.18, -6, -0.25), (bw * 0.05, -9, 0.1), (bw * 0.22, -5, 0.35)):
+                cr.save()
+                cr.translate(dx, top + dy)
+                cr.rotate(rot)
+                cr.rectangle(-5, -9, 10, 13)
+                cr.fill()
+                cr.restore()
+        cr.set_source_rgba(acc.red, acc.green, acc.blue, 1)
+        cr.set_line_width(2.4)
+        cr.set_line_join(1)
+        cr.set_line_cap(1)
+        cr.move_to(-bw / 2, top)                # body
+        cr.line_to(-bw * 0.40, top + bh)
+        cr.line_to(bw * 0.40, top + bh)
+        cr.line_to(bw / 2, top)
+        cr.stroke()
+        for x in (-bw * 0.16, 0, bw * 0.16):    # ribs
+            cr.move_to(x, top + bh * 0.22)
+            cr.line_to(x * 0.9, top + bh * 0.82)
+            cr.stroke()
+        lid_lift = 5 if self.count else 0       # the lid sits a little open when it's full
+        cr.move_to(-bw * 0.62, top - 4 - lid_lift)
+        cr.line_to(bw * 0.62, top - 4 - lid_lift * 0.4)
+        cr.stroke()
+        cr.move_to(-bw * 0.14, top - 4 - lid_lift * 0.8)
+        cr.line_to(-bw * 0.14, top - 9 - lid_lift * 0.8)
+        cr.line_to(bw * 0.14, top - 9 - lid_lift * 0.6)
+        cr.line_to(bw * 0.14, top - 4 - lid_lift * 0.6)
+        cr.stroke()
         cr.restore()
-        if self.count:                       # how many, in a gold badge
+        if self.count:                          # how many, in a gold badge
             txt = str(self.count) if self.count < 100 else "99+"
             cr.select_font_face("Inter", 0, 0)
             cr.set_font_size(11)
             ext = cr.text_extents(txt)
-            bw = max(18, ext.width + 10)
-            x0, y0 = W - bw - 2, 2
+            bw2 = max(18, ext.width + 10)
+            x0, y0 = W - bw2 - 6, 4
             cr.new_sub_path()
             cr.arc(x0 + 9, y0 + 9, 9, math.pi / 2, 3 * math.pi / 2)
-            cr.arc(x0 + bw - 9, y0 + 9, 9, -math.pi / 2, math.pi / 2)
+            cr.arc(x0 + bw2 - 9, y0 + 9, 9, -math.pi / 2, math.pi / 2)
             cr.close_path()
             cr.set_source_rgba(acc.red, acc.green, acc.blue, 1)
             cr.fill()
             ink = Gdk.RGBA()
             ink.parse(C.theme()["ink"])
             cr.set_source_rgba(ink.red, ink.green, ink.blue, 1)
-            cr.move_to(x0 + (bw - ext.width) / 2 - ext.x_bearing, y0 + 9 - ext.height / 2 - ext.y_bearing)
+            cr.move_to(x0 + (bw2 - ext.width) / 2 - ext.x_bearing, y0 + 9 - ext.height / 2 - ext.y_bearing)
             cr.show_text(txt)
         return False
 
@@ -209,9 +228,8 @@ class DesktopItems(Gtk.Box):
         C.apply_css("""
         .dk-item { border-radius: 14px; padding: 6px 4px; }
         .dk-item:hover { background: rgba(255,255,255,0.10); }
-        .dk-item.sel { background: rgba(242,182,64,0.22); }
-        .dk-tile { background: linear-gradient(to bottom, rgba(30,30,34,0.88), rgba(10,10,12,0.88));
-                   border: 1px solid rgba(242,182,64,0.45); border-radius: 18px; }
+        .dk-item.sel { background: rgba(255,255,255,0.10); }
+        .dk-tile { background: none; border: none; }
         .dk-name { color: #FFFFFF; font-size: 13px; font-weight: 400; text-shadow: 0 1px 4px rgba(0,0,0,0.85); }
         """)
         self.flow = Gtk.FlowBox(orientation=Gtk.Orientation.VERTICAL)
@@ -258,12 +276,12 @@ class DesktopItems(Gtk.Box):
 
     def icon_for(self, path):
         if os.path.isdir(path):
-            return C.vicon_pixbuf("Files", 34, C.icon_color())
+            return C.vicon_pixbuf("Files", 48, C.icon_color())
         if path.endswith(".desktop"):
             try:
                 a = Gio.DesktopAppInfo.new_from_filename(path)
                 if a:
-                    return C.icon(a, 34)
+                    return C.icon(a, 48)
             except Exception:
                 pass
         try:
@@ -274,14 +292,14 @@ class DesktopItems(Gtk.Box):
         for n in names:
             v = C.vicon_for(n)
             if v:
-                return C.vicon_pixbuf(v, 34, C.icon_color())
+                return C.vicon_pixbuf(v, 48, C.icon_color())
         ext = os.path.splitext(path)[1].lower()
         v = ("Gallery" if ext in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg") else
              "Music" if ext in (".mp3", ".ogg", ".flac", ".wav", ".m4a") else
              "Play" if ext in (".mp4", ".mkv", ".webm", ".avi", ".mov") else
              "Vault" if ext in (".zip", ".tar", ".gz", ".xz", ".7z", ".rar") else
              "Android" if ext == ".apk" else "Install" if ext in (".exe", ".msi", ".deb", ".appimage") else "Document")
-        return C.vicon_pixbuf(v, 34, C.icon_color())
+        return C.vicon_pixbuf(v, 48, C.icon_color())
 
     def item(self, path):
         ev = Gtk.EventBox()
@@ -326,6 +344,8 @@ class DesktopItems(Gtk.Box):
                 pass
         box.get_style_context().add_class("sel")
         self.selected = box
+        if e.button == 1 and e.type == Gdk.EventType.BUTTON_PRESS:
+            return False                 # let a drag begin (to the Trash, into Files…)
         if e.button == 1 and e.type == Gdk.EventType._2BUTTON_PRESS:
             self.open(path)
         elif e.button == 3:
