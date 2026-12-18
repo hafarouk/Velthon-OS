@@ -18,6 +18,44 @@ def dnd(on):
     subprocess.run(["swaync-client", "-dn" if on else "-df"], capture_output=True)
 
 
+def study_reminders(now, given):
+    """Study (Student mode): before each class, the evening before and an hour before an exam, and study sessions."""
+    import datetime as dt
+    from velthon import studydata as S
+    d = S.load()
+    r = d["remind"]
+    n = dt.datetime(*now[:5])
+    today = n.date().isoformat()
+
+    def once(tag, title, body, icon, urgent=False):
+        if tag not in given:
+            given.add(tag)
+            notify(title, body, icon, urgent)
+    before = int(r.get("class", 10) or 0)
+    if before:
+        soon = (n + dt.timedelta(minutes=before)).strftime("%H:%M")
+        for c in S.classes_on(n.date(), d):
+            if c.get("start") == soon:
+                room = f" in room {c['room']}" if c.get("room") else ""
+                once(f"{today} class {c.get('start')} {c.get('subject')}", f"{c.get('subject', 'Class')} in {before} minutes",
+                     f"Starts at {c.get('start')}{room}.", "x-office-calendar")
+    for e in S.upcoming_exams(d):
+        what = f"{e.get('kind', 'Exam')}: {e.get('subject', '')}"
+        notes = f" {e['notes']}." if e.get("notes") else ""
+        if r.get("exam_day_before") and S.days_left(e) == 1 and n.strftime("%H:%M") == "18:00":
+            once(f"{today} eve {e['date']} {what}", f"Tomorrow: {what}",
+                 f"{'At ' + e['time'] + '. ' if e.get('time') else ''}Get some rest tonight.{notes}", "appointment-soon", True)
+        if r.get("exam_hour") and e.get("date") == today and e.get("time"):
+            if (n + dt.timedelta(hours=1)).strftime("%H:%M") == e["time"]:
+                once(f"{today} hour {e['date']} {what}", f"{what} in one hour", f"At {e['time']}. Good luck.{notes}",
+                     "appointment-soon", True)
+    if r.get("study"):
+        for x in d["sessions"]:
+            if x.get("date") == today and x.get("time") == n.strftime("%H:%M") and not x.get("done"):
+                once(f"{today} study {x['time']} {x.get('subject')}", f"Time to study {x.get('subject', '')}",
+                     f"{x.get('minutes', 45)} minutes, from your study plan. Open Study and press Start.", "x-office-calendar")
+
+
 def main():
     if C.single_instance("reminders") is None:
         return
@@ -47,6 +85,10 @@ def main():
             if m.get("time") == hhmm and tag not in given:
                 notify(f"Medicine: {m.get('name')}", f"It's {hhmm}. Time for {m.get('name')}.", "appointment-soon", urgent=True)
                 given.add(tag)
+        try:
+            study_reminders(now, given)
+        except Exception:
+            pass
         q = C.quiet_now()
         if q != quiet_set:          # quiet hours: notifications stay quiet (medicines still come: they are urgent)
             dnd(q)

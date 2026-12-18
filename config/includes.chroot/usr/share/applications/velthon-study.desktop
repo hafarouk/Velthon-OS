@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Study
+Comment=Timetable, exams and homework, and your study plan
+Exec=velthon-study
+Icon=accessories-dictionary
+Categories=Education;Office;
+Keywords=school;timetable;schedule;exam;homework;study;class;
+StartupWMClass=velthon-study

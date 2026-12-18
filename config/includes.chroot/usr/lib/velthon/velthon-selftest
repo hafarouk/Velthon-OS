@@ -485,6 +485,34 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+# Study (Student mode): timetable read from text like a photo's, exams, a plan; shown in the Calendar and Today
+python3 - > $O/study.log 2>&1 <<'PY'
+import sys, datetime as dt
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import studydata as S, calevents
+grid = """Time   Mon   Tue   Wed   Thu   Fri
+8:30-9:30   Maths   English   Science   History   Art
+9:40-10:40   French   Maths   PE   Maths   Music
+13:00-14:00   Biology   Chemistry   Geography   Physics   Drama"""
+d = S.empty()
+d["classes"] = S.parse_timetable(grid)
+assert len(d["classes"]) == 15, d["classes"]
+today = dt.date.today()
+d["exams"] = [{"date": (today + dt.timedelta(days=6)).isoformat(), "time": "09:00", "subject": "Maths", "kind": "Exam", "notes": "Chapters 4-6"},
+              {"date": (today + dt.timedelta(days=3)).isoformat(), "time": "", "subject": "French", "kind": "Quiz"},
+              {"date": (today + dt.timedelta(days=2)).isoformat(), "time": "", "subject": "History", "kind": "Homework"}]
+d = S.make_plan(d)
+assert d["sessions"], "no plan"
+S.save(d)
+evs = calevents.on(today + dt.timedelta(days=6))
+assert any(e["status"] == "exam" for e in evs), evs
+print("classes", len(d["classes"]), "sessions", len(d["sessions"]))
+PY
+[ $? = 0 ] && log "OK Study: timetable read, plan made ($(tail -1 $O/study.log)), shown in the Calendar" || { log "FAIL Study"; cat $O/study.log >> $O/report.txt; }
+velthon-study >/dev/null 2>$O/study-app.log & sleep 5; shot 59_study_timetable 1
+pkill -f velthon/study.py; velthon-study exams >/dev/null 2>>$O/study-app.log & sleep 4; shot 59b_study_exams 1
+pkill -f velthon/study.py; velthon-study plan >/dev/null 2>>$O/study-app.log & sleep 4; shot 59c_study_plan 1; pkill -f velthon/study.py
+grep -q Traceback $O/study-app.log && { log "FAIL Study app"; cat $O/study-app.log >> $O/report.txt; } || true
 # My Desktop AI beside the desktop: an orange line between them, the Today cards move over, AM/PM by the clock
 vset 'clock24=false'
 velthon-desktop-ai >/dev/null 2>$O/aipanel.log & sleep 8

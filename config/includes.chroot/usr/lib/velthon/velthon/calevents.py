@@ -17,6 +17,10 @@ STATUS = {
     "free": ("Free", "#14A37F"),
     "away": ("Out of office", "#8E5CF7"),
     "holiday": ("Holiday", "#E5484D"),
+    # from Study (Student mode)
+    "class": ("Class", "#4F7CFF"),
+    "exam": ("Exam", "#FF8A1F"),
+    "study": ("Study", "#14A37F"),
 }
 ORDER = ["busy", "tentative", "free", "away", "holiday"]
 OWN = os.path.expanduser("~/.local/share/velthon/events.json")
@@ -109,12 +113,18 @@ def _parse(text, out):
 
 def _all():
     files, dbs = _ics_sources()
-    paths = [OWN] + files + dbs
-    sig = tuple((p, os.path.getmtime(p)) for p in paths if os.path.exists(p))
+    from velthon import studydata
+    paths = [OWN, studydata.FILE] + files + dbs
+    sig = tuple((p, os.path.getmtime(p)) for p in paths if os.path.exists(p)) + (dt.date.today().isoformat(),)
     if sig != _cache["sig"]:
         days = _own()
         for txt in _ics_texts(files, dbs):
             _parse(txt, days)
+        try:                                   # classes, exams and study sessions from Study
+            for day, evs in studydata.calendar_events().items():
+                days.setdefault(day, []).extend(evs)
+        except Exception:
+            pass
         _cache.update(sig=sig, days=days)
     return _cache["days"]
 

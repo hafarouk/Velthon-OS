@@ -65,6 +65,9 @@ case "$1" in
               backup)      pk="timeshift" ;;
               files-backup) pk="deja-dup" ;;
               phone-link)  pk="kdeconnect" ;;
+              ocr)         # Study: read a timetable from a photo, on this laptop
+                           apt-get update -qq || true
+                           apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng ;;
               android)     # Waydroid comes with VELTHON; this brings it back if it was uninstalled
                            apt-get update -qq || true
                            apt-get install -y --no-install-recommends -t trixie-backports waydroid python3-gbinder \

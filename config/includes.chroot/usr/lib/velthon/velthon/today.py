@@ -147,7 +147,8 @@ class Today(Gtk.Box):
         for key in card_list():
             w = built.get(key)
             if w is None:
-                maker = {"month": MonthCard, "todo": TodoCard, "timer": TimerCard, "world": WorldCard, "battery": BatteryCard}.get(key)
+                maker = {"month": MonthCard, "todo": TodoCard, "timer": TimerCard, "world": WorldCard, "battery": BatteryCard,
+                         "study": StudyCard}.get(key)
                 if not maker:
                     continue
                 try:
@@ -292,7 +293,7 @@ class Today(Gtk.Box):
 # ------------------------------------------------------------------ cards you can add (Edit cards)
 CARDS = [("ask", "Ask AI (named after the AI you pick)"), ("weather", "Weather"), ("upnext", "Up next"), ("note", "Important note"),
          ("indicators", "Indicators"), ("month", "Month calendar"), ("todo", "To-do list"), ("timer", "Timer"),
-         ("world", "World clock"), ("battery", "Battery")]
+         ("world", "World clock"), ("battery", "Battery"), ("study", "Study: next class and exam countdown")]
 DEFAULT_CARDS = ["ask", "weather", "upnext", "note", "indicators"]
 CITIES = {"Toronto": "America/Toronto", "New York": "America/New_York", "Vancouver": "America/Vancouver",
           "Los Angeles": "America/Los_Angeles", "Mexico City": "America/Mexico_City", "São Paulo": "America/Sao_Paulo",
@@ -306,7 +307,8 @@ TIMER_FILE = os.path.expanduser("~/.cache/velthon/timer-end")
 
 def card_list():
     keys = [k for k, _ in CARDS]
-    got = C.settings().get("today_cards") or DEFAULT_CARDS
+    s = C.settings()
+    got = s.get("today_cards") or (DEFAULT_CARDS[:2] + ["study"] + DEFAULT_CARDS[2:] if s.get("mode") == "student" else DEFAULT_CARDS)
     return [k for k in got if k in keys]
 
 
@@ -565,6 +567,43 @@ class WorldCard(Card):
             r.pack_start(_label(t.strftime("%H:%M" if h24 else "%-I:%M %p"), "td-when"), False, False, 0)
             self.rows.pack_start(r, False, False, 0)
         self.rows.show_all()
+
+
+class StudyCard(Card):
+    """Student mode: the next class and how many days to the next exam (click for Study)."""
+
+    def __init__(self):
+        super().__init__("Study", "School", lambda: C.run("velthon-study"))
+        self.big = _label("", "td-big")
+        self.sub = _label("", "td-sub")
+        self.exam = _label("", "td-when")
+        for w in (self.big, self.sub, self.exam):
+            w.set_line_wrap(True)
+            self.box.pack_start(w, False, False, 0)
+        self.refresh()
+        GLib.timeout_add_seconds(60, lambda: (self.refresh(), True)[1])
+
+    def refresh(self):
+        import datetime as dt
+        from velthon import studydata as S
+        d = S.load()
+        nc = S.next_class(d)
+        if nc:
+            day, c = nc
+            when = "Today" if day == dt.date.today() else "Tomorrow" if day == dt.date.today() + dt.timedelta(days=1) else day.strftime("%A")
+            self.big.set_text(c.get("subject", "Class"))
+            self.sub.set_text(f"{when} {c.get('start', '')}" + (f"  ·  Room {c['room']}" if c.get("room") else ""))
+        else:
+            self.big.set_text("Your timetable")
+            self.sub.set_text("Add your classes in Study, or take them from a photo.")
+        ex = S.upcoming_exams(d)
+        if ex:
+            n = S.days_left(ex[0])
+            self.exam.set_text(f"{ex[0].get('kind', 'Exam')} {ex[0].get('subject', '')}: "
+                               + ("today" if n == 0 else "tomorrow" if n == 1 else f"in {n} days"))
+        else:
+            self.exam.set_text("")
+        self.exam.set_visible(bool(ex))
 
 
 class BatteryCard(Card):
