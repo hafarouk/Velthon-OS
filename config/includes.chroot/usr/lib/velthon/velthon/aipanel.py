@@ -66,7 +66,7 @@ class Panel(Gtk.Window):
         self.set_size_request(w, -1)
         GtkLayerShell.set_exclusive_zone(self, w)
         C.apply_css(f"""
-        .dai {{ background: {t['bg']}; border-left: 3px solid #FF8A1F; }}
+        .dai {{ background: {t['bg']}; border-left: 3px solid {t['accent']}; }}
         .dai-head {{ padding: 6px 8px 6px 12px; border-bottom: 1px solid {t['edge']}; }}
         .dai-title {{ color: {t['text']}; font-weight: 600; }}
         .dai-sub {{ color: {t['muted']}; font-size: 11px; }}
