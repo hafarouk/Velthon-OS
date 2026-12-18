@@ -56,14 +56,23 @@ def study_reminders(now, given):
                      f"{x.get('minutes', 45)} minutes, from your study plan. Open Study and press Start.", "x-office-calendar")
 
 
-def main():
-    if C.single_instance("reminders") is None:
-        return
-    start = time.time()
-    last = {"water": start, "stand": start}
-    given = set()                   # medicines already reminded today: "YYYY-MM-DD HH:MM name"
-    quiet_set = False
-    while True:
+class Reminders:
+    """One check (run it twice a minute). The message bar's process runs it, so VELTHON keeps one helper in memory."""
+
+    def __init__(self):
+        self.last = {"water": time.time(), "stand": time.time()}
+        self.given = set()          # already reminded: "YYYY-MM-DD HH:MM what"
+        self.quiet_set = False
+
+    def tick(self):
+        try:
+            self.check()
+        except Exception:
+            pass
+        return True
+
+    def check(self):
+        last, given = self.last, self.given
         s = C.settings()
         now = time.localtime()
         hhmm = time.strftime("%H:%M", now)
@@ -89,10 +98,22 @@ def main():
             study_reminders(now, given)
         except Exception:
             pass
+        if len(given) > 500:
+            today = time.strftime("%Y-%m-%d", now)
+            self.given = {g for g in given if g.startswith(today)}
         q = C.quiet_now()
-        if q != quiet_set:          # quiet hours: notifications stay quiet (medicines still come: they are urgent)
+        if q != self.quiet_set:     # quiet hours: notifications stay quiet (medicines still come: they are urgent)
             dnd(q)
-            quiet_set = q
+            self.quiet_set = q
+
+
+def main():
+    """On its own (older sessions): the same checks in a loop."""
+    if C.single_instance("reminders") is None:
+        return
+    r = Reminders()
+    while True:
+        r.tick()
         time.sleep(30)
 
 

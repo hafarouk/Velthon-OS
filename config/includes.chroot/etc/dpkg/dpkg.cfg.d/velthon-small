@@ -1,6 +1,7 @@
-# VELTHON on small disks: no manuals or long documentation (licence files are kept)
-path-exclude /usr/share/man/*
-path-exclude /usr/share/info/*
-path-exclude /usr/share/doc/*
-path-include /usr/share/doc/*/copyright
-path-include /usr/share/doc/*/changelog.Debian.gz
+# VELTHON keeps laptops with 16 GB disks roomy: no manuals or long documentation are unpacked by updates or new apps.
+# Licence files (copyright) always stay; Settings › Legal and licences reads them.
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright
+path-exclude=/usr/share/man/*
+path-exclude=/usr/share/info/*
+path-exclude=/usr/share/lintian/*

@@ -199,3 +199,18 @@ fi
 # --- Python bytecode so VELTHON apps start faster
 python3 -m compileall -q /usr/lib/velthon || true
 exit 0
+
+# --- space: manuals and long documentation off the image (licence files stay; /etc/dpkg/dpkg.cfg.d/velthon-small keeps
+# updates from bringing them back). About 100 MB on the image and on every installed laptop.
+du -sm /usr/share/doc /usr/share/man /usr/share/info 2>/dev/null
+find /usr/share/doc -type f ! -name copyright ! -name 'changelog.Debian.gz' -delete 2>/dev/null || true
+find /usr/share/doc -type f -name 'changelog.Debian.gz' -delete 2>/dev/null || true
+rm -rf /usr/share/man/* /usr/share/info/* /usr/share/lintian/* 2>/dev/null || true
+# a text-to-speech service nothing in VELTHON uses (VELTHON AI reads aloud with espeak-ng directly): only removed when
+# removing it takes nothing else along
+SPEECH="speech-dispatcher speech-dispatcher-audio-plugins speech-dispatcher-espeak-ng libflite1"
+gone=$(apt-get -s purge $SPEECH 2>/dev/null | awk '/^Purg /{print $2}')
+extra=$(echo "$gone" | grep -vxE 'speech-dispatcher.*|libflite1|python3-speechd|sound-icons|libspeechd2' || true)
+if [ -n "$gone" ] && [ -z "$extra" ]; then apt-get purge -y $SPEECH >/dev/null 2>&1 && echo "removed: $gone"; else echo "speech service kept: $extra"; fi
+du -sm /usr/share/doc 2>/dev/null
+

@@ -30,3 +30,10 @@ Weather card: a small moving weather symbol (sun, clouds, rain, snow, storm, fog
 Location: fresh Wi-Fi scan for a precise place; when only the internet address is known, the card says so and one click sets your city
 Faster: Start is loaded at sign-in and opens at once; Settings stays ready after you close it and reopens instantly
 All Apps: two styles, Simple style and Desk style, both with Recent, calendar and what's next on the side; the folder list is gone from the Style menu
+Installing VELTHON works on any Wi-Fi or with no internet at all (the start-up menu now comes from the USB stick)
+New VELTHON Setup look: full screen, a slideshow of what VELTHON does, Install alongside Windows lists both at start-up
+The desktop clock and lock screen show AM/PM in 12-hour time
+My Desktop AI sits beside your windows with an orange line between them; the desktop cards move over for it
+Study (Student mode): your timetable from a photo, exam and homework countdowns, a study plan made for you, and reminders
+Lock screen: a line for your mode underlined in gold, and the weather moving for a few seconds
+Lighter: about 50 MB less memory in use, and no manuals taking disk space

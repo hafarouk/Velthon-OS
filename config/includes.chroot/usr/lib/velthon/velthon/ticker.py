@@ -272,6 +272,10 @@ def main():
     if not lock:
         return
     t = Ticker()
+    if "--with-reminders" in sys.argv:          # water, stand up, medicines, quiet hours and Study, in this process
+        from velthon import reminders
+        r = reminders.Reminders()
+        GLib.timeout_add_seconds(30, r.tick)
     if os.environ.get("VELTHON_TEST_TICKER_EDIT"):      # laptop test: show the writing panel
         GLib.timeout_add(800, lambda: (t.edit(), False)[1])
     Gtk.main()
