@@ -51,6 +51,15 @@ class Clock(Gtk.DrawingArea):
             self._k = (1000 * self.px / max(1, ink.height), ink.y * self.px / max(1, ink.height))
         return self._k
 
+    def set_px(self, px):
+        """Resize the digits (the desktop shrinks the clock when folders need the room)."""
+        px = int(px)
+        if px == self.px:
+            return
+        self.px, self.line, self._k = px, max(5, round(px / 34)), None
+        t, self.text = self.text, None
+        self.set_text(t or "")
+
     def cut_y(self):
         return round(self.px * CUT) if self.look == "line" else self.px
 

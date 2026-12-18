@@ -153,6 +153,7 @@ class Home(Gtk.Window):
         self.today_end = self.today.get_margin_end() if self.today is not None else 0
         self.watch_panel()
         GLib.timeout_add(700, self.watch_panel)
+        GLib.timeout_add(1000, self.fit_desktop)
         self.tick()
         GLib.timeout_add_seconds(15, self.tick)
         self.cache = None
@@ -243,6 +244,7 @@ class Home(Gtk.Window):
         except Exception:
             hgt = 768
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.vc_box = box
         box.set_halign(Gtk.Align.FILL)
         box.set_valign(Gtk.Align.START)
         box.set_margin_top(int(hgt * 0.13))
@@ -515,6 +517,33 @@ class Home(Gtk.Window):
             self.today.refresh(w)
         self.tick()
         return False
+
+    def fit_desktop(self):
+        """Keep the clock and the desktop folders apart: when folders (or My Desktop AI) take the room, the clock
+        gets smaller (down to 60%), and it grows back when the room returns. Checked once a second; nothing moves
+        unless it would overlap."""
+        try:
+            clock, items = self.vc_clock, self.items
+            if not clock.get_mapped() or not items.get_mapped() or not items.flow.get_children():
+                want = self.clock_px()
+            else:
+                cx = clock.translate_coordinates(self, 0, 0)[0]
+                fx = items.flow.translate_coordinates(self, 0, 0)[0]
+                cy, ch = clock.translate_coordinates(self, 0, 0)[1], clock.get_allocated_height()
+                fy = items.flow.translate_coordinates(self, 0, 0)[1]
+                fh = items.flow.get_allocated_height()
+                full = self.clock_px()
+                if fy > cy + ch or fy + fh < cy:          # folders are not beside the clock: full size
+                    want = full
+                else:
+                    room = fx - 32 - cx                     # width the clock may use, with a gap before the folders
+                    k = clock.text_w / max(1, clock.px)     # clock width per pixel of digit height
+                    want = max(int(full * 0.6), min(full, int(room / max(0.1, k))))
+            if abs(want - self.vc_clock.px) >= 4 or want == self.clock_px() != self.vc_clock.px:
+                self.vc_clock.set_px(want)
+        except Exception:
+            pass
+        return True
 
     def watch_panel(self):
         """My Desktop AI takes the right side of the screen: the Today cards and desktop folders make room for it."""
