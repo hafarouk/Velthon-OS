@@ -52,25 +52,34 @@ class TrashItem(Gtk.EventBox):
         self.connect("button-press-event", self.on_click)
         self.set_tooltip_text("Trash: drop files here; double-click to open, right-click to empty")
         self.pix = C.vicon_pixbuf("Trash", self.SIZE, C.icon_color())
-        try:
-            self.mon = Gio.File.new_for_uri("trash:///").monitor_directory(Gio.FileMonitorFlags.NONE, None)
-            self.mon.connect("changed", lambda *_: GLib.timeout_add(300, self.update))
-        except Exception:
-            self.mon = None
+        self.mons = []
+        tf = os.path.expanduser("~/.local/share/Trash/files")
+        os.makedirs(tf, exist_ok=True)
+        for f in (Gio.File.new_for_path(tf), Gio.File.new_for_uri("trash:///")):
+            try:
+                m = f.monitor_directory(Gio.FileMonitorFlags.NONE, None)
+                m.connect("changed", lambda *_: GLib.timeout_add(300, self.update))
+                self.mons.append(m)
+            except Exception:
+                pass
         self.update()
         GLib.timeout_add_seconds(20, lambda: (self.update(), True)[1])
         GLib.timeout_add_seconds(45, self.nudge)
 
     def items(self):
+        """What's in the Trash: your own Trash folder, counted directly (it doesn't need any helper running), or the
+        system's count when that is bigger (Trash on other drives)."""
+        n = 0
+        try:
+            n = len(os.listdir(os.path.expanduser("~/.local/share/Trash/files")))
+        except OSError:
+            pass
         try:
             info = Gio.File.new_for_uri("trash:///").query_info("trash::item-count", Gio.FileQueryInfoFlags.NONE, None)
-            return int(info.get_attribute_uint32("trash::item-count"))
+            n = max(n, int(info.get_attribute_uint32("trash::item-count")))
         except Exception:
-            d = os.path.expanduser("~/.local/share/Trash/files")
-            try:
-                return len(os.listdir(d))
-            except OSError:
-                return 0
+            pass
+        return n
 
     def update(self):
         n = self.items()

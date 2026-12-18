@@ -2,9 +2,5 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
-Installing VELTHON works on any Wi-Fi or offline, with a new VELTHON Setup look and Install alongside Windows
-Study for students: timetable from a photo, exam countdowns, a study plan and reminders
-SD card for apps when the laptop is nearly full, with a warning if the card is taken out
-Weather updates every 5 minutes; rain, snow or sun plays for a few seconds, every 30 minutes or when it changes
-This week under the weather: tap a day to see its holidays and events; My Desktop AI sits beside your windows
-Update checks are exact now, and these notes are short; lighter on memory and disk
+The desktop Trash shows how many items it holds and wiggles when it needs emptying
+VELTHON Setup opens full screen

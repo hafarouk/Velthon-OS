@@ -2,7 +2,7 @@
 componentName:  velthon
 welcomeStyleCalamares:   true
 welcomeExpandingLogo:   true
-windowExpanding:    fullscreen
+windowExpanding:    normal
 windowSize: 1100px,700px
 windowPlacement: center
 sidebar: widget

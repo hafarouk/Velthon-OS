@@ -95,7 +95,7 @@
   <windowRules>
     <windowRule identifier="velthon-settings" serverDecoration="yes"/>
     <!-- the installer fills the screen on laptops, so its Back, Next and Install buttons are always on screen -->
-    <windowRule identifier="*calamares*" serverDecoration="no"/>
+    <windowRule identifier="*calamares*" serverDecoration="no"><action name="ToggleFullscreen"/></windowRule>
     <windowRule title="*Installer*" serverDecoration="no"/>
   </windowRules>
 </labwc_config>
