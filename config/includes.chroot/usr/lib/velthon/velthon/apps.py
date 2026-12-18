@@ -74,6 +74,10 @@ class App(Gtk.Window):
         .ap-dot {{ color: {t['accent']}; font-size: 9px; }}
         .ap-tab {{ color: {t['muted']}; background: transparent; border: none; box-shadow: none; padding: 6px 14px; border-radius: 10px; }}
         .ap-tab.on {{ color: {t['ink']}; background: {t['accent']}; }}
+        /* text on gold is always dark (a general button rule made it white on pale gold) */
+        .ap-btn label, .ap-btn, .ap-day.today label, .ap-day.today, .ap-tab.on label {{ color: {t['ink']}; }}
+        .ap-btn2 label, .ap-tab label {{ color: inherit; }}
+        .ap-day label {{ color: inherit; }}
         textview, textview text {{ background: {t['bg']}; color: {t['text']}; font-size: 13px; }}
         textview {{ padding: 18px; }}
         list {{ background: transparent; }}
