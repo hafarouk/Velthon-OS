@@ -476,9 +476,10 @@ vset "today_note='Pick up the passport photos before Friday'"; sleep 6
 shot 44_desktop_folders 2
 # Today cards: every card on (month, to-do, timer, world clock, battery too), then back to the usual ones
 mkdir -p "$HOME/.local/share/velthon"; echo '["Buy printer paper","Call the school"]' > "$HOME/.local/share/velthon/todo.json"
-vset "today_cards=['ask','weather','upnext','month','todo','timer','world','battery','note','indicators']"; sleep 6
+vset "today_cards=['ask','weather','week','upnext','month','todo','timer','world','battery','note','indicators']"; sleep 6
 shot 53_today_all_cards 2
-vset "today_cards=['ask','weather','upnext','note','indicators']"; sleep 3
+vset "today_cards=['ask','weather','week','upnext','note','indicators']"; sleep 6
+shot 53b_today_this_week 2
 # VELTHON AI actions (no AI service needed: the answer below stands in for one)
 python3 -c "
 import sys; sys.path.insert(0, '/usr/lib/velthon')

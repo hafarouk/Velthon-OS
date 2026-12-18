@@ -11,7 +11,7 @@ import sys
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from velthon import common as C  # noqa: E402
 
@@ -147,7 +147,7 @@ class Today(Gtk.Box):
         for key in card_list():
             w = built.get(key)
             if w is None:
-                maker = {"month": MonthCard, "todo": TodoCard, "timer": TimerCard, "world": WorldCard, "battery": BatteryCard,
+                maker = {"week": WeekCard, "month": MonthCard, "todo": TodoCard, "timer": TimerCard, "world": WorldCard, "battery": BatteryCard,
                          "study": StudyCard}.get(key)
                 if not maker:
                     continue
@@ -292,9 +292,9 @@ class Today(Gtk.Box):
 
 # ------------------------------------------------------------------ cards you can add (Edit cards)
 CARDS = [("ask", "Ask AI (named after the AI you pick)"), ("weather", "Weather"), ("upnext", "Up next"), ("note", "Important note"),
-         ("indicators", "Indicators"), ("month", "Month calendar"), ("todo", "To-do list"), ("timer", "Timer"),
+         ("indicators", "Indicators"), ("week", "This week (tap a day for its events)"), ("month", "Month calendar"), ("todo", "To-do list"), ("timer", "Timer"),
          ("world", "World clock"), ("battery", "Battery"), ("study", "Study: next class and exam countdown")]
-DEFAULT_CARDS = ["ask", "weather", "upnext", "note", "indicators"]
+DEFAULT_CARDS = ["ask", "weather", "week", "upnext", "note", "indicators"]
 CITIES = {"Toronto": "America/Toronto", "New York": "America/New_York", "Vancouver": "America/Vancouver",
           "Los Angeles": "America/Los_Angeles", "Mexico City": "America/Mexico_City", "São Paulo": "America/Sao_Paulo",
           "London": "Europe/London", "Paris": "Europe/Paris", "Berlin": "Europe/Berlin", "Istanbul": "Europe/Istanbul",
@@ -308,7 +308,15 @@ TIMER_FILE = os.path.expanduser("~/.cache/velthon/timer-end")
 def card_list():
     keys = [k for k, _ in CARDS]
     s = C.settings()
-    got = s.get("today_cards") or (DEFAULT_CARDS[:2] + ["study"] + DEFAULT_CARDS[2:] if s.get("mode") == "student" else DEFAULT_CARDS)
+    got = list(s.get("today_cards") or (DEFAULT_CARDS[:2] + ["study"] + DEFAULT_CARDS[2:] if s.get("mode") == "student" else DEFAULT_CARDS))
+    if not s.get("week_card_moved"):
+        # this week sits right under the weather (it takes the month card's place)
+        got = [k for k in got if k not in ("month", "week")]
+        got.insert(got.index("weather") + 1 if "weather" in got else 0, "week")
+        try:
+            C.save(today_cards=got, week_card_moved=True)
+        except Exception:
+            pass
     return [k for k in got if k in keys]
 
 
@@ -407,6 +415,130 @@ class MonthCard(Card):
                     lab.get_style_context().add_class("td-busy")
                 self.grid.attach(lab, i, r + 1, 1, 1)
         self.grid.show_all()
+
+
+class WeekCard(Card):
+    """This week, Monday to Sunday: a coloured dot under each day with something on (public holidays, your
+    calendar's events, classes and exams). Tap a day to see what's on it, each with what kind it is."""
+
+    def __init__(self):
+        super().__init__("This week", "Calendar")
+        t = C.theme()
+        C.apply_css(f"""
+        .wk-day {{ background: transparent; border: none; box-shadow: none; padding: 4px 0; border-radius: 12px; min-width: 0; }}
+        .wk-day:hover {{ background: rgba(255,255,255,0.08); }}
+        .wk-name {{ color: rgba(255,255,255,0.55); font-size: 11px; }}
+        .wk-num {{ color: rgba(255,255,255,0.92); font-size: 15px; }}
+        .wk-sel {{ background: alpha({t['accent']}, 0.22); }}
+        .wk-today .wk-num {{ color: {t['accent']}; }}
+        .wk-kind {{ color: rgba(255,255,255,0.55); font-size: 11px; }}
+        .wk-link {{ background: transparent; border: none; box-shadow: none; padding: 0; min-height: 0; }}
+        .wk-link label {{ color: {t['accent']}; font-size: 12px; }}
+        """)
+        if light_wallpaper():
+            C.apply_css(".wk-name, .wk-kind { color: rgba(21,19,15,0.55); } .wk-num { color: #15130F; }"
+                        " .wk-day:hover { background: rgba(0,0,0,0.06); }")
+        self.strip = Gtk.Box(spacing=2, homogeneous=True)
+        self.box.pack_start(self.strip, False, False, 0)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        self.list.set_margin_top(4)
+        self.box.pack_start(self.list, False, False, 0)
+        link = Gtk.Button(label="Open Calendar ›")
+        link.get_style_context().add_class("wk-link")
+        link.set_halign(Gtk.Align.END)
+        link.connect("clicked", lambda *_: C.run("velthon-calendar"))
+        self.box.pack_start(link, False, False, 0)
+        self.sel = datetime.date.today()
+        self.refresh()
+        GLib.timeout_add_seconds(300, lambda: (self.refresh(), True)[1])
+
+    def events(self, day):
+        try:
+            from velthon import calevents
+            return calevents.on(day)
+        except Exception:
+            return []
+
+    def refresh(self):
+        from velthon import calevents
+        today = datetime.date.today()
+        if self.sel < today - datetime.timedelta(days=today.weekday()) or self.sel > today + datetime.timedelta(days=6 - today.weekday()):
+            self.sel = today                   # a new week began
+        for c in self.strip.get_children():
+            self.strip.remove(c)
+        monday = today - datetime.timedelta(days=today.weekday())
+        for i in range(7):
+            day = monday + datetime.timedelta(days=i)
+            evs = self.events(day)
+            b = Gtk.Button()
+            b.get_style_context().add_class("wk-day")
+            if day == self.sel:
+                b.get_style_context().add_class("wk-sel")
+            if day == today:
+                b.get_style_context().add_class("wk-today")
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            v.pack_start(_label(day.strftime("%a")[:2], "wk-name", 0.5), False, False, 0)
+            v.pack_start(_label(str(day.day), "wk-num", 0.5), False, False, 0)
+            cols = []
+            for e in evs:                       # one dot per kind of thing on that day, up to three
+                col = calevents.color(e["status"])
+                if col not in cols:
+                    cols.append(col)
+            dots = Gtk.DrawingArea()
+            dots.set_size_request(-1, 6)
+            dots.connect("draw", self.draw_dots, cols[:3])
+            v.pack_start(dots, False, False, 0)
+            b.add(v)
+            b.set_tooltip_text(day.strftime("%A, %B %-d") + (f": {len(evs)} on" if evs else ""))
+            b.connect("clicked", lambda _b, d=day: self.pick(d))
+            self.strip.pack_start(b, True, True, 0)
+        self.strip.show_all()
+        self.fill_list()
+
+    @staticmethod
+    def draw_dots(w, cr, cols):
+        if not cols:
+            return
+        W = w.get_allocated_width()
+        x = W / 2 - (len(cols) - 1) * 4
+        for c in cols:
+            rgba = Gdk.RGBA()
+            rgba.parse(c)
+            cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 1)
+            cr.arc(x, 3, 2.6, 0, 6.3)
+            cr.fill()
+            x += 8
+
+    def pick(self, day):
+        self.sel = day
+        self.refresh()
+
+    def fill_list(self):
+        from velthon import calevents
+        for c in self.list.get_children():
+            self.list.remove(c)
+        day = self.sel
+        evs = self.events(day)
+        name = "Today" if day == datetime.date.today() else day.strftime("%A")
+        if not evs:
+            self.list.pack_start(_label(f"Nothing on {name.lower() if name == 'Today' else name}.", "td-sub"), False, False, 0)
+        for e in evs[:5]:
+            row = Gtk.Box(spacing=8)
+            dot = Gtk.DrawingArea()
+            dot.set_size_request(8, 8)
+            dot.set_valign(Gtk.Align.CENTER)
+            dot.connect("draw", self.draw_dots, [calevents.color(e["status"])])
+            row.pack_start(dot, False, False, 0)
+            if e.get("time"):
+                row.pack_start(_label(e["time"], "td-when"), False, False, 0)
+            t = _label(e.get("title", ""), "td-txt")
+            t.set_ellipsize(Pango.EllipsizeMode.END)
+            row.pack_start(t, True, True, 0)
+            row.pack_end(_label(calevents.name(e["status"]), "wk-kind"), False, False, 0)
+            self.list.pack_start(row, False, False, 0)
+        if len(evs) > 5:
+            self.list.pack_start(_label(f"+{len(evs) - 5} more in Calendar", "td-sub"), False, False, 0)
+        self.list.show_all()
 
 
 class TodoCard(Card):
