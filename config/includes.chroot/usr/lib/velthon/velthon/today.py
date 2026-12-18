@@ -301,6 +301,7 @@ CITIES = {"Toronto": "America/Toronto", "New York": "America/New_York", "Vancouv
           "Cairo": "Africa/Cairo", "Johannesburg": "Africa/Johannesburg", "Riyadh": "Asia/Riyadh", "Dubai": "Asia/Dubai",
           "Mumbai": "Asia/Kolkata", "Singapore": "Asia/Singapore", "Beijing": "Asia/Shanghai", "Tokyo": "Asia/Tokyo",
           "Sydney": "Australia/Sydney", "Auckland": "Pacific/Auckland"}
+QUICK_WIDTH = 440 - 70        # the search bar's width, less the row's label
 TODO_FILE = os.path.expanduser("~/.local/share/velthon/todo.json")
 TIMER_FILE = os.path.expanduser("~/.cache/velthon/timer-end")
 
@@ -788,6 +789,7 @@ class Quick(Gtk.Box):
         .qk-chip { background: rgba(12,14,22,0.40); border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; padding: 4px 10px; }
         .qk-chip:hover { background: rgba(255,255,255,0.16); }
         .qk-chip label { color: #FFFFFF; font-size: 12px; }
+        .qk-icon { padding: 8px 0; border-radius: 14px; }
         .qk-hint { color: rgba(255,255,255,0.55); font-size: 12px; }
         """)
         if light_wallpaper():
@@ -823,18 +825,22 @@ class Quick(Gtk.Box):
                                 ("Settings", "Settings", ["velthon-settings"]), ("AllApps", "Personal", personal_cmd),
                                 ("Document", "Work", work_cmd),
                                 ("Power", "Power", ["velthon-session", "power"])):
+            # icons only (the name shows when you point at it); the row is as wide as the search bar above
             b = Gtk.Button()
             b.get_style_context().add_class("v-flat")
-            bx = Gtk.Box(spacing=6)
+            bx = Gtk.Box()
             bx.get_style_context().add_class("qk-chip")
-            bx.pack_start(Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(icon, 14, C.theme()["accent"], style="line")), False, False, 0)
-            bx.pack_start(Gtk.Label(label=name), False, False, 0)
+            bx.get_style_context().add_class("qk-icon")
+            img = Gtk.Image.new_from_pixbuf(C.vicon_pixbuf(icon, 18, C.theme()["accent"], style="line"))
+            bx.set_center_widget(img)
             b.add(bx)
             b.connect("clicked", lambda _b, c=cmd: C.run(*c))
-            if cmd and cmd[0] == "dm-tool":
-                b.set_tooltip_text("Opens the sign-in screen: choose your " + ("work" if name == "Work" else "personal")
-                                   + " space. This one stays open.")
-            q.pack_start(b, False, False, 0)
+            b.set_tooltip_text(name.replace("\u2011", "-") if not (cmd and cmd[0] == "dm-tool") else
+                               name + ": opens the sign-in screen to choose your " + ("work" if name == "Work" else "personal")
+                               + " space. This one stays open.")
+            q.pack_start(b, True, True, 0)
+        q.set_homogeneous(True)
+        q.set_size_request(QUICK_WIDTH, -1)
         self.refresh()
         GLib.timeout_add_seconds(20, lambda: (self.refresh(), True)[1])
 

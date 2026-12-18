@@ -147,6 +147,8 @@ class Home(Gtk.Window):
         self.add(overlay)
         self.show_all()
         self.apply_clock_style(pill)
+        self.items.on_refresh = self.refresh_all          # right-click the desktop › Refresh
+        GLib.timeout_add_seconds(300, lambda: (self.refresh_all(quiet=True), True)[1])   # and quietly every 5 minutes
         self.panel_w = 0
         self.today_end = self.today.get_margin_end() if self.today is not None else 0
         self.watch_panel()
@@ -307,7 +309,8 @@ class Home(Gtk.Window):
         self.vc_holder.set_margin_top(28)
         box.pack_start(self.vc_holder, False, False, 0)
         if C.settings().get("desktop_today", True):
-            box.pack_start(today.Quick(), False, False, 0)     # Recent, VIP, Quick settings, Personal and Work
+            self.quick = today.Quick()
+            box.pack_start(self.quick, False, False, 0)     # Recent, VIP, Quick settings, Personal and Work
         return box
 
     def apply_clock_style(self, pill):
@@ -469,6 +472,26 @@ class Home(Gtk.Window):
         self.fx.step()
         self.area.queue_draw()
         return True
+
+    def refresh_all(self, quiet=False):
+        """Everything on the desktop again: weather, events, cards, desktop files, the clock line."""
+        if not quiet:
+            C.refresh_weather(self.got_weather)     # (the 5-minute timer fetches the weather on its own)
+        today = getattr(self, "today", None)
+        if today is not None:
+            for w in [today] + list(getattr(today, "extra", [])):
+                try:
+                    w.refresh(None) if w is today else w.refresh()
+                except Exception:
+                    pass
+        if getattr(self, "quick", None) is not None:
+            self.quick.refresh()
+        try:
+            self.items.refresh()
+        except Exception:
+            pass
+        self.tick()
+        return False
 
     def fx_again(self):
         """Every 30 minutes: the weather plays again for a few seconds, if it is still raining, snowing…"""

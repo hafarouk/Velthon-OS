@@ -233,6 +233,12 @@ class DesktopItems(Gtk.Box):
 
 def desktop_menu(items, e):
     m = Gtk.Menu()
+    refresh = getattr(items, "on_refresh", None)
+    if refresh:
+        it = Gtk.MenuItem(label="Refresh")
+        it.connect("activate", lambda *_: refresh())
+        m.append(it)
+        m.append(Gtk.SeparatorMenuItem())
     for label, fn in (("New folder", items.new_folder),
                       ("Open the Desktop folder", lambda *_: subprocess.Popen(["xdg-open", items.dir], start_new_session=True)),
                       ("Change wallpaper…", lambda *_: C.run("velthon-settings", "appearance")),
