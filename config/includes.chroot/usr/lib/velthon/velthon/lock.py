@@ -35,6 +35,8 @@ import cairo  # noqa: E402
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 from velthon import clockface  # noqa: E402
+from velthon import quotes  # noqa: E402
+from velthon import weatherfx  # noqa: E402
 
 GLib.set_prgname("velthon-lock")
 PREVIEW = "--preview" in sys.argv
@@ -50,6 +52,9 @@ CSS = f"""
 .lk-sep {{ color: {GOLD}; font-size: 18px; font-weight: 300; margin: 0 12px; }}
 .lk-when {{ color: {GOLD}; font-size: 17px; font-weight: 400; }}
 .lk-what {{ color: rgba(255,255,255,0.94); font-size: 17px; }}
+.lk-ampm {{ color: {GOLD}; font-size: 34px; font-weight: 300; }}
+.lk-quote {{ color: rgba(255,255,255,0.90); font-size: 19px; font-weight: 300; padding-bottom: 8px;
+             border-bottom: 2px solid {GOLD}; }}
 .lk-name {{ color: #FFFFFF; font-size: 16px; font-weight: 400; }}
 .lk-sub {{ color: rgba(255,255,255,0.55); font-size: 12px; }}
 .lk-entry {{ background: rgba(255,255,255,0.08); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22);
@@ -207,6 +212,22 @@ class LockView(Gtk.Overlay):
         bg = Gtk.DrawingArea()
         bg.connect("draw", self.paint)
         self.add(bg)
+        self.bg = bg
+        # the weather outside, moving across the lock screen for a little while (again when you touch a key or the
+        # mouse), then still, so a locked laptop doesn't spend its battery on it
+        self.fx = None
+        if main and weatherfx.enabled():
+            try:
+                self.fx = weatherfx.Fx()
+                self.fx.set_weather(self.weather)
+            except Exception:
+                self.fx = None
+        self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
+        self._fx_timer = None
+        if self.fx is not None:
+            bg.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
+            self.connect("motion-notify-event", lambda *_: self.wake_fx())
+            self.fx_start()
         if not main:          # second screens: navy only
             return
         try:
@@ -219,9 +240,18 @@ class LockView(Gtk.Overlay):
         col.set_valign(Gtk.Align.CENTER)
         col.set_margin_start(max(48, int(sw * 0.075)))
         col.set_margin_bottom(int(sh * 0.04))
-        self.clock = clockface.Clock(int(max(120, min(300, sh * 0.27))), line_to_edge=False)
+        size = int(max(120, min(300, sh * 0.27)))
+        self.clock = clockface.Clock(size, line_to_edge=False)
         self.clock.set_halign(Gtk.Align.START)
-        col.pack_start(self.clock, False, False, 0)
+        crow = Gtk.Box(spacing=16)
+        crow.set_halign(Gtk.Align.START)
+        crow.pack_start(self.clock, False, False, 0)
+        self.ampm = Gtk.Label()                          # AM / PM beside the digits in 12-hour time
+        self.ampm.get_style_context().add_class("lk-ampm")
+        self.ampm.set_valign(Gtk.Align.START)
+        self.ampm.set_margin_top(int(size * 0.14))
+        crow.pack_start(self.ampm, False, False, 0)
+        col.pack_start(crow, False, False, 0)
 
         # under the line, small: date and weather | Wi-Fi | battery
         info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -259,6 +289,15 @@ class LockView(Gtk.Overlay):
         info.pack_start(self.ev, False, False, 0)
         col.pack_start(info, False, False, 0)
         info.connect("size-allocate", lambda w, r: GLib.idle_add(self.clock.set_line_width, r.width))
+        # a line for your profile (Work, Study, Everyday, Web & media), underlined in gold: the same one the message
+        # bar and the screensaver show
+        self.quote = Gtk.Label(xalign=0)
+        self.quote.set_line_wrap(True)
+        self.quote.set_max_width_chars(52)
+        self.quote.set_halign(Gtk.Align.START)
+        self.quote.get_style_context().add_class("lk-quote")
+        self.quote.set_margin_top(22)
+        col.pack_start(self.quote, False, False, 0)
 
         # who is signed in, and the password
         who = Gtk.Box(spacing=12)
@@ -367,16 +406,56 @@ class LockView(Gtk.Overlay):
         r.add_color_stop_rgba(1, 0.25, 0.38, 0.70, 0.0)
         cr.set_source(r)
         cr.paint()
+        if self.fx is not None and self._fx_timer:
+            try:
+                self.fx.draw(cr, a.width, a.height)
+            except Exception:
+                self.fx = None
         return False
 
     def got_weather(self, w):
         if w:
             self.weather = w
+            if self.fx is not None:
+                self.fx.set_weather(w)
+                self.fx_start()
         self.tick()
         return False
 
+    # ---------------------------------------------------------- moving weather
+    def fx_start(self):
+        if self.fx is None or self._fx_timer or not self.fx.moving():
+            return
+        f = weatherfx.fps()
+        if self.fx.kind in ("fog", "hot"):
+            f = min(f, 8)
+        self._fx_timer = GLib.timeout_add(int(1000 / f), self.fx_tick)
+
+    def fx_tick(self):
+        if time.time() > self.fx_until and not weatherfx.always():
+            self._fx_timer = None
+            self.bg.queue_draw()
+            return False
+        self.fx.step()
+        self.bg.queue_draw()
+        return True
+
+    def wake_fx(self):
+        if self.fx is not None:
+            self.fx_until = time.time() + weatherfx.BRIEF_SECONDS
+            self.fx_start()
+        return False
+
     def tick(self):
-        self.clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
+        h24 = C.settings().get("clock24")
+        self.clock.set_text(time.strftime("%H:%M" if h24 else "%-I:%M"))
+        self.ampm.set_text("" if h24 else time.strftime("%p").upper())
+        try:
+            q = quotes.current()
+        except Exception:
+            q = ""
+        self.quote.set_text(q)
+        self.quote.set_visible(bool(q) and C.settings().get("lock_quote", True))
         w = self.weather
         wx = f"{w['temp']}°  {C.weather_label(w['code'])}" if w else ""
         self.date.set_text(time.strftime("%a, %b %-d") + (f"  ·  {wx}" if wx else ""))
@@ -401,6 +480,7 @@ class LockView(Gtk.Overlay):
         return True
 
     def on_key(self, w, e):
+        self.wake_fx()
         # Enter unlocks however the keyboard sends it (some on-screen and virtual keyboards send a bare CR)
         if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter) or (e.string or "") in ("\r", "\n"):
             self.try_unlock()

@@ -514,7 +514,7 @@ pkill -f velthon/study.py; velthon-study exams >/dev/null 2>>$O/study-app.log & 
 pkill -f velthon/study.py; velthon-study plan >/dev/null 2>>$O/study-app.log & sleep 4; shot 59c_study_plan 1; pkill -f velthon/study.py
 grep -q Traceback $O/study-app.log && { log "FAIL Study app"; cat $O/study-app.log >> $O/report.txt; } || true
 # My Desktop AI beside the desktop: an orange line between them, the Today cards move over, AM/PM by the clock
-vset 'clock24=false'
+vset 'clock24=False'
 velthon-desktop-ai >/dev/null 2>$O/aipanel.log & sleep 8
 [ -f "${XDG_RUNTIME_DIR:-/tmp}/velthon-aipanel" ] && log "OK Desktop AI panel takes its own side of the screen" || log "FAIL Desktop AI panel room"
 shot 58_ai_panel_split 2; pkill -f velthon/aipanel.py; sleep 2
@@ -670,7 +670,13 @@ wlrctl pointer move -2000 -2000 2>/dev/null; wlrctl pointer move 520 300 2>/dev/
 shot 49_files_hover 3; pkill -x thunar; rm -f "$HOME/Documents/hover-test.txt"
 log "== lock screen"
 # the VELTHON lock screen (the launcher's look) as a picture, then the real lock: wrong password, then the right one
+wtype -k Escape 2>/dev/null; sleep 1        # nothing left open over the lock screen
 VELTHON_LOCK_PREVIEW_S=8 velthon-lock --preview >$O/lock-preview.log 2>&1 & shot 40_lock_screen 5; sleep 4; pkill -f "lock.py --preview"
+# lock screen with rain moving and the Student line (underlined), AM/PM by the clock
+vset "weather_fx_preview='rain', weather_fx_preview_until=$(( $(date +%s) + 120 )), clock24=False, mode='student'"
+VELTHON_LOCK_PREVIEW_S=8 velthon-lock --preview >>$O/lock-preview.log 2>&1 & shot 40b_lock_rain_quote 5; sleep 4; pkill -f "lock.py --preview"
+vset "weather_fx_preview=None, mode='everyday'"
+grep -q Traceback $O/lock-preview.log && { log "FAIL lock screen"; cat $O/lock-preview.log >> $O/report.txt; } || true
 { dpkg -l gir1.2-gtksessionlock-0.1 libgtk-session-lock0 | tail -2; labwc --version; python3 -c "import gi; gi.require_version('Gtk','3.0'); gi.require_version('GtkSessionLock','0.1'); from gi.repository import Gtk, GtkSessionLock; print('session lock supported:', GtkSessionLock.is_supported())"; } > $O/lock-check.log 2>&1
 velthon-session lock; sleep 3; cp "$HOME/.cache/velthon/lock.log" $O/lock.log 2>/dev/null
 if pgrep -f velthon/lock.py >/dev/null && ! pgrep -x swaylock >/dev/null; then log "OK lock: VELTHON lock screen holds the session lock"
