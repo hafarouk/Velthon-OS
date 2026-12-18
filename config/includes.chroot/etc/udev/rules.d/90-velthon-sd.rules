@@ -1,0 +1,4 @@
+# VELTHON: an SD card used for apps (label VELTHON-SD). Put back in: its apps are connected again.
+# Taken out: they are disconnected cleanly (no stuck reads), and the desktop shows a notice.
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="VELTHON-SD", RUN+="/usr/bin/systemctl start --no-block velthon-sd@add.service"
+ACTION=="remove", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="VELTHON-SD", RUN+="/usr/bin/systemctl start --no-block velthon-sd@remove.service"

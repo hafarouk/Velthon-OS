@@ -320,6 +320,17 @@ case "$1" in
             printf 'UUID=%s\nDEVICE=%s\nDIRS=%s\n' "$uuid" "$dev" "$moved" > /etc/velthon/sd.conf
             systemctl daemon-reload 2>/dev/null || true
             echo "ADOPTED $dev" ;;
+  sd-add)       # the card is back: connect it and its apps again (udev, label VELTHON-SD)
+            [ -f /etc/velthon/sd.conf ] || exit 0
+            mountpoint -q /var/lib/velthon/sd || mount /var/lib/velthon/sd || exit 4
+            grep ' none bind,.* # velthon-sd$' /etc/fstab | while read -r t d rest; do
+              mountpoint -q "$d" || mount --bind "$t" "$d"
+            done
+            echo "CONNECTED" ;;
+  sd-remove)    # the card was taken out: let go of it cleanly so nothing waits on a missing card
+            grep ' none bind,.* # velthon-sd$' /etc/fstab | while read -r t d rest; do umount -l "$d" 2>/dev/null; done
+            umount -l /var/lib/velthon/sd 2>/dev/null
+            echo "DISCONNECTED" ;;
   sd-release)   # stop using the card for apps: everything comes back to the laptop's disk (when there is room)
             [ -f /etc/velthon/sd.conf ] || { echo "no card in use"; exit 2; }
             M=/var/lib/velthon/sd

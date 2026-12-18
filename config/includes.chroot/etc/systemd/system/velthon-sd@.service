@@ -1,0 +1,7 @@
+[Unit]
+Description=VELTHON: SD card for apps (%i)
+ConditionPathExists=/etc/velthon/sd.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/velthon/velthon-admin sd-%i

@@ -108,3 +108,35 @@ def offer_if_low(settings, save):
               f'"This laptop is nearly full" "Use the {c["kind"]} ({human(c["size"])}) for apps? New apps then go to the card '
               'and the laptop stays fast."); [ "$a" = open ] && velthon-settings storage')
     subprocess.Popen(["sh", "-c", script], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def present():
+    """True when the card in use for apps is in the laptop (None when no card is in use)."""
+    a = adopted()
+    if not a or not a.get("uuid"):
+        return None
+    return os.path.exists(f"/dev/disk/by-uuid/{a['uuid']}")
+
+
+class Watch:
+    """Run twice a minute by the reminders: a notice the moment the card is taken out, and when it is back."""
+
+    def __init__(self):
+        self.was = present()
+
+    def check(self):
+        now = present()
+        if now is None or now == self.was:
+            self.was = now if now is not None else self.was
+            return
+        if now is False:
+            subprocess.Popen(["notify-send", "-a", "VELTHON", "-u", "critical", "-i", "drive-removable-media",
+                              "The SD card was taken out",
+                              "Apps on the card (from App Center, Android, Windows programs, Chrome…) won't open and may look "
+                              "missing until you put it back. Your files on the laptop are fine."],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["notify-send", "-a", "VELTHON", "-i", "drive-removable-media", "The SD card is back",
+                              "Apps on the card open again."], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.was = now
+

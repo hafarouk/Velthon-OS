@@ -276,6 +276,7 @@ def main():
         from velthon import reminders
         r = reminders.Reminders()
         GLib.timeout_add_seconds(30, r.tick)
+        GLib.timeout_add_seconds(3, r.sd_tick)
     if os.environ.get("VELTHON_TEST_TICKER_EDIT"):      # laptop test: show the writing panel
         GLib.timeout_add(800, lambda: (t.edit(), False)[1])
     Gtk.main()

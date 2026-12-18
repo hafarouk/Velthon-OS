@@ -71,6 +71,19 @@ class Reminders:
             pass
         return True
 
+    def sd_tick(self):
+        """Every few seconds: the SD card for apps taken out or put back is said right away."""
+        try:
+            if not hasattr(self, "sd"):
+                from velthon import sdcard
+                self.sd = sdcard.Watch()
+                if self.sd.was is False:
+                    self.sd.was = True       # out already when you sign in: say it once
+            self.sd.check()
+        except Exception:
+            pass
+        return True
+
     def check(self):
         last, given = self.last, self.given
         s = C.settings()
