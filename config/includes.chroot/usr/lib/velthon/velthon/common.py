@@ -1209,17 +1209,57 @@ def restart_pending():
     if not inst:
         return None
     try:
-        # installed after this start began → the laptop still runs the older version until it restarts
-        up = float(open("/proc/uptime").read().split()[0])
-        if os.path.getmtime("/usr/share/velthon/version") > time.time() - up + 30:
-            return inst
-    except (OSError, ValueError):
-        pass
-    try:
+        # the version this start began with (written at boot): different from the installed one → restart needed
         booted = open("/run/velthon-booted-version").read().strip()
         return inst if booted and inst != booted else None
     except OSError:
-        return None
+        pass
+    try:
+        # no note from boot: compare with the boot time itself (btime is wall-clock, so sleep doesn't confuse it;
+        # /proc/uptime leaves sleep out, which made old updates look new on a laptop that sleeps)
+        btime = next(int(l.split()[1]) for l in open("/proc/stat") if l.startswith("btime"))
+        if os.path.getmtime("/usr/share/velthon/version") > btime + 30:
+            return inst
+    except (OSError, ValueError, StopIteration):
+        pass
+    return None
+
+
+def boot_id():
+    try:
+        return open("/proc/sys/kernel/random/boot_id").read().strip()
+    except OSError:
+        return ""
+
+
+def updates_status():
+    """The Software updates line. "Restart to finish" belongs to the start it was written in: after a restart it
+    becomes "You're up to date: VELTHON build N" (unless the update still waits, which restart_pending tells)."""
+    s = settings()
+    text = s.get("updates_status", "")
+    import re
+    m = re.search(r"build (\d+)", text)
+    if m and ("ready" in text or "available" in text.lower()):
+        # "VELTHON build N is ready" once this laptop already runs build N or later (installed another way)
+        try:
+            from velthon import whatsnew
+            run = whatsnew.build(whatsnew.running()).split(".")[0]
+            if run.isdigit() and int(run) >= int(m.group(1)):
+                text = f"You're up to date: VELTHON build {run}."
+                save(updates_status=text, updates_boot=boot_id())
+                return text
+        except Exception:
+            pass
+    if ("restart" in text.lower() or text.startswith("Updates installed")) and s.get("updates_boot") != boot_id() \
+            and not restart_pending():
+        try:
+            from velthon import whatsnew
+            b = whatsnew.build(whatsnew.running()).split(".")[0]
+            text = f"You're up to date: VELTHON build {b}." if b else "You're up to date."
+        except Exception:
+            text = "You're up to date."
+        save(updates_status=text, updates_boot=boot_id())
+    return text
 
 
 def chrome_default():

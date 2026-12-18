@@ -154,7 +154,7 @@ class Power(Gtk.Window):
         self.shut_btn = b
 
         # updates waiting: install them, then restart or shut down (like Windows)
-        if "available" in str(C.settings().get("updates_status", "")).lower() and not live_session():
+        if "available" in str(C.updates_status()).lower() and not live_session():
             ur = Gtk.Box(spacing=10)
             ur.set_halign(Gtk.Align.CENTER)
             for label, after in (("Update and restart", "reboot"), ("Update and shut down", "poweroff")):

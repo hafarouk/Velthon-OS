@@ -905,10 +905,11 @@ class More:
     # ------------------------------------------------------------------ Updates
     def p_updates(self):
         self.clear("Software updates")
-        self.upd_label = Gtk.Label(label=C.settings().get("updates_status", "Check for VELTHON and app updates."), xalign=0)
+        self.upd_label = Gtk.Label(label=C.updates_status() or "Check for VELTHON and app updates.", xalign=0)
         pending = C.restart_pending()
-        if not pending and C.settings().get("updates_status", "").startswith("Updates installed"):
-            pending = "update"           # installed in this session: the restart button is offered whatever else says
+        if not pending and C.updates_status().startswith("Updates installed") \
+                and C.settings().get("updates_boot") == C.boot_id():
+            pending = "update"           # installed in this start: the restart button is offered whatever else says
         self.upd_label.set_line_wrap(True)
         self.upd_label.get_style_context().add_class("st-sub")
         self.row(velthon_version(), None, self.button("Check now", self.check_updates), "Recents")
@@ -985,7 +986,7 @@ class More:
 
     def set_upd(self, text, show_install=False):
         self.upd_label.set_text(text)
-        C.save(updates_status=text)
+        C.save(updates_status=text, updates_boot=C.boot_id())
         self.upd_btn.set_visible(show_install)
 
     def check_updates(self):

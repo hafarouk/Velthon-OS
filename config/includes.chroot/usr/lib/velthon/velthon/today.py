@@ -248,7 +248,7 @@ class Today(Gtk.Box):
             used = 100 - round(100 * mem["MemAvailable"] / mem["MemTotal"])
         except Exception:
             used = 0
-        upd = C.settings().get("updates_status", "")
+        upd = C.updates_status()
         upd_v = "Up to date" if "up to date" in upd.lower() else (upd.split(" update")[0] + " new") if "available" in upd else "Updates"
         if C.restart_pending():
             upd_v = "Restart now"        # the chip opens Software updates, where the Restart now button is
