@@ -604,15 +604,21 @@ def main():
 
     lock.connect("locked", locked)
     lock.connect("finished", finished)
-    lock.lock_lock()
-    views = []
+    # build the whole lock screen first (clock, network, battery, next event, weather), and only then take the
+    # lock: the compositor blanks the screen from the moment of the lock until a lock screen is shown, so
+    # building it afterwards showed a black screen for a second
+    wins, views = [], []
     for i in range(display.get_n_monitors()):
         win = Gtk.Window()
         view = LockView(i == 0, unlock)
         win.add(view)
+        view.show_all()
+        wins.append(win)
+        views.append(view)
+    lock.lock_lock()
+    for i, win in enumerate(wins):
         lock.new_surface(win, display.get_monitor(i))
         win.show_all()
-        views.append(view)
     if views and hasattr(views[0], "entry"):
         GLib.idle_add(views[0].entry.grab_focus)
     Gtk.main()
