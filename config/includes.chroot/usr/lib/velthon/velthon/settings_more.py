@@ -1571,7 +1571,15 @@ class More:
         store = Gtk.ListStore(str, float, float, str)          # label, latitude, longitude, country code
         comp = Gtk.EntryCompletion(model=store, text_column=0, minimum_key_length=2, popup_completion=True,
                                    inline_completion=False)
+        comp.set_text_column(0)                                 # (set as a property, the list rows had no text)
         comp.set_match_func(lambda *_: True)                    # the list is already the places that match
+        t = C.theme()
+        C.apply_css(f"""
+        window.popup treeview.view {{ background-color: {t['surface']}; color: {t['text']};
+                                      font-size: 13px; padding: 7px 10px; }}
+        window.popup treeview.view:selected, window.popup treeview.view:hover {{ background-color: {t['accent']}; color: {t.get('ink', '#111111')}; }}
+        window.popup frame > border {{ border: 1px solid {t['accent']}; border-radius: 8px; }}
+        """)
         e.set_completion(comp)
         state = {"timer": 0, "asked": "", "filling": False}
 

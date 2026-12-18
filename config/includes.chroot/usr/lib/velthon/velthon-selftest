@@ -515,7 +515,7 @@ printf 'first copy' | velthon-clip store; printf 'second copy' | velthon-clip st
 python3 -c "import json,os; c=json.load(open(os.path.expanduser('~/.cache/velthon/clipboard.json'))); assert c[0]=='second copy' and c[1]=='first copy', c" \
   && log "OK clipboard history" || log "FAIL clipboard history"
 # weather city search: typing a town lists matching places (with province / state) to pick from
-P=$(timeout 25 python3 -c 'from velthon import common as C; print(" | ".join(p[0] for p in C.find_places("Gravenhurst")[:3]))' 2>&1)
+P=$(PYTHONPATH=/usr/lib/velthon timeout 25 python3 -c 'from velthon import common as C; print(" | ".join(p[0] for p in C.find_places("Gravenhurst")[:3]))' 2>&1)
 case "$P" in *Ontario*) log "OK weather city search lists places: $P" ;; "") log "INFO weather city search: no network" ;; *) log "INFO weather city search: $P" ;; esac
 # windows beside My Desktop AI are laid out again when it opens or closes (wlrctl must know these actions)
 E=$(wlrctl toplevel unmaximize app_id:velthon-none 2>&1; wlrctl toplevel maximize app_id:velthon-none 2>&1)
