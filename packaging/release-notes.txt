@@ -37,3 +37,4 @@ My Desktop AI sits beside your windows with an orange line between them; the des
 Study (Student mode): your timetable from a photo, exam and homework countdowns, a study plan made for you, and reminders
 Lock screen: a line for your mode underlined in gold, and the weather moving for a few seconds
 Lighter: about 50 MB less memory in use, and no manuals taking disk space
+SD card for apps: when the laptop is nearly full, VELTHON offers to use an SD card as part of its storage; new apps then install to the card

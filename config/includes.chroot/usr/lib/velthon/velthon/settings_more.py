@@ -1590,6 +1590,75 @@ class More:
         self.toast("Your layout, folders, VIP and choices are back.")
 
     # ------------------------------------------------------------------ Storage
+    def sd_rows(self):
+        """An SD card (or USB drive) as extra storage for apps."""
+        from velthon import sdcard
+        if os.path.exists("/run/live/medium"):
+            return
+        a = sdcard.adopted()
+        if a:
+            if a["mounted"]:
+                self.row(f"SD card: {sdcard.human(a['free'])} free of {sdcard.human(a['total'])}",
+                         "New apps go here: App Center, Snap, Android, Windows programs, AppImages and Chrome. Keep the card in.",
+                         self.button("Stop using it…", self.sd_release, False), "Download")
+            else:
+                self.row("Put the SD card back in", "Apps installed on the card are missing until it is back.", None, "Download")
+            return
+        cs = sdcard.cards()
+        if not cs:
+            self.row("More room with an SD card", "Put in an SD card (or a USB drive) of 16 GB or more: VELTHON can use it for apps, "
+                     "so this laptop's own disk stays roomy and fast.", None, "Download")
+            return
+        c = cs[0]
+        low = sdcard.low_on_space()
+        self.row(f"Use the {c['kind']} for apps ({sdcard.human(c['size'])})",
+                 ("This laptop is nearly full. " if low else "") +
+                 "The card becomes part of this laptop's storage: new apps go there by themselves. It erases the card.",
+                 self.button("Use it…", lambda c=c: self.sd_adopt(c), low), "Download")
+
+    def sd_adopt(self, c):
+        from velthon import sdcard
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
+                              text=f"Use the {c['kind']} for apps?")
+        d.format_secondary_text(f"Everything on the {c['kind']} ({sdcard.human(c['size'])}{', ' + c['label'] if c['label'] else ''}) "
+                                "is erased, and it is set up for this laptop only. Apps from App Center, Snap, Android, Windows "
+                                "programs, AppImages and Chrome move onto it, and new ones go there too.\n\n"
+                                "Keep the card in the laptop: without it those apps don't open.")
+        d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        d.add_button("Erase and use it", Gtk.ResponseType.OK).get_style_context().add_class("destructive-action")
+        ok = d.run() == Gtk.ResponseType.OK
+        d.destroy()
+        if not ok:
+            return
+        self.toast("Setting up the card and moving apps… this can take a few minutes.")
+
+        def work():
+            r = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "sd-adopt", c["path"]], capture_output=True, text=True)
+            msg = "The card is ready: new apps go there now." if r.returncode == 0 else C.friendly_error(r.stdout + r.stderr, "SD card")
+            GLib.idle_add(lambda: (self.toast(msg), self.p_storage(), self.body.show_all(), False)[3])
+        threading.Thread(target=work, daemon=True).start()
+
+    def sd_release(self):
+        d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
+                              text="Stop using the SD card?")
+        d.format_secondary_text("The apps on the card are copied back to this laptop (when there is room), then you can take it out.")
+        d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        d.add_button("Copy back and stop", Gtk.ResponseType.OK)
+        ok = d.run() == Gtk.ResponseType.OK
+        d.destroy()
+        if not ok:
+            return
+        self.toast("Copying apps back to the laptop…")
+
+        def work():
+            r = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "sd-release"], capture_output=True, text=True)
+            out = r.stdout + r.stderr
+            msg = ("Done: you can take the card out." if r.returncode == 0 else
+                   "There isn't enough room on the laptop for the apps on the card. Remove some apps first." if "not enough room" in out
+                   else C.friendly_error(out, "SD card"))
+            GLib.idle_add(lambda: (self.toast(msg), self.p_storage(), self.body.show_all(), False)[3])
+        threading.Thread(target=work, daemon=True).start()
+
     def p_storage(self):
         self.clear("Storage")
         st = os.statvfs("/")
@@ -1604,6 +1673,7 @@ class More:
         self.row("Free up space", "Removes what VELTHON no longer needs (installer leftovers, old downloads of updates, "
                  "caches and logs). Your files and apps stay.", self.clean_btn, "Trash")
         self.tidy_rows()
+        self.sd_rows()
         if os.path.exists("/run/live/medium"):
             # the USB version: offer to keep files and settings on the stick (portable VELTHON)
             keeping = os.path.isdir("/run/live/persistence") and bool(os.listdir("/run/live/persistence"))

@@ -42,12 +42,14 @@ timeout 5400 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m "$MEM" -machine 
 echo "qemu exit $?"; collect r1
 check r1 "OK install:" || exit 1
 
-echo "== 2. start the installed system alone"
+echo "== 2. start the installed system alone (with an 8 GB card plugged in, to use for apps)"
 res r2
+truncate -s 8G "$OUT/card.img"
 timeout 900 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m "$MEM" -machine q35 "${FW[@]}" \
   -drive file="$OUT/emmc.img",format=raw,if=none,id=d0 -device virtio-blk-pci,drive=d0,bootindex=0 \
   -drive file="$OUT/r2.img",format=raw,if=virtio \
   -device virtio-vga,xres=$X,yres=$Y -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci \
+  -drive if=none,id=card,file="$OUT/card.img",format=raw,cache=unsafe -device usb-storage,drive=card,removable=on \
   -monitor unix:$OUT/mon.sock,server,nowait &
 QPID=$!
 for t in 20 45 90 150; do sleep $(( t - ${prev:-0} )); prev=$t; kill -0 $QPID 2>/dev/null || break

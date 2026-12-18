@@ -98,6 +98,13 @@ class Reminders:
             study_reminders(now, given)
         except Exception:
             pass
+        if time.time() - getattr(self, "space_checked", 0) > 1800:      # nearly full and an SD card in: offer it
+            self.space_checked = time.time()
+            try:
+                from velthon import sdcard
+                sdcard.offer_if_low(s, C.save)
+            except Exception:
+                pass
         if len(given) > 500:
             today = time.strftime("%Y-%m-%d", now)
             self.given = {g for g in given if g.startswith(today)}

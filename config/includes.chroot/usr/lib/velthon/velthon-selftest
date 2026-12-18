@@ -164,7 +164,20 @@ fi
 # "velthon.test=boot": the start-up check of the boot test (BIOS, UEFI, Secure Boot): desktop up, then stop
 if grep -q "velthon.test=boot" /proc/cmdline; then
   if [ -d /run/live/medium ]; then log "INFO started from the USB image"
-  else log "OK started from the installed disk: $(findmnt -no SOURCE /)"; alive velthon/dock.py; alive velthon/home.py; shot 31_installed_desktop 3; fi
+  else log "OK started from the installed disk: $(findmnt -no SOURCE /)"; alive velthon/dock.py; alive velthon/home.py; shot 31_installed_desktop 3
+    # an SD card for apps (the install test plugs in a virtual card): use it, check apps' places are on it, give it back
+    card=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import sdcard; c = sdcard.cards(); print(c[0]['path'] if c else '')")
+    if [ -n "$card" ]; then
+      sudo /usr/lib/velthon/velthon-admin sd-adopt "$card" > $O/sd-adopt.log 2>&1; r=$?
+      ok=1; for d in /var/lib/flatpak /opt /var/lib/waydroid "$HOME/.wine"; do findmnt -no SOURCE "$d" | grep -q . || ok=0; done
+      [ $r = 0 ] && [ $ok = 1 ] && [ -x /opt/google/chrome/chrome -o ! -d /opt/google ] \
+        && log "OK SD card used for apps ($card): $(df -h --output=size,avail /var/lib/velthon/sd | tail -1 | xargs)" \
+        || { log "FAIL SD card for apps (exit $r)"; cat $O/sd-adopt.log >> $O/report.txt; }
+      velthon-settings storage >/dev/null 2>&1 & shot 60b_settings_storage_sd_in_use 6; pkill -f velthon/settings.py
+      sudo /usr/lib/velthon/velthon-admin sd-release >> $O/sd-adopt.log 2>&1 && ! grep -q velthon-sd /etc/fstab \
+        && log "OK SD card given back (apps copied back to the laptop)" || { log "FAIL SD card release"; tail -5 $O/sd-adopt.log >> $O/report.txt; }
+    else log "INFO no card to test"; fi
+  fi
   if [ -d /sys/firmware/efi ]; then
     sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}')
     [ "$sb" = 1 ] && log "OK boot mode: UEFI secure boot on" || log "OK boot mode: UEFI secure boot off"
@@ -485,6 +498,13 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+# SD card for apps: a 16 GB card is found (not the laptop's own disk), Settings › Storage offers it
+python3 -c "
+import sys; sys.path.insert(0, '/usr/lib/velthon')
+from velthon import sdcard
+print('cards', [(c['path'], c['kind'], sdcard.human(c['size'])) for c in sdcard.cards()], 'root', sdcard.root_disk(), 'low', sdcard.low_on_space())
+" > $O/sdcard.log 2>&1 && log "INFO SD card check: $(cat $O/sdcard.log)" || { log "FAIL SD card check"; cat $O/sdcard.log >> $O/report.txt; }
+velthon-settings storage >/dev/null 2>&1 & shot 60_settings_storage_sd 6; pkill -f velthon/settings.py
 # Study (Student mode): timetable read from text like a photo's, exams, a plan; shown in the Calendar and Today
 python3 - > $O/study.log 2>&1 <<'PY'
 import sys, datetime as dt

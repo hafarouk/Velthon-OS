@@ -275,6 +275,67 @@ case "$1" in
             echo "INSTALLED $2" ;;
   snap-remove)  echo "$2" | grep -Eq '^[a-z0-9][a-z0-9-]{0,39}$' || { echo "bad name"; exit 2; }
             snap remove "$2" && echo "REMOVED $2" ;;
+  sd-adopt)     # sd-adopt /dev/mmcblkN|/dev/sdX: use a card for apps (erases it). App Center/Flathub, Snap, Android,
+            # Windows programs, AppImages, /opt (Chrome) and update downloads move onto it, so new apps go there.
+            dev="$2"
+            echo "$dev" | grep -Eq '^/dev/(mmcblk[0-9]+|sd[a-z])$' || { echo "bad device"; exit 2; }
+            [ -d /run/live/medium ] && { echo "refused: install VELTHON first"; exit 3; }
+            src=$(findmnt -no SOURCE /); rootdisk=/dev/$(lsblk -no PKNAME "$src" | head -1)
+            [ "$rootdisk" = "$dev" ] && { echo "refused: that is the laptop's own disk"; exit 3; }
+            [ "$(lsblk -bdno SIZE "$dev")" -ge 4000000000 ] || { echo "refused: the card is smaller than 4 GB"; exit 3; }
+            [ -f /etc/velthon/sd.conf ] && { echo "refused: a card is already in use"; exit 3; }
+            for p in $(lsblk -lnpo NAME "$dev" | tail -n +2); do umount "$p" 2>/dev/null || umount -l "$p" 2>/dev/null; done
+            wipefs -a "$dev" >/dev/null 2>&1
+            parted -s "$dev" mklabel gpt mkpart VELTHON-SD ext4 1MiB 100% || exit 4
+            partprobe "$dev" 2>/dev/null; udevadm settle; sleep 1
+            part=$(lsblk -lnpo NAME "$dev" | sed -n 2p)
+            [ -b "$part" ] || { echo "no partition"; exit 4; }
+            mkfs.ext4 -F -q -L VELTHON-SD -m 0 -E lazy_itable_init=1,lazy_journal_init=1 "$part" || exit 4
+            uuid=$(blkid -s UUID -o value "$part")
+            M=/var/lib/velthon/sd; mkdir -p $M
+            sed -i '/# velthon-sd$/d' /etc/fstab
+            echo "UUID=$uuid $M ext4 defaults,noatime,nofail,x-systemd.device-timeout=10s 0 2 # velthon-sd" >> /etc/fstab
+            mount $M || { echo "the card could not be used"; exit 4; }
+            systemctl stop waydroid-container.service 2>/dev/null || true
+            DIRS="/var/lib/flatpak /var/lib/snapd/snaps /var/lib/waydroid /opt /var/cache/apt/archives"
+            for h in /home/*; do
+              [ -d "$h" ] || continue
+              DIRS="$DIRS $h/.local/share/flatpak $h/.var/app $h/.local/share/waydroid $h/.wine $h/Applications"
+            done
+            moved=""
+            for d in $DIRS; do
+              case "$d" in /home/*) own=$(stat -c %U:%G "$(echo "$d" | cut -d/ -f1-3)") ;; *) own=root:root ;; esac
+              if [ ! -d "$d" ]; then mkdir -p "$d" && chown "$own" "$d"; fi
+              case "$d" in /home/*) chown "$own" "$(dirname "$d")" 2>/dev/null ;; esac
+              key=$(echo "$d" | sed 's#^/##; s#/#_#g'); t=$M/$key
+              mkdir -p "$t"
+              # copy, check, then free the laptop's disk and put the card's copy in its place
+              rsync -aHAX "$d/" "$t/" || { echo "copy of $d failed"; continue; }
+              find "$d" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null
+              mount --bind "$t" "$d" || continue
+              echo "$t $d none bind,nofail,x-systemd.requires-mounts-for=$M 0 0 # velthon-sd" >> /etc/fstab
+              moved="$moved $d"
+            done
+            mkdir -p /etc/velthon
+            printf 'UUID=%s\nDEVICE=%s\nDIRS=%s\n' "$uuid" "$dev" "$moved" > /etc/velthon/sd.conf
+            systemctl daemon-reload 2>/dev/null || true
+            echo "ADOPTED $dev" ;;
+  sd-release)   # stop using the card for apps: everything comes back to the laptop's disk (when there is room)
+            [ -f /etc/velthon/sd.conf ] || { echo "no card in use"; exit 2; }
+            M=/var/lib/velthon/sd
+            mountpoint -q $M || { echo "refused: put the card back in first"; exit 3; }
+            need=$(du -sb $M 2>/dev/null | cut -f1); have=$(df -B1 --output=avail / | tail -1)
+            [ "$have" -gt $(( need + 600000000 )) ] || { echo "refused: not enough room on the laptop for the apps on the card"; exit 3; }
+            systemctl stop waydroid-container.service 2>/dev/null || true
+            grep ' none bind,.* # velthon-sd$' /etc/fstab | while read -r t d rest; do
+              umount "$d" 2>/dev/null || umount -l "$d"
+              rsync -aHAX "$t/" "$d/" || { echo "copy back of $d failed"; exit 4; }
+            done || exit 4
+            sed -i '/# velthon-sd$/d' /etc/fstab
+            umount $M 2>/dev/null || umount -l $M
+            rm -f /etc/velthon/sd.conf
+            systemctl daemon-reload 2>/dev/null || true
+            echo "RELEASED" ;;
   app-remove)   # app-remove PKG: an app you chose to uninstall (App Center › Installed, or right-click › Uninstall).
             # Anything may go except VELTHON itself and what it needs: apt is asked first what the removal would
             # take with it, and it is refused if that includes any of those.
