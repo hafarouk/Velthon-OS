@@ -94,11 +94,15 @@ class Clock(Gtk.DrawingArea):
 
     def _draw_suffix(self, cr, digits_ink, x, y_digit_top):
         if not self.suffix:
-            return
+            return 0
         lay = self._suffix_layout(cr)
         ink, _ = lay.get_pixel_extents()
         sx = x + digits_ink.x + digits_ink.width + self.gap() - ink.x
-        sy = y_digit_top + self.px * 0.04 - ink.y            # top-aligned with the digits
+        if self.look == "line":
+            # standing on the gold line, like the digits: its foot just above the line
+            sy = self.cut_y() - 1 - max(4, round(self.line * 0.8)) - ink.height - ink.y
+        else:
+            sy = y_digit_top + self.px * 0.04 - ink.y        # the frosted clock: top-aligned with the digits
         if self.shadow:
             cr.set_source_rgba(0, 0, 0, 0.22)
             cr.move_to(sx + 1, sy + 2)
@@ -107,6 +111,7 @@ class Clock(Gtk.DrawingArea):
         cr.set_source_rgba(*self.ink, 0.88)
         cr.move_to(sx, sy)
         PangoCairo.show_layout(cr, lay)
+        return sx + ink.x + ink.width
 
     def set_line_width(self, w):
         """Make the gold line exactly as wide as the text under the clock."""
@@ -156,9 +161,10 @@ class Clock(Gtk.DrawingArea):
         cr.move_to(x, y)
         PangoCairo.show_layout(cr, lay)
         cr.restore()
-        self._draw_suffix(cr, ink, x, 0)
+        suffix_end = self._draw_suffix(cr, ink, x, 0)
         # the gold line on the cut: from the first digit, on to the right
         right = (self.line_w + 1) if self.line_w else (a.width if self.to_edge else ink.width + 2)
+        right = min(a.width, max(right, suffix_end + 2))      # the line runs on under AM / PM
         h, r = self.line, self.line / 2
         top = cut - 1
         cr.set_source_rgb(*self.accent)
