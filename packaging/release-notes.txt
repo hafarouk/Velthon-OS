@@ -4,3 +4,6 @@
 # Lines starting with # are skipped; only the first 8 lines are used.
 The desktop Trash shows how many items it holds and wiggles when it needs emptying
 VELTHON Setup opens full screen
+New small tools: clipboard history (Win+V), screenshot to draw on (Win+Shift+S), Focus (Win+F), Send to phone by QR
+Files: right-click a document › Summarise with VELTHON AI (private, on the laptop)
+Child accounts with bedtime and hidden apps; weekly backup to the SD card; a monthly note about big files

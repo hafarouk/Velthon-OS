@@ -198,6 +198,11 @@ if os.path.exists(rc):
     if "velthon-ai" not in x and "<keyboard>" in x:
         x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="W-j"><action name="Execute" command="velthon-ai"/></keybind>'
                       '\n    <keybind key="W-S-j"><action name="Execute" command="velthon-ai --listen"/></keybind>', 1)
+    # small tools: clipboard history (Super+V), screenshot to mark up (Super+Shift+S), Focus (Super+F),
+    # send to phone (Super+Shift+Q) — each runs only when pressed
+    for k, c in (("W-v", "velthon-clip pick"), ("W-S-s", "velthon-shot"), ("W-f", "velthon-focus 25"), ("W-S-q", "velthon-qr")):
+        if f'key="{k}"' not in x and "<keyboard>" in x:
+            x = x.replace("<keyboard>", f'<keyboard>\n    <keybind key="{k}"><action name="Execute" command="{c}"/></keybind>', 1)
     x = x.replace("<weight>bold</weight>", "")          # no bold window titles
     open(rc, "w").write(x)
 

@@ -140,3 +140,96 @@ class Watch:
                               "Apps on the card open again."], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.was = now
 
+
+# ------------------------------------------------------------------ storage advisor
+SKIP = (".cache", ".local/share/waydroid", ".local/share/Trash", ".var/app", ".local/share/flatpak", ".wine", ".mozilla",
+        ".config/google-chrome", "snap")
+
+
+def big_files(limit=8, min_mb=200):
+    """Your biggest files (200 MB or more), biggest first: [(size, path)]. App data and caches are left out."""
+    home = os.path.expanduser("~")
+    out = []
+    for root, dirs, files in os.walk(home):
+        rel = os.path.relpath(root, home)
+        dirs[:] = [d for d in dirs if not d.startswith(".") or os.path.join(rel, d).lstrip("./") in ()]
+        if any(rel == s or rel.startswith(s + "/") for s in SKIP):
+            dirs[:] = []
+            continue
+        for f in files:
+            p = os.path.join(root, f)
+            try:
+                st = os.lstat(p)
+            except OSError:
+                continue
+            if st.st_size >= min_mb * 1024 * 1024 and not os.path.islink(p):
+                out.append((st.st_size, p))
+    out.sort(reverse=True)
+    return out[:limit]
+
+
+def advise_monthly(settings, save):
+    """Once a month (from the reminders helper): when big files take 1 GB or more, a notice to review them."""
+    import time
+    if time.time() - float(settings.get("storage_advice_last", 0)) < 30 * 86400 or os.path.isdir("/run/live/medium"):
+        return
+    save(storage_advice_last=time.time())
+    files = big_files(limit=20)
+    total = sum(s for s, _ in files)
+    if total < 1024 ** 3:
+        return
+    script = ('a=$(notify-send -a "VELTHON" -i drive-harddisk -A open="Review" '
+              f'"{len(files)} big files use {human(total)}" "Settings › Storage lists them: keep, move or delete what you '
+              'no longer need."); [ "$a" = open ] && velthon-settings storage')
+    subprocess.Popen(["sh", "-c", script], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# ------------------------------------------------------------------ weekly backup to the card
+BACKUP_UNIT = os.path.expanduser("~/.config/systemd/user/velthon-backup")
+
+
+def backup_dir():
+    import pwd
+    return os.path.join(MOUNT, "backups", pwd.getpwuid(os.getuid()).pw_name)
+
+
+def backup_on():
+    return os.path.exists(BACKUP_UNIT + ".timer")
+
+
+def set_backup(on):
+    """Every week (and when you press Back up now): Documents, Desktop and Pictures copied to the SD card, at idle
+    priority. Files you delete on the laptop stay on the card."""
+    if on:
+        os.makedirs(os.path.dirname(BACKUP_UNIT), exist_ok=True)
+        dst = backup_dir()
+        with open(BACKUP_UNIT + ".service", "w") as f:
+            f.write("[Unit]\nDescription=VELTHON: back up Documents, Desktop and Pictures to the SD card\n"
+                    f"ConditionPathIsMountPoint={MOUNT}\n\n[Service]\nType=oneshot\nNice=19\nIOSchedulingClass=idle\n"
+                    f"ExecStart=/bin/sh -c 'for d in Documents Desktop Pictures; do [ -d \"$$HOME/$$d\" ] && rsync -a \"$$HOME/$$d\" \"{dst}/\"; done; "
+                    f"date > \"{dst}/last-backup\"'\n")
+        with open(BACKUP_UNIT + ".timer", "w") as f:
+            f.write("[Unit]\nDescription=VELTHON: weekly backup to the SD card\n\n[Timer]\nOnCalendar=weekly\n"
+                    "RandomizedDelaySec=2h\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n")
+        subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
+        subprocess.run(["systemctl", "--user", "enable", "--now", "velthon-backup.timer"], capture_output=True)
+    else:
+        subprocess.run(["systemctl", "--user", "disable", "--now", "velthon-backup.timer"], capture_output=True)
+        for ext in (".timer", ".service"):
+            try:
+                os.remove(BACKUP_UNIT + ext)
+            except OSError:
+                pass
+        subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
+
+
+def backup_now():
+    subprocess.Popen(["systemctl", "--user", "start", "velthon-backup.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def last_backup():
+    try:
+        return open(os.path.join(backup_dir(), "last-backup")).read().strip()
+    except OSError:
+        return ""
+

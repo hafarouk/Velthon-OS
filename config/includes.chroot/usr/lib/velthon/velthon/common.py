@@ -486,6 +486,11 @@ FOLDER_ORDER = ["VELTHON", "Internet", "Communication", "Android", "Media", "Pho
 def all_apps(include_hidden=False):
     out = []
     hidden = set() if include_hidden else set(settings().get("hidden_apps", []))
+    try:                       # a child account: apps an administrator hid from this person never show
+        from velthon import family
+        hidden |= family.hidden_apps()
+    except Exception:
+        pass
     for a in Gio.AppInfo.get_all():
         if not isinstance(a, Gio.DesktopAppInfo) or not a.should_show():
             continue

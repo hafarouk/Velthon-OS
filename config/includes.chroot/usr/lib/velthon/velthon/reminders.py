@@ -111,11 +111,19 @@ class Reminders:
             study_reminders(now, given)
         except Exception:
             pass
+        try:                        # a child account: bedtime and hidden apps
+            if not hasattr(self, "family"):
+                from velthon import family
+                self.family = family.Guard()
+            self.family.check()
+        except Exception:
+            pass
         if time.time() - getattr(self, "space_checked", 0) > 1800:      # nearly full and an SD card in: offer it
             self.space_checked = time.time()
             try:
                 from velthon import sdcard
                 sdcard.offer_if_low(s, C.save)
+                sdcard.advise_monthly(s, C.save)
             except Exception:
                 pass
         if len(given) > 500:

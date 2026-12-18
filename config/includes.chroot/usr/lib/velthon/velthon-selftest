@@ -510,6 +510,18 @@ velthon-settings storage >/dev/null 2>&1 & shot 60_settings_storage_sd 6; pkill 
 gio trash --empty 2>/dev/null; sleep 2; shot 61_desktop_trash_empty 1
 for f in a b; do echo x > "$HOME/trash-test-$f.txt"; gio trash "$HOME/trash-test-$f.txt"; done; sleep 3; shot 61b_desktop_trash_full 1
 gio trash --empty 2>/dev/null
+# small tools: clipboard history keeps what was copied; a child account's rules save and read back
+printf 'first copy' | velthon-clip store; printf 'second copy' | velthon-clip store
+python3 -c "import json,os; c=json.load(open(os.path.expanduser('~/.cache/velthon/clipboard.json'))); assert c[0]=='second copy' and c[1]=='first copy', c" \
+  && log "OK clipboard history" || log "FAIL clipboard history"
+id kidtest >/dev/null 2>&1 || sudo useradd -m kidtest 2>/dev/null
+sudo /usr/lib/velthon/velthon-admin family-set kidtest '{"bedtime": "21:00", "wake": "07:00", "hidden": ["foot"]}' >/dev/null 2>&1
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import family; r=family.rules('kidtest'); assert r and r['hidden']==['foot'] and r['bedtime']=='21:00', r" \
+  && log "OK child account rules" || log "FAIL child account rules"
+sudo /usr/lib/velthon/velthon-admin family-set velthon '{"bedtime": "21:00"}' 2>&1 | grep -q refused && log "OK an administrator can't be made a child account" || log "FAIL family-set on an administrator"
+command -v qrencode >/dev/null && log "OK QR codes for Send to phone" || log "INFO no qrencode"
+velthon-qr "https://velthon.tech" >/dev/null 2>&1 & shot 62_send_to_phone 4; pkill -f "extras.py velthon-qr"
+sudo /usr/lib/velthon/velthon-admin family-set kidtest off >/dev/null 2>&1; sudo userdel -r kidtest 2>/dev/null
 # Study (Student mode): timetable read from text like a photo's, exams, a plan; shown in the Calendar and Today
 python3 - > $O/study.log 2>&1 <<'PY'
 import sys, datetime as dt

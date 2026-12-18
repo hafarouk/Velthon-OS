@@ -213,4 +213,6 @@ gone=$(apt-get -s purge $SPEECH 2>/dev/null | awk '/^Purg /{print $2}')
 extra=$(echo "$gone" | grep -vxE 'speech-dispatcher.*|libflite1|python3-speechd|sound-icons|libspeechd2' || true)
 if [ -n "$gone" ] && [ -z "$extra" ]; then apt-get purge -y $SPEECH >/dev/null 2>&1 && echo "removed: $gone"; else echo "speech service kept: $extra"; fi
 du -sm /usr/share/doc 2>/dev/null
+# small tools: QR codes for Send to phone, and swappy to draw on screenshots (each only if Debian has it)
+for p in qrencode swappy; do apt-get install -y --no-install-recommends $p >/dev/null 2>&1 && echo "added $p" || echo "no $p"; done
 

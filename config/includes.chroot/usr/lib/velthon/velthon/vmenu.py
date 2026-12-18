@@ -28,6 +28,11 @@ ITEMS = [
     ("AllApps", "All Apps", ["velthon-launchpad"]),
     ("AI", "Ask AI", ["velthon-ai"]),          # named after the AI picked in Settings › AI (see ai_label)
     None,
+    ("Quiet", "Focus for 25 minutes", ["velthon-focus", "25"]),
+    ("Copy", "Clipboard history  (Win+V)", ["velthon-clip", "pick"]),
+    ("Gallery", "Screenshot  (Win+Shift+S)", ["velthon-shot"]),
+    ("Phone", "Send to phone (QR)", ["velthon-qr"]),
+    None,
     ("Lock", "Lock screen", ["velthon-session", "lock"]),
     ("Quiet", "Sleep", ["velthon-session", "do-power", "suspend"]),
     ("Restart", "Restart…", ["velthon-session", "power"]),

@@ -364,7 +364,7 @@ class Settings(More, Gtk.Window):
             val = 70
         self.row("Brightness", None, self.slider(5, 100, val, lambda v: sh("brightnessctl", "-q", "s", f"{v}%")), "display-brightness")
         night = os.path.exists(os.path.join(C.CONF_DIR, "night-light"))
-        self.row("Night light", "Warmer colours in the evening", self.switch(night, self.night), "weather-clear-night")
+        self.row("Night light", "Warmer colours from sunset to sunrise where you are", self.switch(night, self.night), "weather-clear-night")
         self.size_rows()
         self.row("Screen scale and resolution", "Advanced: change the whole screen's scale", self.button("Open…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
 

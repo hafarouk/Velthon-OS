@@ -1,5 +1,6 @@
 """More VELTHON Settings panels: Mouse & touchpad, Date & time, Users, Notifications, Updates, Storage, Printers, Default apps.
 Mixed into the Settings window (settings.py), so self.row / self.h2 / self.button / self.switch are available."""
+import json
 import os
 import pty
 import re
@@ -193,9 +194,76 @@ class More:
         people = [p for p in pwd.getpwall() if 1000 <= p.pw_uid < 60000 and p.pw_name != me.pw_name]
         if not people:
             self.row("Only you use this laptop", None)
+        from velthon import family
+        fam = family.load()
         for p in people:
-            self.row(p.pw_gecos.split(",")[0] or p.pw_name, p.pw_name, None, "Contacts")
+            r = fam.get(p.pw_name)
+            sub = p.pw_name + (f"  ·  Child account: bedtime {r['bedtime']}–{r['wake']}, {len(r.get('hidden', []))} apps hidden"
+                               if r and r.get("bedtime") else "  ·  Child account" if r else "")
+            self.row(p.pw_gecos.split(",")[0] or p.pw_name, sub,
+                     self.button("Child account…", lambda u=p.pw_name: self.child_account(u), False), "Contacts")
         self.row("Add a person", "They get their own desktop, files and settings", self.button("Add…", self.add_person), "Add")
+
+    def child_account(self, user):
+        """Bedtime and hidden apps for a child (only an administrator can change them; the child can't)."""
+        from velthon import family
+        r = family.load().get(user) or {}
+        d = Gtk.Dialog(title=f"Child account: {user}", transient_for=self, modal=True)
+        d.set_default_size(460, 520)
+        d.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        if r:
+            d.add_button("Turn off", 2)
+        d.add_button("Save", Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=16)
+        intro = Gtk.Label(label="The laptop locks at bedtime until wake-up (with a notice 5 minutes before), and the apps "
+                                "you tick are hidden and close if opened.", xalign=0, wrap=True)
+        v.pack_start(intro, False, False, 0)
+        times = [f"{h:02d}:{m:02d}" for h in range(24) for m in (0, 30)]
+        row = Gtk.Box(spacing=8)
+        bed, wake = Gtk.ComboBoxText(), Gtk.ComboBoxText()
+        bed.append("", "No bedtime")
+        for t in times:
+            bed.append(t, t)
+            wake.append(t, t)
+        bed.set_active_id(r.get("bedtime", "21:00") if r else "21:00")
+        wake.set_active_id(r.get("wake", "07:00"))
+        for w in (Gtk.Label(label="Bedtime"), bed, Gtk.Label(label="until"), wake):
+            row.pack_start(w, False, False, 0)
+        v.pack_start(row, False, False, 0)
+        v.pack_start(Gtk.Label(label="Hide these apps:", xalign=0), False, False, 4)
+        sc = Gtk.ScrolledWindow()
+        sc.set_vexpand(True)
+        lst = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        hidden = set(r.get("hidden", []))
+        checks = []
+        for a in C.all_apps(include_hidden=True):
+            aid = C.app_id(a)
+            if aid.startswith("velthon-settings"):
+                continue
+            cb = Gtk.CheckButton(label=a.get_display_name())
+            cb.set_active(aid in hidden)
+            checks.append((cb, aid))
+            lst.pack_start(cb, False, False, 0)
+        sc.add(lst)
+        v.pack_start(sc, True, True, 0)
+        d.get_content_area().add(v)
+        d.show_all()
+        res = d.run()
+        rule = None
+        if res == 2:
+            rule = "off"
+        elif res == Gtk.ResponseType.OK:
+            rule = json.dumps({"bedtime": bed.get_active_id() or "", "wake": wake.get_active_id() or "07:00",
+                               "hidden": [aid for cb, aid in checks if cb.get_active()]})
+        d.destroy()
+        if rule is None:
+            return
+        out = subprocess.run(["pkexec", "/usr/lib/velthon/velthon-admin", "family-set", user, rule], capture_output=True, text=True)
+        self.toast(("Child account saved." if rule != "off" else "Child account turned off.") if out.returncode == 0
+                   else ("An administrator can't be a child account." if "administrator" in out.stdout
+                         else C.friendly_error(out.stdout + out.stderr, "child account")))
+        self.p_users()
+        self.body.show_all()
 
     def choose_face(self):
         d = Gtk.FileChooserDialog(title="Choose a picture", transient_for=self, action=Gtk.FileChooserAction.OPEN)
@@ -1620,6 +1688,14 @@ class More:
                 self.row(f"SD card: {sdcard.human(a['free'])} free of {sdcard.human(a['total'])}",
                          "New apps go here: App Center, Snap, Android, Windows programs, AppImages and Chrome. Keep the card in.",
                          self.button("Stop using it…", self.sd_release, False), "Download")
+                last = sdcard.last_backup()
+                sw = self.switch(sdcard.backup_on(), lambda v: (sdcard.set_backup(v), self.toast(
+                    "Weekly backup to the SD card is on." if v else "Weekly backup is off.")))
+                self.row("Weekly backup to the SD card", "Documents, Desktop and Pictures, copied every week. "
+                         + (f"Last backup: {last}." if last else "No backup yet."), sw, "Vault")
+                if sdcard.backup_on():
+                    self.row("Back up now", None, self.button("Back up now", lambda: (sdcard.backup_now(),
+                             self.toast("Backing up to the SD card… you can keep working.")), False), "Download")
             else:
                 self.row("Put the SD card back in", "Apps installed on the card are missing until it is back.", None, "Download")
             return
@@ -1738,6 +1814,51 @@ class More:
                 self.store_box.pack_start(b, False, False, 0)
             self.store_box.show_all()
         threading.Thread(target=measure, daemon=True).start()
+        self.h2("Biggest files")
+        self.big_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.body.pack_start(self.big_box, False, False, 0)
+        wait2 = Gtk.Label(label="Looking…", xalign=0)
+        wait2.get_style_context().add_class("st-sub")
+        self.big_box.pack_start(wait2, False, False, 0)
+
+        def find_big():
+            from velthon import sdcard
+            GLib.idle_add(show_big, sdcard.big_files())
+
+        def show_big(files):
+            try:
+                for c in self.big_box.get_children():
+                    self.big_box.remove(c)
+            except Exception:
+                return False
+            if not files:
+                l = Gtk.Label(label="No files of 200 MB or more. Nothing big to tidy.", xalign=0)
+                l.get_style_context().add_class("st-sub")
+                self.big_box.pack_start(l, False, False, 0)
+            for size, path in files:
+                b = Gtk.Box(spacing=10)
+                b.get_style_context().add_class("st-row")
+                v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                n = Gtk.Label(label=os.path.basename(path), xalign=0)
+                n.set_ellipsize(3)
+                n.get_style_context().add_class("st-txt")
+                w = Gtk.Label(label=f"{human(size)}  ·  {os.path.dirname(path).replace(os.path.expanduser('~'), 'Home')}", xalign=0)
+                w.set_ellipsize(3)
+                w.get_style_context().add_class("st-sub")
+                v.pack_start(n, False, False, 0)
+                v.pack_start(w, False, False, 0)
+                b.pack_start(v, True, True, 0)
+                show = Gtk.Button(label="Show")
+                show.connect("clicked", lambda *_, p=path: subprocess.Popen(["thunar", os.path.dirname(p)], start_new_session=True))
+                tr = Gtk.Button(label="Move to Trash")
+                tr.connect("clicked", lambda btn, p=path, row=b: (subprocess.run(["gio", "trash", p]), row.destroy()))
+                for x in (show, tr):
+                    x.set_valign(Gtk.Align.CENTER)
+                    b.pack_end(x, False, False, 0)
+                self.big_box.pack_start(b, False, False, 0)
+            self.big_box.show_all()
+            return False
+        threading.Thread(target=find_big, daemon=True).start()
         self.h2("Free up space")
         self.row("Empty the Trash", None, self.button("Empty", lambda: (sh("gio", "trash", "--empty"), self.p_storage(), self.body.show_all()), False), "Trash")
         self.row("Clear temporary files", "Thumbnails and app caches. Apps rebuild them when needed.",

@@ -53,7 +53,22 @@ case "$cmd" in
     # (holding it down still forces the laptop off; the login screen keeps the normal behaviour)
     systemd-inhibit --what=handle-power-key --who=VELTHON --why="Power menu" --mode=block sleep infinity >/dev/null 2>&1 &
     velthon-session idle
-    [ -f "$CONF/night-light" ] && wlsunset -t 3800 -T 6500 &
+    [ -f "$CONF/night-light" ] && velthon-session night-light
+    # clipboard history (Super+V): a tiny watcher that keeps the last 20 bits of copied text
+    wl-paste --type text --watch velthon-clip store >/dev/null 2>&1 &
+    # Files: right-click a document › Summarise with VELTHON AI (added once to the person's Files actions)
+    python3 - <<'PY' 2>/dev/null
+import os
+p = os.path.expanduser("~/.config/Thunar/uca.xml")
+act = """<action><icon>accessories-text-editor</icon><name>Summarise with VELTHON AI</name><submenu></submenu>
+<unique-id>velthon-summarise</unique-id><command>velthon-summarise %f</command>
+<description>A short summary by the private AI on this laptop</description><range>*</range>
+<patterns>*.pdf;*.docx;*.odt;*.txt;*.md;*.html;*.csv</patterns><text-files/><other-files/></action>"""
+x = open(p).read() if os.path.exists(p) else '<?xml version="1.0" encoding="UTF-8"?>\n<actions>\n</actions>\n'
+if "velthon-summarise" not in x and "</actions>" in x:
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w").write(x.replace("</actions>", act + "\n</actions>", 1))
+PY
     [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
     # web apps made before Chrome or Chromium was added open in that browser now (where your sign-ins are)
@@ -196,7 +211,12 @@ PY
       *) v=$(( $(brightnessctl g) * 100 / $(brightnessctl m) ))
         notify-send -t 1200 -h string:x-canonical-private-synchronous:osd -h int:value:$v -i display-brightness "Brightness" ;;
     esac ;;
-  night-light) pgrep -x wlsunset >/dev/null || wlsunset -t 3800 -T 6500 >/dev/null 2>&1 & ;;
+  night-light)
+    # warmer screen from sunset to sunrise where you are (the weather's place); fixed hours when it isn't known
+    pgrep -x wlsunset >/dev/null && exit 0
+    loc=$(python3 -c "import json,os; w=json.load(open(os.path.expanduser('~/.cache/velthon/weather.json'))); print(w['lat'], w['lon'])" 2>/dev/null)
+    if [ -n "$loc" ]; then set -- $loc; wlsunset -l "$1" -L "$2" -t 3800 -T 6500 >/dev/null 2>&1 &
+    else wlsunset -S 07:00 -s 19:30 -t 3800 -T 6500 >/dev/null 2>&1 & fi ;;
   record)
     # start / stop a screen recording (Search+Shift+5, or the Control Center)
     if pgrep -x wf-recorder >/dev/null; then

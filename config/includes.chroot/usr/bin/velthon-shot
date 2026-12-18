@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 /usr/lib/velthon/velthon/extras.py velthon-shot "$@"
