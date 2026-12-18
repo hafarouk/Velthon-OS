@@ -32,6 +32,9 @@ class TrashItem(Gtk.EventBox):
     def __init__(self):
         super().__init__()
         self.set_visible_window(False)
+        # the trash can is drawn in its own little window, which took the clicks; with the click area on top,
+        # double-click opens the Trash and right-click offers Open / Empty Trash
+        self.set_above_child(True)
         self.count = 0
         self.wiggle_t0 = 0.0
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
@@ -190,6 +193,8 @@ class TrashItem(Gtk.EventBox):
         GLib.timeout_add(400, self.update)
 
     def on_click(self, _w, e):
+        if e.button == 1 and e.type == Gdk.EventType.BUTTON_PRESS:
+            return False                 # a single click: nothing to do (and a drag may start)
         if e.button == 1 and e.type == Gdk.EventType._2BUTTON_PRESS:
             subprocess.Popen(["thunar", "trash:///"], start_new_session=True)
         elif e.button == 3:
