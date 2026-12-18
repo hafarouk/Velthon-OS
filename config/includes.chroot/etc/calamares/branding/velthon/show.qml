@@ -1,26 +1,48 @@
-import QtQuick 2.0;
-import calamares.slideshow 1.0;
+/* VELTHON Setup slideshow: real VELTHON screens with a big line each, cross-fading every 7 seconds while it installs. */
+import QtQuick 2.15
+import calamares.slideshow 1.0
 
 Presentation {
     id: presentation
-    function nextSlide() { presentation.goToNextSlide(); }
-    Timer { interval: 6000; running: presentation.activatedInCalamares; repeat: true; onTriggered: nextSlide() }
-    Slide {
-        Rectangle { anchors.fill: parent; color: "#0B0B0B" }
-        Image { source: "logo.png"; width: 180; fillMode: Image.PreserveAspectFit; anchors.centerIn: parent; anchors.verticalCenterOffset: -40 }
-        Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 40
-               text: "Installing VELTHON OS — light, fast and made for this laptop."; color: "#F4EFE2"; font.pixelSize: 18 }
+    property int current: 0
+    property var slides: ["slides/01.jpg", "slides/02.jpg", "slides/03.jpg", "slides/04.jpg",
+                          "slides/05.jpg", "slides/06.jpg", "slides/07.jpg", "slides/08.jpg"]
+
+    Timer {
+        interval: 7000; repeat: true; running: presentation.activatedInCalamares
+        onTriggered: presentation.current = (presentation.current + 1) % presentation.slides.length
     }
+
     Slide {
-        Rectangle { anchors.fill: parent; color: "#0B0B0B" }
-        Text { anchors.centerIn: parent; width: parent.width * 0.8; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
-               text: "The gold V in the Dock opens all your apps.\nPress Search + Space to find anything.\nDouble-click an APK to install an Android app."
-               color: "#F8C400"; font.pixelSize: 20 }
+        Rectangle { anchors.fill: parent; color: "#0B1226" }
+        Repeater {
+            model: presentation.slides
+            Image {
+                anchors.fill: parent
+                source: modelData
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true; smooth: true
+                opacity: index === presentation.current ? 1 : 0
+                scale: index === presentation.current ? 1.0 : 1.025
+                Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutQuad } }
+                Behavior on scale { NumberAnimation { duration: 1400; easing.type: Easing.OutCubic } }
+            }
+        }
+        Row {   /* which slide: small dots at the bottom */
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 18
+            spacing: 8
+            Repeater {
+                model: presentation.slides.length
+                Rectangle {
+                    width: index === presentation.current ? 22 : 7; height: 7; radius: 3.5
+                    color: index === presentation.current ? "#F2C230" : "#5A6688"
+                    Behavior on width { NumberAnimation { duration: 400 } }
+                }
+            }
+        }
     }
-    Slide {
-        Rectangle { anchors.fill: parent; color: "#0B0B0B" }
-        Text { anchors.centerIn: parent; text: "© 2026 VELTHON"; color: "#F4EFE2"; font.pixelSize: 20 }
-    }
-    function onActivate() { }
+
+    function onActivate() { presentation.current = 0 }
     function onLeave() { }
 }

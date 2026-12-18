@@ -1,0 +1,29 @@
+/* VELTHON Setup: calm light pages, navy step bar, gold for the next step. No bold type anywhere. */
+* { font-family: "Inter"; font-weight: 400; }
+#mainApp { background: #F6F7FB; }
+QWidget { color: #1B2235; font-size: 11pt; }
+QLabel#welcomeLabel, QLabel[objectName^="label_header"] { font-size: 20pt; font-weight: 300; color: #0B1226; }
+#sidebarApp, #sidebarMenuApp { background: #0B1226; }
+#sidebarApp QLabel { color: #C3CBE0; }
+QPushButton {
+    background: #FFFFFF; color: #1B2235; border: 1px solid #C9D0DE; border-radius: 8px;
+    padding: 7px 20px; min-height: 22px;
+}
+QPushButton:hover { border-color: #E0A800; }
+QPushButton:disabled { color: #9AA3B5; background: #EEF0F5; border-color: #E0E4EC; }
+QPushButton#view-button-next, QPushButton#view-button-done {
+    background: #F2C230; color: #0B1226; border: 1px solid #E0A800;
+}
+QPushButton#view-button-next:hover, QPushButton#view-button-done:hover { background: #F7D35C; }
+QPushButton#view-button-next:disabled { background: #F3E6B8; color: #8E8A7C; border-color: #EBDDAA; }
+QProgressBar {
+    border: none; border-radius: 5px; background: #E2E6EF; color: #1B2235; text-align: center; min-height: 10px;
+}
+QProgressBar::chunk { background: #F2C230; border-radius: 5px; }
+QComboBox, QLineEdit, QSpinBox {
+    background: #FFFFFF; border: 1px solid #C9D0DE; border-radius: 7px; padding: 5px 9px;
+}
+QComboBox:focus, QLineEdit:focus { border-color: #E0A800; }
+QListView, QTreeView, QTableView { background: #FFFFFF; border: 1px solid #DDE2EB; border-radius: 8px; }
+QListView::item:selected, QTreeView::item:selected { background: #F2C230; color: #0B1226; }
+QRadioButton, QCheckBox { spacing: 8px; }

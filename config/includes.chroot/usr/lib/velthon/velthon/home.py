@@ -73,6 +73,7 @@ class Home(Gtk.Window):
         .vc-greet {{ color: {muted}; font-size: 15px; text-shadow: {shade}; }}
         .vc-hi {{ color: {ink}; font-size: 20px; font-weight: 400; text-shadow: {shade}; }}
         .vc-when {{ color: {accent}; font-size: 16px; font-weight: 400; }}
+        .vc-ampm {{ color: {accent}; font-size: 30px; font-weight: 300; text-shadow: {shade}; }}
         .vc-what {{ color: {ink}; font-size: 16px; text-shadow: {shade}; }}
         .vc-bar {{ color: {muted}; margin: 0 12px; font-size: 18px; font-weight: 300; }}
         """)
@@ -136,7 +137,7 @@ class Home(Gtk.Window):
         if self.today is not None:
             overlay.add_overlay(self.today)
             self.items.set_margin_end(today.WIDTH + 36 + 24)      # desktop folders sit just left of the cards
-            self.today.connect("size-allocate", lambda w, r: GLib.idle_add(self.items.set_margin_end, r.width + 36 + 24))
+            self.today.connect("size-allocate", lambda w, r: GLib.idle_add(self.items.set_margin_end, r.width + 36 + 24 + getattr(self, "panel_w", 0)))
             self.vc_event.set_no_show_all(True)
             self.vc_event.hide()
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
@@ -146,6 +147,10 @@ class Home(Gtk.Window):
         self.add(overlay)
         self.show_all()
         self.apply_clock_style(pill)
+        self.panel_w = 0
+        self.today_end = self.today.get_margin_end() if self.today is not None else 0
+        self.watch_panel()
+        GLib.timeout_add(700, self.watch_panel)
         self.tick()
         GLib.timeout_add_seconds(15, self.tick)
         self.cache = None
@@ -244,7 +249,16 @@ class Home(Gtk.Window):
         # line as an option (Settings › Appearance › Desktop clock look)
         self.vc_clock = clockface.Clock(self.clock_px(), *self.vc_colors, look=C.settings().get("desktop_clock_look", "glass"))
         self.vc_clock.set_halign(Gtk.Align.START)
-        box.pack_start(self.vc_clock, False, False, 0)
+        # AM / PM beside the digits when the clock is 12-hour (Settings › Date & time)
+        crow = Gtk.Box(spacing=14)
+        crow.set_halign(Gtk.Align.START)
+        crow.pack_start(self.vc_clock, False, False, 0)
+        self.vc_ampm = Gtk.Label()
+        self.vc_ampm.get_style_context().add_class("vc-ampm")
+        self.vc_ampm.set_valign(Gtk.Align.START)
+        self.vc_ampm.set_margin_top(int(self.clock_px() * 0.16))
+        crow.pack_start(self.vc_ampm, False, False, 0)
+        box.pack_start(crow, False, False, 0)
         # under the line, from the left: status row, next event, greeting (small text)
         status = Gtk.Box(spacing=0)
         status.set_halign(Gtk.Align.START)
@@ -386,7 +400,9 @@ class Home(Gtk.Window):
             self.vc_bat.set_text(f"{pct}%")
             self.vc_bat_icon.set_text("\uf1e6" if charging else ("\uf240" if pct > 85 else "\uf241" if pct > 60 else
                                                                  "\uf242" if pct > 35 else "\uf243" if pct > 12 else "\uf244"))
-        self.vc_clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
+        h24 = C.settings().get("clock24")
+        self.vc_clock.set_text(time.strftime("%H:%M" if h24 else "%-I:%M"))
+        self.vc_ampm.set_text("" if h24 else time.strftime("%p").upper())
         self.vc_greet.set_text(f"Hi, {name}  \u00b7  {part}" if name else part)
         if C.settings().get("desktop_details", True) and not getattr(self, "today", None):   # the Today page lists them
             ev = self.next_event()
@@ -465,6 +481,22 @@ class Home(Gtk.Window):
         self.tick()
         return False
 
+    def watch_panel(self):
+        """My Desktop AI takes the right side of the screen: the Today cards and desktop folders make room for it."""
+        try:
+            w, pid = (open(C.AIPANEL_FILE).read().split() + ["0", "0"])[:2]
+            w = int(w) if os.path.exists(f"/proc/{int(pid)}") else 0      # a panel that crashed leaves no gap
+        except (OSError, ValueError):
+            w = 0
+        if w != self.panel_w:
+            self.panel_w = w
+            if self.today is not None:
+                self.today.set_margin_end(self.today_end + w)
+                self.items.set_margin_end(self.today.get_allocated_width() + 60 + w)
+            else:
+                self.items.set_margin_end(w)
+        return True
+
     def tick(self):
         if getattr(self, "fx", None):        # a one-minute try from Settings starts and ends here
             was = self.fx.kind
@@ -487,7 +519,7 @@ class Home(Gtk.Window):
         self.greet.set_text(f"{part}{', ' + name if name else ''}")
         if getattr(self, "style_name", "") == "velthon":
             self.tick_velthon(name, part)
-        self.clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M"))
+        self.clock.set_text(time.strftime("%H:%M" if C.settings().get("clock24") else "%-I:%M %p"))
         self.date.set_text(time.strftime("%A · %B %-d").upper())
         w = self.weather
         self.wx.set_text(f"{w['temp']}°  {C.weather_label(w['code'])}" + (f"  ·  {w['city']}" if w.get("city") else "") if w else "")

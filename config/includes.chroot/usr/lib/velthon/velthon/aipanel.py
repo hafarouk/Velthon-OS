@@ -66,7 +66,7 @@ class Panel(Gtk.Window):
         self.set_size_request(w, -1)
         GtkLayerShell.set_exclusive_zone(self, w)
         C.apply_css(f"""
-        .dai {{ background: {t['bg']}; border-left: 1px solid {t['edge']}; }}
+        .dai {{ background: {t['bg']}; border-left: 3px solid #FF8A1F; }}
         .dai-head {{ padding: 6px 8px 6px 12px; border-bottom: 1px solid {t['edge']}; }}
         .dai-title {{ color: {t['text']}; font-weight: 600; }}
         .dai-sub {{ color: {t['muted']}; font-size: 11px; }}
@@ -78,6 +78,12 @@ class Panel(Gtk.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.get_style_context().add_class("dai")
         self.add(box)
+        # tell the desktop how much room the panel takes (it moves its cards over); gone when the panel closes
+        try:
+            open(C.AIPANEL_FILE, "w").write(f"{w} {os.getpid()}")
+        except OSError:
+            pass
+        self.connect("destroy", lambda *_: self.forget_room())
         head = Gtk.Box(spacing=6)
         head.get_style_context().add_class("dai-head")
         try:
@@ -188,6 +194,13 @@ class Panel(Gtk.Window):
         uri = self.web.get_uri() if self.web else url_for(self.pid)
         subprocess.Popen(["xdg-open", uri or url_for(self.pid)], start_new_session=True)
 
+    @staticmethod
+    def forget_room():
+        try:
+            os.remove(C.AIPANEL_FILE)
+        except OSError:
+            pass
+
     def close_now(self):
         C.save(desktop_ai_open=False)
         self.destroy()
@@ -204,6 +217,8 @@ def main():
     if not sock:
         return
     Panel(sock, (q, login))
+    import signal
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (Panel.forget_room(), Gtk.main_quit(), False)[2])
     Gtk.main()
 
 

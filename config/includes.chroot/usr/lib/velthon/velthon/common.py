@@ -1365,6 +1365,10 @@ def setup_steps():
     ]
 
 
+# My Desktop AI writes its width here while it is open (the desktop makes room for it)
+AIPANEL_FILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "velthon-aipanel")
+
+
 def single_instance(name, msg="toggle"):
     """Return True if we are the only copy; otherwise send the running copy msg (default "toggle") and return False."""
     import socket

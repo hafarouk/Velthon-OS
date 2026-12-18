@@ -485,6 +485,13 @@ vset "icon_style='glass'"; rm -rf "$HOME/.cache/velthon/icons"
 velthon-launchpad >/dev/null 2>&1 & shot 48_all_apps_glass_icons 6; pkill -f velthon/launchpad.py
 vset "icon_style='line', vip=[]"
 rm -rf "$D/School" "$D/Photos 2026" "$D/Shopping list.txt"
+# My Desktop AI beside the desktop: an orange line between them, the Today cards move over, AM/PM by the clock
+vset 'clock24=false'
+velthon-desktop-ai >/dev/null 2>$O/aipanel.log & sleep 8
+[ -f "${XDG_RUNTIME_DIR:-/tmp}/velthon-aipanel" ] && log "OK Desktop AI panel takes its own side of the screen" || log "FAIL Desktop AI panel room"
+shot 58_ai_panel_split 2; pkill -f velthon/aipanel.py; sleep 2
+[ -f "${XDG_RUNTIME_DIR:-/tmp}/velthon-aipanel" ] && log "FAIL Desktop AI panel room left behind after closing" || true
+shot 58b_desktop_after_panel 2
 # message bar at the top: empty hint, a moving message (fading at both ends), and the writing panel
 pkill -f velthon/ticker.py; vset 'ticker_text=""'; sleep 1
 velthon-ticker >/dev/null 2>$O/ticker.log & sleep 3; shot 57_ticker_empty 1

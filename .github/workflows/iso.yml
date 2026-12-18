@@ -192,7 +192,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        laptop: ["4096 32G 1366x768", "2048 16G 1280x800"]
+        laptop: ["4096 32G 1366x768", "2048 16G 1280x800 offline"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -205,7 +205,7 @@ jobs:
       - name: Install onto an eMMC disk that held ChromeOS, then start the installed system (${{ matrix.laptop }})
         run: |
           set -- ${{ matrix.laptop }}
-          MEM=$1 DISK=$2 RES=$3 tools/install-check.sh "$(ls VELTHON-OS-*-amd64.iso | head -1)"
+          MEM=$1 DISK=$2 RES=$3 NET=${4:-} tools/install-check.sh "$(ls VELTHON-OS-*-amd64.iso | head -1)"
       - name: Name of the results
         if: always()
         run: echo "N=install-$(echo '${{ matrix.laptop }}' | tr ' ' '-')" >> "$GITHUB_ENV"

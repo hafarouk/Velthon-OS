@@ -64,6 +64,53 @@ if [ -f /etc/mke2fs.conf ] && ! grep -q "VELTHON fast format" /etc/mke2fs.conf; 
   sed -i '/^\[defaults\]/a\	# VELTHON fast format\n\tdiscard = false\n\tlazy_itable_init = true\n\tlazy_journal_init = true' /etc/mke2fs.conf
   sed -n '1,12p' /etc/mke2fs.conf
 fi
+# --- installer start-up menu, offline. Debian's last install step downloaded the boot loader (grub-efi-amd64 or
+# grub-pc) from the internet, so an install on Wi-Fi with no name lookup inside the new system (the owner's Surface,
+# Dec 17) failed at "calamares-bootloader-config" and the PC could not start. The packages now travel on the image
+# and the step installs them from there; nothing is downloaded.
+B=/usr/share/velthon/boot-debs
+mkdir -p $B/partial
+# each set with whatever it needs that the image doesn't have yet (the new system starts as a copy of the image)
+apt-get -y -qq --download-only --no-install-recommends -o Dir::Cache::archives=$B install grub-efi-amd64 grub-efi keyutils 2>&1 | tail -2
+apt-get -y -qq --download-only --no-install-recommends -o Dir::Cache::archives=$B install grub-pc keyutils 2>&1 | tail -2
+rm -rf $B/partial $B/lock
+ls -la $B
+ls $B/grub-efi-amd64_*.deb $B/grub-pc_*.deb >/dev/null || { echo "boot packages missing"; exit 1; }
+H=/usr/share/calamares/helpers/calamares-bootloader-config
+if [ -e $H ]; then
+  dpkg-divert --quiet --local --rename --add $H
+  cat > $H <<'BOOT'
+#!/bin/sh
+# VELTHON: put the start-up menu on the new system from the packages on the USB image (no internet needed)
+CHROOT=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e "s#/proc##g")
+[ -n "$CHROOT" ] || { echo "no target"; exit 2; }
+if [ -e "$CHROOT/etc/crypttab" ]; then
+  mkdir -p "$CHROOT/etc/initramfs-tools/conf.d"
+  echo "UMASK=0077" > "$CHROOT/etc/initramfs-tools/conf.d/initramfs-permissions"
+fi
+echo "Running bootloader-config (VELTHON, offline)..."
+mkdir -p "$CHROOT/var/cache/velthon-boot"
+cp /usr/share/velthon/boot-debs/*.deb "$CHROOT/var/cache/velthon-boot/"
+cd "$CHROOT/var/cache/velthon-boot"
+[ -d /sys/firmware/efi/efivars ] && echo " * start-up menu for UEFI" || echo " * start-up menu for BIOS"
+DEBS=""
+# the chosen menu plus everything it brought along (the other menu's package is left out: they exclude each other)
+OTHER=grub-pc_; [ -d /sys/firmware/efi/efivars ] || OTHER=grub-efi
+for f in *.deb; do case "$f" in $OTHER*) continue ;; esac; DEBS="$DEBS /var/cache/velthon-boot/$f"; done
+# apt resolves among these files and what is installed; no download
+DEBIAN_FRONTEND=noninteractive chroot "$CHROOT" apt-get -y --no-install-recommends \
+  -o Acquire::http::Timeout=5 -o Acquire::Retries=0 install $DEBS || \
+DEBIAN_FRONTEND=noninteractive chroot "$CHROOT" dpkg -i $DEBS || exit 2
+# list Windows or another system next to VELTHON in the start menu ("Install alongside")
+[ -f "$CHROOT/etc/default/grub" ] || { echo "no /etc/default/grub"; exit 2; }
+grep -q '^GRUB_DISABLE_OS_PROBER=false' "$CHROOT/etc/default/grub" || echo 'GRUB_DISABLE_OS_PROBER=false' >> "$CHROOT/etc/default/grub"
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="VELTHON"/' "$CHROOT/etc/default/grub"
+rm -rf "$CHROOT/var/cache/velthon-boot" "$CHROOT/usr/share/velthon/boot-debs"
+chroot "$CHROOT" /usr/sbin/update-grub || exit 2
+echo "bootloader-config done"
+BOOT
+  chmod 755 $H
+fi
 M=/etc/calamares/modules
 if [ -d $M ]; then
   # VELTHON fits easily on a 16 GB Chromebook: need 8 GB of disk and 2 GB of memory, not Debian's 15 GB

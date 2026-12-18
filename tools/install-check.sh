@@ -11,6 +11,8 @@
 #    with the Dock and Home running.
 set -uo pipefail
 ISO=$1; MEM=${MEM:-4096}; DISK=${DISK:-32G}; RES=${RES:-1366x768}; OUT=install-$MEM-$DISK; mkdir -p "$OUT"
+# NET=offline: the laptop has no internet while installing (like Wi-Fi whose name lookup fails); nothing may be needed
+NIC="user,model=virtio-net-pci"; [ "${NET:-}" = offline ] && NIC="$NIC,restrict=on" && echo "installing with no internet"
 X=${RES%x*}; Y=${RES#*x}; echo "laptop: $MEM MB memory, $DISK eMMC, $RES screen"
 res() { truncate -s 64M "$OUT/$1.img" && mkfs.vfat -n VTRESULTS "$OUT/$1.img" >/dev/null; }
 collect() { mkdir -p "$OUT/$1"; mcopy -s -i "$OUT/$1.img" ::/ "$OUT/$1/" 2>/dev/null || true; }
@@ -36,7 +38,7 @@ timeout 5400 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m "$MEM" -machine 
   -drive file="$ISO",if=none,id=cd,media=cdrom,readonly=on -device ide-cd,drive=cd \
   -device sdhci-pci -drive if=none,id=sd,file="$OUT/emmc.img",format=raw,cache=unsafe,aio=threads -device sd-card,drive=sd \
   -drive file="$OUT/r1.img",format=raw,if=virtio \
-  -device virtio-vga,xres=$X,yres=$Y -display none -device qemu-xhci -device usb-tablet -nic user,model=virtio-net-pci
+  -device virtio-vga,xres=$X,yres=$Y -display none -device qemu-xhci -device usb-tablet -nic $NIC
 echo "qemu exit $?"; collect r1
 check r1 "OK install:" || exit 1
 

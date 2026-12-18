@@ -19,9 +19,14 @@ plymouth plymouth-label
 firefox-esr thunar thunar-archive-plugin thunar-volman tumbler xarchiver foot mousepad ristretto celluloid evince nwg-look
 # --- installer
 calamares calamares-settings-debian qt6-wayland qtwayland5
+# the installer's slideshow is QML: without these it showed a blank white area ("QtQuick.Window is not installed")
+qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml-workerscript
 # the installer formats the start-up (EFI) partition as FAT32 with dosfstools; without it every UEFI install fails
 # at "Create file system fat32" (the owner's Acer, Dec 2026). Also used to check that partition at start-up.
 dosfstools e2fsprogs parted
+# "Install alongside" Windows or another system: shrink its partition (ntfs-3g has ntfsresize, exfatprogs) and list it
+# in the start menu (os-prober)
+ntfs-3g exfatprogs os-prober
 # the installer copies VELTHON from the USB image with unsquashfs (squashfs-tools); without it every install stops
 # at "Bad unpackfs configuration" (found by the full install test, Dec 11). Start-up menus for the installed PC:
 # UEFI (with Secure Boot through shim) and legacy BIOS; cryptsetup for the "Encrypt system" choice.
