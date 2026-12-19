@@ -90,7 +90,10 @@ class Settings(More, Gtk.Window):
         search.set_margin_bottom(8)
         side.pack_start(search, False, False, 0)
         self.nav = Gtk.ListBox()
-        for key, name, icon, group in PANELS:
+        # "Set up VELTHON" leaves the list once every step is done
+        self.setup_done = all(st[1] for st in C.setup_steps())
+        self.panels = [p for p in PANELS if not (p[0] == "setup" and self.setup_done)]
+        for key, name, icon, group in self.panels:
             r = Gtk.ListBoxRow()
             r.group = group
             h = Gtk.Box(spacing=10)
@@ -135,7 +138,7 @@ class Settings(More, Gtk.Window):
         paned.pack_start(scroller, True, True, 0)
         self.connect("destroy", Gtk.main_quit)
         # the page is built before the window appears, so it opens complete (no empty dark window for a moment)
-        keys = [p[0] for p in PANELS]
+        keys = [p[0] for p in self.panels]
         self.nav.select_row(self.nav.get_row_at_index(keys.index(start) if start in keys else 0))
         self.get_child().show_all()
         if not preload:
@@ -198,6 +201,8 @@ class Settings(More, Gtk.Window):
         return s
 
     def show_panel(self, key):
+        if key == "setup" and getattr(self, "setup_done", False):
+            key = self.panels[0][0]                     # set-up finished: Settings opens on its first page
         self.current = key
         getattr(self, "p_" + key)()
         self.body.show_all()
