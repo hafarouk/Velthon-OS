@@ -24,7 +24,9 @@ EOF
 apt-get update -qq
 
 # VELTHON's own packages (velthon-*) are built from this repository, whose source goes in velthon-os-src.tar.gz.
-mapfile -t WANT < <(awk 'NF==2 && $1 !~ /^velthon-/ {print $1 "=" $2}' manifest/source-packages.txt)
+# rclone (MIT) comes from rclone.org, not Debian: its source is the matching upstream release on GitHub.
+mapfile -t WANT < <(awk 'NF==2 && $1 !~ /^velthon-/ && $1 != "rclone" {print $1 "=" $2}' manifest/source-packages.txt)
+RCLONE_V=$(awk '$1 == "rclone" {print $2}' manifest/source-packages.txt)
 echo "${#WANT[@]} source packages"
 
 # Never in the image: Microsoft fonts or software, Google apps, ARM translation add-ons (issue #27)
@@ -48,11 +50,14 @@ echo "All ${#WANT[@]} source packages found: $files files, $((bytes / 1024 / 102
 
 [ "${FULL:-0}" = 1 ] || exit 0
 
-apt-get install -y -qq xorriso dpkg-dev >/dev/null
+apt-get install -y -qq xorriso dpkg-dev curl ca-certificates >/dev/null
 out=/w/source-tree
 mkdir -p "$out/debian"
 cd "$out/debian"
 apt-get source --only-source --download-only -qq "${WANT[@]}"
+if [ -n "$RCLONE_V" ] && ! apt-get source --only-source --download-only -qq "rclone=$RCLONE_V" 2>/dev/null; then
+  curl -fsSL -o "rclone-$RCLONE_V.tar.gz" "https://github.com/rclone/rclone/archive/refs/tags/v$RCLONE_V.tar.gz" || echo "rclone source: see https://github.com/rclone/rclone"
+fi
 cd "$out"
 cp /w/manifest/source-packages.txt .
 cp /w/manifest/licences.tsv . 2>/dev/null || true
