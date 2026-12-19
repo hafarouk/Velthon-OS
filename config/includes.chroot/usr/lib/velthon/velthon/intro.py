@@ -239,13 +239,26 @@ class Intro(Gtk.Window):
             cr.paint()
 
 
+CHIME = []
+
+
 def chime():
     import subprocess
     try:
-        subprocess.Popen(["velthon-session", "chime", "startup"], start_new_session=True,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        CHIME.append(subprocess.Popen(["velthon-session", "chime", "startup"], start_new_session=True,
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     except OSError:
         pass
+
+
+def stop_chime():
+    """The tune belongs to the logo: when the logo ends (or is clicked away), the tune ends with it."""
+    import signal
+    for pr in CHIME:
+        try:
+            os.killpg(pr.pid, signal.SIGTERM)
+        except OSError:
+            pass
 
 
 def main():
@@ -257,12 +270,12 @@ def main():
             return
         if not C.settings().get("intro", True) or C.reduced_effects():
             open(flag, "w").close()
-            chime()              # no logo animation on this laptop: the tune still plays as the desktop appears
-            return
+            return               # no logo animation on this laptop: no tune either (it plays only with the logo)
     open(flag, "w").close()      # once per start-up (the runtime folder is emptied at shutdown)
     chime()                      # the tune is timed to the logo: it starts with the first frame and ends before the dive
     Intro()
     Gtk.main()
+    stop_chime()
 
 
 if __name__ == "__main__":

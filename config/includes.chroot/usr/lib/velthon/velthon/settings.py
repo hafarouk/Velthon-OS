@@ -394,7 +394,7 @@ class Settings(More, Gtk.Window):
         self.row("Speakers, headphones and microphone", "Choose devices and levels", self.button("Open", lambda: C.run("pavucontrol"), False), "audio-card")
         self.row("Test the speakers", None, self.button("Play a sound", lambda: subprocess.Popen(
             ["sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga || speaker-test -t sine -l 1"]), False), "Speaker")
-        self.row("Start-up and shut-down sounds", "A short VELTHON tune with the logo when the laptop starts, and when it shuts down",
+        self.row("Start-up and shut-down sounds", "A short VELTHON tune that plays only while the logo moves at start-up (when the logo animation is on), and one at shut-down",
                  self.switch(C.settings().get("chimes", True), lambda on: C.save(chimes=on)), "audio-volume-high")
         hwa = C.hardware().get("audio", {})
         if hwa.get("max98357a"):
@@ -635,17 +635,44 @@ class Settings(More, Gtk.Window):
         return False
 
     def size_rows(self):
+        """Text and icon size on a slider: any size between the limits, not a few fixed steps. The value shows as you
+        drag; VELTHON applies it once you let go (the whole desktop and the apps are redrawn at the new size)."""
         s = C.settings()
-        for key, title, sub, opts, icon in (
-                ("text_scale", "Text size", "Text in menus, windows, the menu bar and VELTHON apps", C.TEXT_SIZES, "preferences-desktop-locale"),
-                ("icon_scale", "Icon and folder size", "Icons and folders in All Apps, Search, Settings and apps (the Dock has its own size)", C.ICON_SIZES, "zoom-in")):
-            cur = float(s.get(key, 1.0))
-            box = Gtk.Box(spacing=4)
-            for val, name in opts:
-                b = Gtk.Button(label=name)
-                b.get_style_context().add_class("st-btn" if abs(val - cur) < 0.01 else "st-btn2")
-                b.connect("clicked", lambda _b, k=key, v=val: self.set_size(k, v))
-                box.pack_start(b, False, False, 0)
+        for key, title, sub, lo, hi, icon in (
+                ("text_scale", "Text size", "Text in menus, windows, the menu bar and VELTHON apps", 0.8, 2.0, "preferences-desktop-locale"),
+                ("icon_scale", "Icon and folder size", "Icons and folders in All Apps, Search, Settings and apps (the Dock has its own size)", 0.7, 2.0, "zoom-in")):
+            cur = min(hi, max(lo, float(s.get(key, 1.0))))
+            box = Gtk.Box(spacing=10)
+            small = Gtk.Label(label="A" if key == "text_scale" else "")
+            sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, 0.05)
+            sc.set_value(cur)
+            sc.set_draw_value(False)
+            sc.set_size_request(260, -1)
+            sc.add_mark(1.0, Gtk.PositionType.BOTTOM, None)          # the default, as a tick
+            pct = Gtk.Label(label=f"{round(cur * 100)}%")
+            pct.set_width_chars(5)
+            reset = Gtk.Button(label="Default")
+            reset.get_style_context().add_class("st-btn2")
+            state = {"timer": 0}
+
+            def moved(scale, lab=pct, st=state, k=key):
+                v = round(scale.get_value() / 0.05) * 0.05
+                lab.set_text(f"{round(v * 100)}%")
+                if st["timer"]:
+                    GLib.source_remove(st["timer"])
+                # applied when the slider rests (dragging, arrow keys or scroll), not on every step
+                st["timer"] = GLib.timeout_add(900, lambda: (st.update(timer=0), self.set_size(k, round(v, 2)), False)[2])
+            sc.connect("value-changed", moved)
+            reset.connect("clicked", lambda _b, scale=sc: scale.set_value(1.0))
+            if small.get_text():
+                box.pack_start(small, False, False, 0)
+            box.pack_start(sc, False, False, 0)
+            if key == "text_scale":
+                big = Gtk.Label()
+                big.set_markup('<span size="x-large">A</span>')
+                box.pack_start(big, False, False, 0)
+            box.pack_start(pct, False, False, 0)
+            box.pack_start(reset, False, False, 0)
             self.row(title, sub, box, icon)
         self.row("Folders in All Apps", "Right-click a folder to rename it, give it a colour or move it; right-click an app to "
                  "move it to another folder or a new one. Apps are sorted into folders by themselves.",
