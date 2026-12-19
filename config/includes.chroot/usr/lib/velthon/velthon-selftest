@@ -518,6 +518,15 @@ python3 -c "import json,os; c=json.load(open(os.path.expanduser('~/.cache/veltho
 P=$(PYTHONPATH=/usr/lib/velthon timeout 25 python3 -c 'from velthon import common as C; print(" | ".join(p[0] for p in C.find_places("Gravenhurst")[:3]))' 2>&1)
 case "$P" in *Ontario*) log "OK weather city search lists places: $P" ;; "") log "INFO weather city search: no network" ;; *) log "INFO weather city search: $P" ;; esac
 # windows beside My Desktop AI are laid out again when it opens or closes (wlrctl must know these actions)
+# Windows-style folders and cloud accounts
+python3 /usr/lib/velthon/velthon/cloud.py --session >/dev/null 2>&1 &
+sleep 3
+[ -d "$HOME/Documents" ] && [ -d "$HOME/Downloads" ] && grep -q "Documents" "$HOME/.config/gtk-3.0/bookmarks" 2>/dev/null \
+  && log "OK Documents, Downloads, Pictures… folders and bookmarks" || log "FAIL user folders or bookmarks"
+command -v rclone >/dev/null && log "OK cloud tool: $(rclone version 2>/dev/null | head -1) ($(rclone help backends 2>/dev/null | grep -c -E 'iclouddrive|onedrive|drive ') of 3 backends)" || log "FAIL rclone missing"
+(python3 /usr/lib/velthon/velthon/cloud.py >$O/cloud.log 2>&1 &) ; sleep 5; shot 65_cloud_accounts 1
+pkill -f velthon/cloud.py; sleep 1
+(thunar "$HOME" >/dev/null 2>&1 &) ; sleep 5; shot 66_files_sidebar 1; pkill -x thunar; sleep 1
 # USB Maker opens and lists removable drives (none in this test PC)
 (python3 /usr/lib/velthon/velthon/usbmaker.py >$O/usbmaker.log 2>&1 &) ; sleep 6; shot 64_usb_maker 1
 pkill -f velthon/usbmaker.py; sleep 1

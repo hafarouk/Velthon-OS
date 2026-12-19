@@ -73,6 +73,9 @@ if "velthon-summarise" not in x and "</actions>" in x:
 PY
     [ -f "$CONF/screen-reader" ] && command -v orca >/dev/null && orca --replace >/dev/null 2>&1 &
     xdg-user-dirs-update
+    # Windows-style folders in your home and on the left in Files: Documents, Downloads, Pictures, Music, Videos,
+    # Users; the cloud drives you sign in to (Cloud accounts) appear there too and come back at every sign-in
+    python3 /usr/lib/velthon/velthon/cloud.py --session >/dev/null 2>&1 &
     # web apps made before Chrome or Chromium was added open in that browser now (where your sign-ins are)
     python3 - <<'PY' 2>/dev/null
 import glob, os, shutil

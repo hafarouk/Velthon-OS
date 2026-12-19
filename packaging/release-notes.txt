@@ -5,5 +5,6 @@
 Smoother on older laptops: updates and downloads run at the lowest priority, My Desktop AI uses lighter drawing
 A VELTHON tune with the logo at start-up, and a short one at shut-down (Settings › Sound)
 New app: USB Maker writes any .iso or .img to a USB stick to start a PC from
+Cloud accounts: sign in to Google Drive, OneDrive or iCloud Drive and see them in Files, kept in sync
+Files has Documents, Downloads, Pictures, Music, Videos and Users on the left, like Windows
 Chromebook speakers without a built-in limit can be turned on safely (Settings › Sound)
-Missing drivers are fetched by themselves once the internet is there

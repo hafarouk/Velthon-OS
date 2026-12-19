@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cloud accounts
+GenericName=Google Drive, OneDrive, iCloud Drive
+Comment=Sign in to your cloud drives and see them in Files
+Exec=python3 /usr/lib/velthon/velthon/cloud.py
+Icon=folder-remote
+Categories=System;Utility;FileTools;
+Keywords=google;drive;onedrive;icloud;cloud;sync;files;

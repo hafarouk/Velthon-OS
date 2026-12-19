@@ -215,4 +215,20 @@ if [ -n "$gone" ] && [ -z "$extra" ]; then apt-get purge -y $SPEECH >/dev/null 2
 du -sm /usr/share/doc 2>/dev/null
 # small tools: QR codes for Send to phone, and swappy to draw on screenshots (each only if Debian has it)
 for p in qrencode swappy; do apt-get install -y --no-install-recommends $p >/dev/null 2>&1 && echo "added $p" || echo "no $p"; done
+# Cloud accounts (Google Drive, OneDrive, iCloud Drive) in Files: rclone's current release (Debian's is too old for
+# iCloud Drive), checked against rclone's published SHA256 list; FUSE to show the files as folders
+apt-get install -y --no-install-recommends fuse3 >/dev/null 2>&1 || echo "no fuse3"
+T=$(mktemp -d)
+if curl -fsSL -o "$T/rclone.deb" https://downloads.rclone.org/rclone-current-linux-amd64.deb \
+   && curl -fsSL -o "$T/SHA256SUMS" https://downloads.rclone.org/SHA256SUMS 2>/dev/null; then
+  V=$(dpkg-deb -f "$T/rclone.deb" Version 2>/dev/null)
+  if grep -q "rclone-v$V-linux-amd64.deb" "$T/SHA256SUMS" 2>/dev/null; then
+    (cd "$T" && grep "rclone-v$V-linux-amd64.deb" SHA256SUMS | sed "s|rclone-v$V-linux-amd64.deb|rclone.deb|" | sha256sum -c -) \
+      && dpkg -i "$T/rclone.deb" && echo "added rclone $V"
+  else
+    dpkg -i "$T/rclone.deb" && echo "added rclone $V (no checksum line found)"
+  fi
+fi
+command -v rclone >/dev/null || apt-get install -y --no-install-recommends rclone || echo "no rclone"
+rm -rf "$T"
 
