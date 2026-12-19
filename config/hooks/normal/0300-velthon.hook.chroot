@@ -198,7 +198,6 @@ DM
 fi
 # --- Python bytecode so VELTHON apps start faster
 python3 -m compileall -q /usr/lib/velthon || true
-exit 0
 
 # --- space: manuals and long documentation off the image (licence files stay; /etc/dpkg/dpkg.cfg.d/velthon-small keeps
 # updates from bringing them back). About 100 MB on the image and on every installed laptop.
@@ -231,4 +230,4 @@ if curl -fsSL -o "$T/rclone.deb" https://downloads.rclone.org/rclone-current-lin
 fi
 command -v rclone >/dev/null || apt-get install -y --no-install-recommends rclone || echo "no rclone"
 rm -rf "$T"
-
+exit 0
