@@ -9,7 +9,7 @@ import subprocess
 import threading
 import time
 
-from gi.repository import GLib, Gio, Gtk
+from gi.repository import Gdk, GLib, Gio, Gtk
 
 from velthon import common as C
 
@@ -1564,51 +1564,72 @@ class More:
 
     def place_entry(self):
         """The city box: as you type, matching places appear in a list under it (town, province or state, country);
-        picking one keeps its exact position, so the weather is for that town and not another of the same name."""
+        picking one keeps its exact position, so the weather is for that town and not another of the same name.
+        (A popover list: GTK's own completion popup showed up empty on Wayland.)"""
         e = Gtk.Entry(placeholder_text="Found automatically", text=C.settings().get("weather_city", ""))
         e.set_width_chars(26)
         e.set_icon_from_icon_name(Gtk.EntryIconPosition.PRIMARY, "edit-find-symbolic")
-        store = Gtk.ListStore(str, float, float, str)          # label, latitude, longitude, country code
-        comp = Gtk.EntryCompletion(model=store, text_column=0, minimum_key_length=2, popup_completion=True,
-                                   inline_completion=False)
-        comp.set_text_column(0)                                 # (set as a property, the list rows had no text)
-        comp.set_match_func(lambda *_: True)                    # the list is already the places that match
         t = C.theme()
         C.apply_css(f"""
-        window.popup treeview.view {{ background-color: {t['surface']}; color: {t['text']};
-                                      font-size: 13px; padding: 7px 10px; }}
-        window.popup treeview.view:selected, window.popup treeview.view:hover {{ background-color: {t['accent']}; color: {t.get('ink', '#111111')}; }}
-        window.popup frame > border {{ border: 1px solid {t['accent']}; border-radius: 8px; }}
+        .vp-list {{ background: transparent; }}
+        .vp-row {{ padding: 8px 12px; border-radius: 8px; color: {t['text']}; }}
+        .vp-row:hover, .vp-row:selected {{ background: {t['accent']}; color: {t['ink']}; }}
+        .vp-row:hover label, .vp-row:selected label {{ color: {t['ink']}; }}
+        .vp-sub {{ font-size: 12px; opacity: 0.75; }}
         """)
-        e.set_completion(comp)
-        state = {"timer": 0, "asked": "", "filling": False}
+        pop = Gtk.Popover(relative_to=e, position=Gtk.PositionType.BOTTOM)
+        pop.set_modal(False)                     # typing carries on in the box while the list is open
+        lb = Gtk.ListBox()
+        lb.get_style_context().add_class("vp-list")
+        lb.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        lb.set_activate_on_single_click(True)
+        lb.set_margin_top(6); lb.set_margin_bottom(6); lb.set_margin_start(6); lb.set_margin_end(6)
+        pop.add(lb)
+        state = {"timer": 0, "asked": "", "filling": False, "places": []}
 
         def use(label, lat, lon, cc):
+            pop.popdown()
             state["filling"] = True
             e.set_text(label)
             state["filling"] = False
             C.save(weather_city=label, weather_place={"label": label, "lat": lat, "lon": lon, "cc": cc})
             C.refresh_weather(lambda _w: self.show_panel("weather"))
 
-        def picked(_c, model, it):
-            use(model[it][0], model[it][1], model[it][2], model[it][3])
-            return True
-        comp.connect("match-selected", picked)
+        lb.connect("row-activated", lambda _l, row: use(*state["places"][row.get_index()]))
 
         def got(q, places):
             if q != e.get_text().strip():
                 return False
-            store.clear()
-            for p in places:
-                store.append(p)
-            if places:
-                comp.complete()
+            for c in lb.get_children():
+                c.destroy()
+            state["places"] = places
+            if not places:
+                row = Gtk.Label(label="No place with that name", xalign=0)
+                row.get_style_context().add_class("vp-sub")
+                row.set_margin_start(12); row.set_margin_top(6); row.set_margin_bottom(6)
+                lb.add(row)
+                lb.get_children()[-1].set_activatable(False)
+            for label, *_ in places:
+                town, _c, rest = label.partition(", ")
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                box.get_style_context().add_class("vp-row")
+                box.pack_start(Gtk.Label(label=town, xalign=0), False, False, 0)
+                if rest:
+                    sub = Gtk.Label(label=rest, xalign=0)
+                    sub.get_style_context().add_class("vp-sub")
+                    box.pack_start(sub, False, False, 0)
+                lb.add(box)
+            lb.show_all()
+            pop.popup()
             return False
 
         def ask():
             state["timer"] = 0
             q = e.get_text().strip()
-            if len(q) < 2 or q == state["asked"]:
+            if len(q) < 2:
+                pop.popdown()
+                return False
+            if q == state["asked"]:
                 return False
             state["asked"] = q
 
@@ -1626,20 +1647,32 @@ class More:
             state["timer"] = GLib.timeout_add(300, ask)     # once typing pauses, so it doesn't ask on every letter
         e.connect("changed", changed)
 
+        def key(_e, ev):
+            if ev.keyval == Gdk.KEY_Down and state["places"] and pop.get_visible():
+                first = lb.get_row_at_index(0)
+                lb.select_row(first)
+                first.grab_focus()
+                return True
+            if ev.keyval == Gdk.KEY_Escape and pop.get_visible():
+                pop.popdown()
+                return True
+            return False
+        e.connect("key-press-event", key)
+
         def enter(_e):
             q = e.get_text().strip()
             if not q:                                       # empty: back to finding it automatically
+                pop.popdown()
                 C.save(weather_city="", weather_place=None)
                 C.refresh_weather(lambda _w: self.show_panel("weather"))
                 return
-            it = store.get_iter_first()
-            if it is not None:                              # Enter takes the first place in the list
-                use(store[it][0], store[it][1], store[it][2], store[it][3])
+            if state["places"] and state["asked"] == q:     # Enter takes the first place in the list
+                use(*state["places"][0])
                 return
 
             def work():
                 places = C.find_places(q)
-                GLib.idle_add(lambda: use(*places[0]) if places else self.toast(f"No place called “{q}” was found."))
+                GLib.idle_add(lambda: use(*places[0]) if places else self.toast(f"No place called \u201c{q}\u201d was found."))
             threading.Thread(target=work, daemon=True).start()
         e.connect("activate", enter)
         return e
