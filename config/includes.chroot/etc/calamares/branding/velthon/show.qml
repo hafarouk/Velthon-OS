@@ -20,7 +20,7 @@ Presentation {
             Image {
                 anchors.fill: parent
                 source: modelData
-                fillMode: Image.PreserveAspectFit
+                fillMode: Image.PreserveAspectCrop
                 asynchronous: true; smooth: true
                 opacity: index === presentation.current ? 1 : 0
                 scale: index === presentation.current ? 1.0 : 1.025

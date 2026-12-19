@@ -1,6 +1,7 @@
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import sys
-SH="/tmp/shots/"; LOGO="/home/claude/vdesk/config/includes.chroot/etc/calamares/branding/velthon/logo.png"
+SH="/tmp/shots/s/"; BR="/home/claude/vdesk/config/includes.chroot/etc/calamares/branding/velthon/"
+SRC=BR+"welcome.png"     # the official logo (transparent); it is only ever shown in its own colours, on a light tile
 F="/usr/share/fonts/opentype/inter/"
 W,H=1280,720
 GOLD=(242,194,48)
@@ -16,6 +17,14 @@ def bg():
     warm=Image.new("RGB",(W,H),(120,80,20))
     im=Image.composite(warm,im,glow.point(lambda v:int(v*0.55)))
     return im
+def tile(size):
+    """The VELTHON logo on its light tile (white, thin gold edge): black and gold stay readable on any background."""
+    k=4; S=size*k
+    t=Image.new("RGBA",(S,S),(0,0,0,0)); d=ImageDraw.Draw(t)
+    d.rounded_rectangle([0,0,S-1,S-1],int(S*0.22),fill=(255,255,255,255),outline=(248,196,0,255),width=max(2,int(S*0.02)))
+    lg=Image.open(SRC).convert("RGBA"); m=int(S*0.80); lg=lg.resize((m,int(m*lg.height/lg.width)),Image.LANCZOS)
+    t.paste(lg,((S-lg.width)//2,(S-lg.height)//2),lg)
+    return t.resize((size,size),Image.LANCZOS)
 def rounded(img,r):
     m=Image.new("L",img.size,0); ImageDraw.Draw(m).rounded_rectangle([0,0,img.size[0]-1,img.size[1]-1],r,fill=255); return m
 def slide(out,label,title,sub,shot,crop=None):
@@ -42,8 +51,8 @@ def slide(out,label,title,sub,shot,crop=None):
     for line in sub.split("\n"):
         d.text((lx,yy),line,font=font("Inter-Light.otf",21),fill=(176,186,210)); yy+=31
     # brand
-    lg=Image.open(LOGO).convert("RGBA"); lg=lg.resize((34,int(34*lg.height/lg.width)))
-    im.paste(lg,(lx,H-74),lg); d.text((lx+46,H-66),"VELTHON",font=font("Inter-Regular.otf",17),fill=(220,224,235))
+    lg=tile(40)
+    im.paste(lg,(lx,H-80),lg); d.text((lx+52,H-69),"VELTHON",font=font("Inter-Regular.otf",17),fill=(220,224,235))
     im.save(out,quality=90)
 slides=[
  ("01.jpg","Today","Your day,\nat a glance.","Time, weather, what's next and the\nnote you mustn't forget, on your desktop.","01b_desktop_clock",(0,0,1280,800)),
@@ -57,10 +66,13 @@ slides=[
 for a in slides: slide(*a)
 # final slide: logo
 im=bg(); d=ImageDraw.Draw(im)
-lg=Image.open(LOGO).convert("RGBA"); lg=lg.resize((150,int(150*lg.height/lg.width)),Image.LANCZOS)
-im.paste(lg,((W-150)//2,190),lg)
+lg=tile(160)
+im.paste(lg,((W-160)//2,180),lg)
 t="Almost there."; f=font("Inter-Light.otf",58); w=d.textlength(t,font=f); d.text(((W-w)/2,380),t,font=f,fill=(246,244,238))
 t="VELTHON is getting your laptop ready. It will restart when it's done."; f=font("Inter-Light.otf",22); w=d.textlength(t,font=f)
 d.text(((W-w)/2,468),t,font=f,fill=(176,186,210))
 t="© 2026 VELTHON"; f=font("Inter-Regular.otf",15); w=d.textlength(t,font=f); d.text(((W-w)/2,H-60),t,font=f,fill=(140,150,175))
 im.save("08.jpg",quality=90)
+
+# the installer's own logo (sidebar): the same light tile
+tile(240).save(BR+"logo.png")
