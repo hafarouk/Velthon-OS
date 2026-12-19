@@ -14,6 +14,16 @@ import sys
 import urllib.parse
 
 sys.path.insert(0, "/usr/lib/velthon")
+import json as _json
+try:
+    _tier = _json.load(open("/var/lib/velthon/hardware.json")).get("tier", "standard")
+except Exception:
+    _tier = "standard"
+# WebKit's GPU buffer sharing (DMA-BUF) stalls or blanks the screen on older Intel graphics (Bay Trail, Apollo Lake);
+# light laptops also draw the page without the GPU compositor, which is lighter there
+os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+if _tier == "light":
+    os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
 import gi  # noqa: E402
 
 gi.require_version("Gtk", "3.0")

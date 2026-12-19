@@ -35,7 +35,7 @@ case "$cmd" in
     exec labwc >"$HOME/.cache/velthon/labwc.log" 2>&1 ;;
   autostart)
     dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_DATA_DIRS >/dev/null 2>&1
-    velthon-intro &
+    velthon-intro &              # the logo; its tune starts with it (or plays alone when the intro is off)
     /usr/lib/velthon/velthon-sound-fix >/dev/null 2>&1 &
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
@@ -44,8 +44,8 @@ case "$cmd" in
     (sleep 4; velthon-desktop-ai --restore) >/dev/null 2>&1 &
     # Start (Windows 11 look) loaded in the background, so the VELTHON button opens it at once
     (sleep 8; nice -n 5 python3 /usr/lib/velthon/velthon/startmenu.py --preload) >/dev/null 2>&1 &
-    # Settings, also loaded in the background (4 GB laptops and up), so Settings and Software updates open at once
-    (sleep 40; awk '/MemTotal/ {exit !($2 >= 3500000)}' /proc/meminfo && python3 /usr/lib/velthon/velthon/settings.py --preload) >/dev/null 2>&1 &
+    # Settings, also loaded in the background (8 GB laptops and up), so Settings and Software updates open at once
+    (sleep 40; awk '/MemTotal/ {exit !($2 >= 7000000)}' /proc/meminfo && python3 /usr/lib/velthon/velthon/settings.py --preload) >/dev/null 2>&1 &
     top_bar && waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &
     velthon-dock &
     swaync -c /etc/velthon/swaync/config.json -s "$CONF/swaync.css" &
@@ -187,7 +187,19 @@ PY
     # ("Access denied"), do it through VELTHON's admin helper, which the laptop's owner may use without a password
     case "$1" in poweroff|reboot|suspend) a="$1" ;; firmware) a="reboot --firmware-setup" ;; *) exit 2 ;; esac
     [ "$1" = suspend ] && velthon-session lock
+    case "$1" in poweroff|reboot) velthon-session chime shutdown ;; esac
     systemctl $a 2>"${XDG_RUNTIME_DIR:-/tmp}/velthon-power.err" || pkexec /usr/lib/velthon/velthon-admin power "$1" ;;
+  chime)
+    # VELTHON's start-up and shut-down sounds (Settings › Sound › Start-up and shut-down sounds); the shut-down
+    # sound plays to its end (at most 3 s) before the laptop goes off
+    on=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("chimes", True))' 2>/dev/null)
+    [ "$on" = False ] && exit 0
+    f="/usr/share/sounds/velthon/$1.oga"; [ -f "$f" ] || exit 0
+    if [ "$1" = startup ]; then
+      for i in 1 2 3 4 5 6 7 8; do pactl info >/dev/null 2>&1 && break; sleep 0.25; done   # sound server ready
+    fi
+    if command -v pw-play >/dev/null; then timeout 8 pw-play --volume 0.7 "$f"; else timeout 8 paplay "$f"; fi 2>/dev/null
+    exit 0 ;;
   power-key)
     # the power key: the power menu, or sleep / shut down straight away (Settings › Battery & power)
     k=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("power_key","menu"))' 2>/dev/null)

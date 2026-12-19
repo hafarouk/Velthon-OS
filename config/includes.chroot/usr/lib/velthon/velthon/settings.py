@@ -389,6 +389,17 @@ class Settings(More, Gtk.Window):
         self.row("Speakers, headphones and microphone", "Choose devices and levels", self.button("Open", lambda: C.run("pavucontrol"), False), "audio-card")
         self.row("Test the speakers", None, self.button("Play a sound", lambda: subprocess.Popen(
             ["sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga || speaker-test -t sine -l 1"]), False), "Speaker")
+        self.row("Start-up and shut-down sounds", "A short VELTHON tune with the logo when the laptop starts, and when it shuts down",
+                 self.switch(C.settings().get("chimes", True), lambda on: C.save(chimes=on)), "audio-volume-high")
+        hwa = C.hardware().get("audio", {})
+        if hwa.get("max98357a"):
+            on = os.path.exists("/etc/velthon/cros-speakers-on")
+            self.row("Laptop speakers", "This Chromebook's speaker amplifier has no built-in limit, so VELTHON plays it "
+                     "through a level cap (about a third of full power, whatever the volume) to keep the speakers safe. "
+                     "Headphones, Bluetooth and HDMI always work. Restart after changing.",
+                     self.switch(on, lambda v: self.admin("speakers", "on" if v else "off", done=lambda c, o: self.toast(
+                         ("Restart the laptop to " + ("use" if v else "switch off") + " the speakers.") if c == 0 else
+                         "Couldn't change the speakers."))), "Speaker")
         self.h2("No sound?")
         self.row("Fix sound", "Turns on the Chromebook's speaker and headphone switches, and checks the audio driver",
                  self.button("Fix sound", self.fix_sound), "Speaker")

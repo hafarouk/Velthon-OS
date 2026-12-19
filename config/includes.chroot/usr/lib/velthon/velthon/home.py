@@ -152,8 +152,9 @@ class Home(Gtk.Window):
         self.panel_w = 0
         self.today_end = self.today.get_margin_end() if self.today is not None else 0
         self.watch_panel()
-        GLib.timeout_add(700, self.watch_panel)
-        GLib.timeout_add(1000, self.fit_desktop)
+        light = C.hardware().get("tier") == "light"
+        GLib.timeout_add(1500 if light else 700, self.watch_panel)
+        GLib.timeout_add(3000 if light else 1000, self.fit_desktop)
         self.tick()
         GLib.timeout_add_seconds(15, self.tick)
         self.cache = None

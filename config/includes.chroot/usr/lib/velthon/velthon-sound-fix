@@ -2,6 +2,33 @@
 # VELTHON sound fix for Chromebooks with the MAX98090 chip (Bay Trail / Braswell: Glimmer, Gnawty, Banjo, Cyan…).
 # 1) turn on the chip's speaker and headphone paths (they start switched off on Linux)
 # 2) report what was found, so Settings can offer the other Intel audio driver if there is no card at all
+# Chromebook speakers without a limiter (MAX98357A, turned on in Settings > Sound): sound reaches them only through
+# a level cap, a PipeWire filter that keeps them at about a third of full power whatever the volume
+if [ -f /etc/velthon/cros-speakers-on ] && ! pgrep -u "$(id -u)" -f velthon-speaker-cap >/dev/null; then
+  spk=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -iE "speaker" | grep -v velthon | head -1)
+  if [ -n "$spk" ]; then
+    d="${XDG_RUNTIME_DIR:-/tmp}"
+    cat > "$d/velthon-speaker-cap.conf" <<EOF
+context.modules = [
+  { name = libpipewire-module-filter-chain
+    args = {
+      node.description = "Speakers"
+      media.name = "Speakers"
+      filter.graph = { nodes = [ { type = builtin name = cap label = mixer control = { "Gain 1" = 0.35 } } ] }
+      audio.channels = 2
+      audio.position = [ FL FR ]
+      capture.props = { node.name = "velthon_speaker_cap" media.class = Audio/Sink }
+      playback.props = { node.name = "velthon_speaker_cap_out" node.passive = true target.object = "$spk" node.dont-reconnect = true }
+    }
+  }
+]
+EOF
+    (exec -a velthon-speaker-cap pipewire -c "$d/velthon-speaker-cap.conf" >/dev/null 2>&1 &)
+    sleep 1.5
+    pactl set-default-sink velthon_speaker_cap 2>/dev/null || true
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.6 2>/dev/null || true
+  fi
+fi
 card=$(aplay -l 2>/dev/null | grep -iE "max98090|chtmax|bytcht|byt-max|sof-byt" | head -1 | sed -n 's/^card \([0-9]*\).*/\1/p')
 if [ -z "$card" ]; then
   if aplay -l 2>/dev/null | grep -q "^card"; then echo "other"; else echo "none"; fi

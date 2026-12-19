@@ -458,8 +458,13 @@ def cros_audio(hw):
         lines += ["options snd-intel-dspcfg dsp_driver=4", "options snd-soc-avs ignore_fw_version=1",
                   "options snd-soc-avs obsolete_card_names=1"]
         if os.path.isdir("/sys/bus/acpi/devices/MX98357A:00"):
-            lines.append("blacklist snd-soc-avs-max98357a     # speakers off: no volume limiter on this amplifier")
-            hw["audio"]["speakers_off"] = True
+            hw["audio"]["max98357a"] = True
+            if os.path.exists("/etc/velthon/cros-speakers-on"):
+                # turned on in Settings > Sound: the speakers play through VELTHON's level cap (velthon-sound-fix)
+                hw["audio"]["speakers_capped"] = True
+            else:
+                lines.append("blacklist snd-soc-avs-max98357a     # speakers off: no volume limiter on this amplifier")
+                hw["audio"]["speakers_off"] = True
     elif plat in ("glk", "cml", "tgl", "jsl", "adl", "mtl"):
         if not google or plat == "mtl":
             lines.append("options snd-intel-dspcfg dsp_driver=3")
@@ -560,6 +565,15 @@ def main():
             pass
         hw = detect()
         apply(hw)
+        if hw["missing_firmware"] and not is_live() and not os.path.exists("/run/velthon-firmware-fetch"):
+            open("/run/velthon-firmware-fetch", "w").close()          # once per start
+            # drivers this PC asks for but doesn't have: fetched by themselves in the background, once the internet
+            # is there (Debian's firmware packages, matched to the hardware), at the lowest priority
+            subprocess.Popen(["systemd-run", "--no-block", "--unit=velthon-firmware-fetch", "-p", "Nice=15",
+                              "-p", "IOSchedulingClass=idle", "/bin/sh", "-c",
+                              "for i in $(seq 1 60); do getent hosts deb.debian.org >/dev/null && break; sleep 10; done; "
+                              "/usr/lib/velthon/velthon-admin firmware"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print(f"VELTHON: {hw['model']}, {hw['memory_gb']} GB, tier {hw['tier']}, profiles {hw['profiles'] or 'none'}")
     elif arg == "--json":
         print(json.dumps(detect(), indent=1))

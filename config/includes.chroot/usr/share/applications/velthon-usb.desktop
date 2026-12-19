@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=USB Maker
+GenericName=Bootable USB creator
+Comment=Write a start-up image (.iso or .img) to a USB stick or SD card
+Exec=python3 /usr/lib/velthon/velthon/usbmaker.py
+Icon=drive-removable-media
+Categories=System;Utility;
+Keywords=usb;bootable;iso;image;flash;sd;startup;

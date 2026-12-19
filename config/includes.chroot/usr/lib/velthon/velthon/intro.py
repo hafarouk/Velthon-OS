@@ -239,14 +239,28 @@ class Intro(Gtk.Window):
             cr.paint()
 
 
+def chime():
+    import subprocess
+    try:
+        subprocess.Popen(["velthon-session", "chime", "startup"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
 def main():
     flag = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "velthon-intro-played")
     if "--force" not in sys.argv:
         sys.path.insert(0, "/usr/lib/velthon")
         from velthon import common as C
-        if not C.settings().get("intro", True) or C.reduced_effects() or os.path.exists(flag):
+        if os.path.exists(flag):
+            return
+        if not C.settings().get("intro", True) or C.reduced_effects():
+            open(flag, "w").close()
+            chime()              # no logo animation on this laptop: the tune still plays as the desktop appears
             return
     open(flag, "w").close()      # once per start-up (the runtime folder is emptied at shutdown)
+    chime()                      # the tune is timed to the logo: it starts with the first frame and ends before the dive
     Intro()
     Gtk.main()
 

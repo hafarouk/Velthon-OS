@@ -2,4 +2,8 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
-Weather city: places in your own country come first in the list
+Smoother on older laptops: updates and downloads run at the lowest priority, My Desktop AI uses lighter drawing
+A VELTHON tune with the logo at start-up, and a short one at shut-down (Settings › Sound)
+New app: USB Maker writes any .iso or .img to a USB stick to start a PC from
+Chromebook speakers without a built-in limit can be turned on safely (Settings › Sound)
+Missing drivers are fetched by themselves once the internet is there

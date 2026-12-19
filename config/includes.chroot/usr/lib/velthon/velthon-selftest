@@ -518,6 +518,11 @@ python3 -c "import json,os; c=json.load(open(os.path.expanduser('~/.cache/veltho
 P=$(PYTHONPATH=/usr/lib/velthon timeout 25 python3 -c 'from velthon import common as C; print(" | ".join(p[0] for p in C.find_places("Gravenhurst")[:3]))' 2>&1)
 case "$P" in *Ontario*) log "OK weather city search lists places: $P" ;; "") log "INFO weather city search: no network" ;; *) log "INFO weather city search: $P" ;; esac
 # windows beside My Desktop AI are laid out again when it opens or closes (wlrctl must know these actions)
+# USB Maker opens and lists removable drives (none in this test PC)
+(python3 /usr/lib/velthon/velthon/usbmaker.py >$O/usbmaker.log 2>&1 &) ; sleep 6; shot 64_usb_maker 1
+pkill -f velthon/usbmaker.py; sleep 1
+grep -q Traceback $O/usbmaker.log && log "FAIL USB Maker: $(tail -1 $O/usbmaker.log)" || log "OK USB Maker opens"
+[ -s /usr/share/sounds/velthon/startup.oga ] && [ -s /usr/share/sounds/velthon/shutdown.oga ] && log "OK start-up and shut-down sounds installed" || log "FAIL start-up sounds missing"
 grep -q 'C-A-W-F12' "$HOME/.config/labwc/rc.xml" && command -v wtype >/dev/null && log "OK windows beside My Desktop AI can be laid out again (labwc key + wtype)" || log "FAIL refit key missing"
 velthon-settings weather >$O/settings-city.log 2>&1 & sleep 6; wtype "Gravenh"; sleep 5; shot 63_weather_city_list 1
 wtype -k Escape; sleep 1; pkill -f "velthon/settings.py" ; sleep 1

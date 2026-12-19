@@ -1139,7 +1139,7 @@ def low_memory():
     try:
         for line in open("/proc/meminfo"):
             if line.startswith("MemTotal:"):
-                return int(line.split()[1]) < 3_500_000
+                return int(line.split()[1]) < 7_000_000
     except (OSError, ValueError):
         pass
     return False

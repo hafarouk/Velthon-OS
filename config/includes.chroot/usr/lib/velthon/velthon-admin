@@ -2,6 +2,10 @@
 # VELTHON system tasks that need administrator rights (run through pkexec from Settings).
 set -e
 export DEBIAN_FRONTEND=noninteractive
+# downloads, unpacking and disk copies run at the lowest CPU and disk priority, so the desktop stays smooth on slow
+# laptops (eMMC disks froze the screen for seconds during updates)
+case "$1" in check|upgrade|install|firmware|apt-install|deb-install|snap-install|sd-adopt|sd-add|write-usb)
+  renice -n 15 -p $$ >/dev/null 2>&1 || true; ionice -c 3 -p $$ >/dev/null 2>&1 || true ;; esac
 # A VELTHON update must really come from VELTHON (velthon-verify checks VELTHON's signature). Unsigned files are
 # refused once signed updates have started (require-signed-updates ships with the first signed build).
 check_velthon() {   # check_velthon bundle|repo PATH
@@ -130,6 +134,39 @@ case "$1" in
               sst)  echo "options snd-intel-dspcfg dsp_driver=2" > /etc/modprobe.d/velthon-audio.conf ;;
               *)    rm -f /etc/modprobe.d/velthon-audio.conf ;;
             esac
+            update-initramfs -u >/dev/null 2>&1 || true ;;
+  write-usb) # write-usb IMAGE DEVICE: write a start-up image (.iso/.img, or .xz) to a removable USB/SD drive (USB Maker)
+            img="$2"; dev="$3"
+            [ -f "$img" ] || { echo "the image file was not found"; exit 2; }
+            case "$dev" in /dev/sd[a-z]|/dev/sd[a-z][a-z]|/dev/mmcblk[0-9]) ;; *) echo "not a USB drive"; exit 2 ;; esac
+            n=$(basename "$dev")
+            tran=$(lsblk -dno TRAN "$dev" 2>/dev/null | tr -d ' '); hp=$(lsblk -dno HOTPLUG "$dev" 2>/dev/null | tr -d ' ')
+            rmv=$(cat "/sys/block/$n/removable" 2>/dev/null || echo 0)
+            [ "$tran" = usb ] || [ "$rmv" = 1 ] || [ "$hp" = 1 ] || { echo "this is not a removable drive"; exit 2; }
+            if lsblk -nro MOUNTPOINTS "$dev" 2>/dev/null | grep -qE '^/$|^/boot|^/usr|^/run/live'; then
+              echo "VELTHON is running from this drive"; exit 2
+            fi
+            echo "STEP Preparing the drive…"
+            for p in $(lsblk -lnpo NAME "$dev" | tail -n +2); do umount "$p" 2>/dev/null || true; done
+            umount "$dev" 2>/dev/null || true
+            wipefs -a -q "$dev" 2>/dev/null || true
+            echo "STEP Writing…"
+            case "$img" in
+              *.xz) xz -dc "$img" | dd of="$dev" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress 2>&1 | tr '\r' '\n' ;;
+              *)    dd if="$img" of="$dev" bs=4M oflag=direct conv=fsync status=progress 2>&1 | tr '\r' '\n' ;;
+            esac
+            sync
+            case "$img" in
+              *.xz) ;;
+              *) echo "STEP Checking what was written…"
+                 cmp -s -n "$(stat -c %s "$img")" "$img" "$dev" || { echo "the copy on the drive doesn't match the image"; exit 3; } ;;
+            esac
+            partprobe "$dev" 2>/dev/null || true
+            echo "STEP Done" ;;
+  speakers) # on | off: Chromebook speakers on amplifiers without a limiter (MAX98357A); on = through VELTHON's level cap
+            mkdir -p /etc/velthon
+            case "$2" in on) touch /etc/velthon/cros-speakers-on ;; off) unlink /etc/velthon/cros-speakers-on 2>/dev/null ;; *) exit 2 ;; esac
+            /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true
             update-initramfs -u >/dev/null 2>&1 || true ;;
   deluser)  [ "$2" != "$PKEXEC_UID" ] && deluser --remove-home "$2" ;;
   firmware) # install firmware packages for hardware that reported missing firmware (needs the internet)
@@ -519,5 +556,5 @@ STOP_CHARGE_THRESH_$name=$lim"
             # TLP sets the same limit again at every start, so it stays after a restart
             if [ "$lim" = 100 ]; then rm -f "$TLPD/50-velthon-charge.conf"; else printf '%s\n' "$conf" > "$TLPD/50-velthon-charge.conf"; fi
             echo "LIMIT $lim on $n battery" ;;
-  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|firmware|nvidia|deb-install|deb-remove|apt-install|charge-limit|release-disks"; exit 1 ;;
+  *) echo "usage: velthon-admin tz|ntp|check|upgrade|install|adduser|deluser|audiodriver|speakers|write-usb|firmware|nvidia|deb-install|deb-remove|apt-install|charge-limit|release-disks"; exit 1 ;;
 esac
