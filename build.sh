@@ -18,6 +18,16 @@ KEYS=""; [ -n "$REPO_URL" ] && [ -s /w/packaging/velthon-archive-keyring.pgp ] &
 python3 /w/tools/velthon-pkg.py debs /w/work/config/includes.chroot /w/work/config/packages.chroot "$PV" --strip $KEYS
 echo velthon-os > /w/work/config/package-lists/velthon-packages.list.chroot
 rm -rf /w/velthon-debs && mkdir -p /w/velthon-debs && cp /w/work/config/packages.chroot/*.deb /w/velthon-debs/
+# rclone's current release for Cloud accounts (Debian's 1.60 has no iCloud Drive): installed into the image by
+# live-build from packages.chroot, after its SHA256 is checked against rclone's published list
+if curl -fsSL -o /tmp/rclone.deb https://downloads.rclone.org/rclone-current-linux-amd64.deb \
+   && curl -fsSL -o /tmp/rclone.sums https://downloads.rclone.org/SHA256SUMS; then
+  RV=$(dpkg-deb -f /tmp/rclone.deb Version)
+  want=$(grep "rclone-v$RV-linux-amd64.deb" /tmp/rclone.sums | awk '{print $1}' | head -1)
+  if [ -n "$want" ] && [ "$(sha256sum /tmp/rclone.deb | awk '{print $1}')" = "$want" ]; then
+    cp /tmp/rclone.deb "/w/work/config/packages.chroot/rclone_${RV}_amd64.deb"; echo "VELTHON rclone $RV (checksum ok)"
+  else echo "VELTHON rclone: checksum mismatch, not used"; fi
+else echo "VELTHON rclone: download failed"; fi
 cd /w/work
 lb config \
   --distribution trixie --architectures amd64 \
