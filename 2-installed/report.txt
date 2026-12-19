@@ -1,0 +1,27 @@
+02:23:29 == VELTHON self-test
+Linux velthon-x8664 6.12.122+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.122-1 (2026-12-15) x86_64 GNU/Linux
+02:23:36 OK running: labwc
+02:23:36 OK running: waybar
+02:23:36 OK running: swaync
+02:23:36 OK running: velthon/dock.py
+02:23:36 OK running: velthon/home.py
+02:23:37 OK running: lxpolkit
+02:23:37 OK hardware detected: QEMU Standard PC (Q35 + ICH9, 2009) 3.8 GB light
+02:23:37 OK keyboard map left alone
+02:23:37 OK hardware report
+02:23:37 OK flatpak present
+02:23:37 OK handler velthon-appimage
+02:23:37 OK handler velthon-apk
+02:23:37 OK handler velthon-exe
+02:23:39 SHOT 01_first_login
+02:23:39 PERF desktop ready 9 s after the kernel started (virtual laptop, 2 cores)
+02:23:39 OK started from the installed disk: /dev/vda2
+02:23:39 OK running: velthon/dock.py
+02:23:39 OK running: velthon/home.py
+02:23:42 SHOT 31_installed_desktop
+02:23:44 OK SD card used for apps (/dev/sda): 7.8G 7.8G
+02:23:50 SHOT 60b_settings_storage_sd_in_use
+02:23:51 OK SD card given back (apps copied back to the laptop)
+02:23:51 OK boot mode: UEFI secure boot off
+02:23:51 == done
+02:23:51 results disk /dev/vdb

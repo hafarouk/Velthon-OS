@@ -1,0 +1,153 @@
+06:56:56 == VELTHON self-test
+Linux velthon 6.12.122+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.122-1 (2026-12-15) x86_64 GNU/Linux
+06:57:04 OK running: labwc
+06:57:04 OK running: waybar
+06:57:04 OK running: swaync
+06:57:04 OK running: velthon/dock.py
+06:57:04 OK running: velthon/home.py
+06:57:04 OK running: lxpolkit
+06:57:04 OK hardware detected: QEMU Standard PC (Q35 + ICH9, 2009) 3.8 GB light
+06:57:04 OK keyboard map left alone
+06:57:04 OK hardware report
+06:57:04 OK flatpak present
+06:57:04 OK handler velthon-appimage
+06:57:04 OK handler velthon-apk
+06:57:04 OK handler velthon-exe
+06:57:06 SHOT 01_first_login
+06:57:06 PERF desktop ready 10 s after the kernel started (virtual laptop, 2 cores)
+Startup finished in 2.386s (kernel) + 5.093s (userspace) = 7.480s 
+06:57:06 == full install onto an eMMC disk that held ChromeOS
+NAME          SIZE FSTYPE MOUNTPOINTS
+mmcblk0        32G        
+├─mmcblk0p1    64M        
+├─mmcblk0p2     1G ext4   
+├─mmcblk0p3    64M        
+├─mmcblk0p4     1G swap   [SWAP]
+├─mmcblk0p5   512B        
+├─mmcblk0p6   512B        
+├─mmcblk0p7    16M ext4   
+├─mmcblk0p8   512B        
+├─mmcblk0p9   512B        
+├─mmcblk0p10  512B        
+├─mmcblk0p11   64M vfat   
+└─mmcblk0p12 29.8G ext4   /tmp/vt-state
+4:userSwapChoices:
+7:initialSwapChoice: none
+06:57:31 SHOT 30_install_1_welcome
+06:57:31 OK no Dock during the install
+01:57:38 SHOT 30_install_2_location
+01:57:45 SHOT 30_install_3_keyboard
+01:57:52 SHOT 30_install_4_partitions
+01:57:59 SHOT 30_install_5_users
+01:58:06 SHOT 30_install_6_summary
+01:58:11 SHOT 30_install_7_confirm
+01:58:22 SHOT 30_install_8_progress
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- install minute 1: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+02:00:25 SHOT 30_install_9_4
+-- install minute 2: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- install minute 3: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+02:02:31 SHOT 30_install_9_8
+-- install minute 4: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- install minute 5: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+02:04:37 SHOT 30_install_9_12
+-- install minute 6: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- install minute 7: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+02:06:43 SHOT 30_install_9_16
+-- install minute 8: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- install minute 9: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+02:08:50 SHOT 30_install_9_20
+-- install minute 10: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- install minute 11: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+02:10:56 SHOT 30_install_9_24
+-- install minute 12: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- install minute 13: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+02:13:00 SHOT 30_install_9_28
+-- install minute 14: 2026-12-19 - 01:58:33 [6]:     .. Running QList("rsync", "-aHAXSr", "--filter=-x trusted.overlay.*", "--exclude", "/proc/", "--exclude", "/sys/", "--exclude", "
+-- installer job 11 of 40: Starting job "unpackfs" ( 11 / 40 )
+-- installer job 14 of 40: Starting job "Run command '/usr/share/calamares/helpers/calamares-sources-media'" ( 14 / 40 )
+-- install minute 15: 2026-12-19 - 02:13:40 [6]:     .. Running QList("/bin/sh", "-c", "/usr/share/calamares/helpers/calamares-sources-media") 
+-- installer job 30 of 40: Starting job "Run command '/usr/share/calamares/helpers/calamares-bootloader-config'" ( 30 / 40 )
+-- installer job 30 of 40: Starting job "Run command '/usr/share/calamares/helpers/calamares-bootloader-config'" ( 30 / 40 )
+02:15:03 SHOT 30_install_9_32
+-- install minute 16: 2026-12-19 - 02:14:20 [6]:     .. Running QList("/bin/sh", "-c", "/usr/share/calamares/helpers/calamares-bootloader-config") 
+-- installer job 33 of 40: Starting job "packages" ( 33 / 40 )
+-- installer job 33 of 40: Starting job "packages" ( 33 / 40 )
+-- install minute 17: 2026-12-19 - 02:15:29 [6]:     .. Running QList("apt-get", "--purge", "-q", "-y", "autoremove") 
+-- installer job 33 of 40: Starting job "packages" ( 33 / 40 )
+-- installer job 33 of 40: Starting job "packages" ( 33 / 40 )
+02:17:03 SHOT 30_install_9_36
+-- install minute 18: 2026-12-19 - 02:15:29 [6]:     .. Running QList("apt-get", "--purge", "-q", "-y", "autoremove") 
+-- installer job 33 of 40: Starting job "packages" ( 33 / 40 )
+-- installer job 33 of 40: Starting job "packages" ( 33 / 40 )
+-- install minute 19: 2026-12-19 - 02:15:29 [6]:     .. Running QList("apt-get", "--purge", "-q", "-y", "autoremove") 
+-- installer job 36 of 40: Starting job "Creating initramfs…" ( 36 / 40 )
+-- installer job 36 of 40: Starting job "Creating initramfs…" ( 36 / 40 )
+02:19:06 SHOT 30_install_9_40
+-- install minute 20: 2026-12-19 - 02:18:18 [6]:     .. Running QList("update-initramfs", "-k", "all", "-c", "-t") 
+-- installer job 36 of 40: Starting job "Creating initramfs…" ( 36 / 40 )
+-- installer job 40 of 40: Starting job "Unmounting file systems…" ( 40 / 40 )
+-- install minute 21: 2026-12-19 - 02:20:23 [6]:     Sleep was never inhibited. 
+-- installer job 40 of 40: Starting job "Unmounting file systems…" ( 40 / 40 )
+02:22:45 SHOT 30_install_10_end
+02:22:45 PERF install took 1527 s
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x561bdeb4e890) without calling endResetModel first
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x561bdeb4e890) without calling beginResetModel first
+2026-12-19 - 06:57:26 [2]:     WARNING: Invalid osprober count, labels and buttons not updated. 
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x561bdeb4e890) without calling endResetModel first
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x561bdeb4e890) without calling beginResetModel first
+2026-12-19 - 06:57:26 [2]:     WARNING: system is EFI but no EFI system partitions found. 
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x561bdeb4e890) without calling endResetModel first
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x561bdeb4e890) without calling beginResetModel first
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x561bdeb4e890) without calling endResetModel first
+2026-12-19 - 06:57:26 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x561bdeb4e890) without calling beginResetModel first
+2026-12-19 - 01:57:59 [2]: WARNING (Qt): QObject::setParent: Cannot set parent, new parent is in a different thread
+2026-12-19 - 01:57:59 [2]: WARNING (Qt): QLayout: Attempting to add QLayout "" to QWidget "", which already has a layout
+2026-12-19 - 01:57:59 [2]: WARNING (Qt): QObject::setParent: Cannot set parent, new parent is in a different thread
+2026-12-19 - 01:58:06 [2]:     WARNING: this system does not seem to have LVM2 tools. 
+2026-12-19 - 01:58:06 [2]:     WARNING: this system does not seem to have LVM2 tools. 
+2026-12-19 - 02:14:15 [2]:     WARNING: Host system entropy does not exist at "/var/lib/urandom/random-seed" 
+chroot: failed to run command 'hwclock': No such file or directory
+2026-12-19 - 02:14:20 [6]: [PYTHON JOB]: "Hwclock returned error code 127" 
+2026-12-19 - 02:14:20 [6]: [PYTHON JOB]: "  .. RTC method failed, trying ISA bus method." 
+chroot: failed to run command 'hwclock': No such file or directory
+2026-12-19 - 02:14:20 [6]: [PYTHON JOB]: "Hwclock returned error code 127" 
+2026-12-19 - 02:14:20 [6]: [PYTHON JOB]: "  .. ISA bus method failed." 
+2026-12-19 - 02:14:20 [6]: [PYTHON JOB]: "BIOS or Kernel BUG: Setting hwclock failed." 
+2026-12-19 - 02:20:12 [2]:     WARNING: Process "sync" timed out after 10000 ms. Output so far:
+2026-12-19 - 02:20:12 [2]: WARNING (Qt): QProcess: Destroyed while process ("env") is still running.
+NAME         SIZE FSTYPE PARTLABEL MOUNTPOINTS
+mmcblk0       32G                  
+├─mmcblk0p1  300M vfat   EFI       
+└─mmcblk0p2 31.7G ext4   VELTHON   
+02:22:50 OK install: VELTHON is on /dev/mmcblk0p2, EFI on /dev/mmcblk0p1, installer said 'done'
+02:22:50 OK no swap partition (VELTHON uses compressed memory)
+02:22:50 == done
+02:22:50 results disk /dev/vda
