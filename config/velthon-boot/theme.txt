@@ -20,7 +20,7 @@ terminal-font: "Velthon Regular 14"
         item_color = "#8A8A8A"
         item_font = "Velthon Medium 18"
         selected_item_color = "#0B0B0B"
-        selected_item_font = "Velthon Bold 18"
+        selected_item_font = "Velthon Medium 18"
         selected_item_pixmap_style = "sel_*.png"
         item_height = 30
         item_padding = 10

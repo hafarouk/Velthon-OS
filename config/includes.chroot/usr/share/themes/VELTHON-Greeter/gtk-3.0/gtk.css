@@ -5,7 +5,7 @@
 
 #panel_window { background: transparent; color: #F4EFE2; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
 #panel_window menubar, #panel_window menuitem { background: transparent; color: #F4EFE2; box-shadow: none; border: none; }
-#panel_window label { color: #F4EFE2; font-weight: 600; }
+#panel_window label { color: #F4EFE2; font-weight: 400; }
 
 #login_window, #restart_dialog, #shutdown_dialog {
   background-color: rgba(11, 11, 14, 0.78);
@@ -42,7 +42,7 @@
 #login_window #login_button, #login_window button.default, #login_window button.suggested-action {
   background: #F8C400;
   color: #0B0B0B;
-  font-weight: 700;
+  font-weight: 400;
 }
 #login_window #login_button:hover { background: #FFD84D; }
 #login_window combobox button { background: rgba(255,255,255,0.07); }

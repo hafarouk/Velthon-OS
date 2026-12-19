@@ -973,7 +973,7 @@ class Settings(More, Gtk.Window):
             self._logo = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-logo.svg", 118, 118)
         Gdk.cairo_set_source_pixbuf(cr, self._logo, 28, (H - self._logo.get_height()) / 2)
         cr.paint()
-        cr.select_font_face("Noto Sans", 0, 1)
+        cr.select_font_face("Inter", 0, 0)        # no bold type anywhere
         cr.set_source_rgb(0.08, 0.08, 0.08)
         cr.set_font_size(22 * C.text_scale())
         cr.move_to(176, H / 2 - 6)

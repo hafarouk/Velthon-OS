@@ -66,7 +66,7 @@ def recent_files(n=5):
 def side_css(t):
     """Recent files, the calendar and the events (shared by both styles of All Apps)."""
     return f"""
-        .st-h {{ color: {t['text']}; font-size: 14px; font-weight: 600; }}
+        .st-h {{ color: {t['text']}; font-size: 14px; font-weight: 400; }}
         .st-name {{ color: {t['text']}; font-size: 12px; }}
         .st-sub {{ color: {t['muted']}; font-size: 11px; }}
         .st-more {{ background: {C.with_alpha(t['text'], 0.06)}; border: 1px solid {t['edge']}; border-radius: 6px;
@@ -110,7 +110,7 @@ class Start(Gtk.Window):
                      box-shadow: 0 12px 32px rgba(0,0,0,0.35); }}
         .st-search {{ background: {C.with_alpha(t['text'], 0.06)}; border: 1px solid {t['edge']}; border-bottom: 2px solid {t['accent']};
                       border-radius: 18px; padding: 7px 16px; color: {t['text']}; font-size: 14px; }}
-        .st-h {{ color: {t['text']}; font-size: 14px; font-weight: 600; }}
+        .st-h {{ color: {t['text']}; font-size: 14px; font-weight: 400; }}
         .st-more {{ background: {C.with_alpha(t['text'], 0.06)}; border: 1px solid {t['edge']}; border-radius: 6px;
                     padding: 2px 10px; color: {t['text']}; font-size: 12px; box-shadow: none; }}
         .st-more:hover {{ background: {C.with_alpha(t['text'], 0.12)}; }}
@@ -118,7 +118,7 @@ class Start(Gtk.Window):
         .st-app:hover {{ background: {C.with_alpha(t['text'], 0.08)}; }}
         .st-name {{ color: {t['text']}; font-size: 12px; }}
         .st-sub {{ color: {t['muted']}; font-size: 11px; }}
-        .st-letter {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; font-size: 13px; font-weight: 600; padding: 8px 0 2px 12px; }}
+        .st-letter {{ color: {C.readable(t['accent'], t['surface'], 3.0, t)}; font-size: 13px; font-weight: 400; padding: 8px 0 2px 12px; }}
         .st-foot {{ background: {C.with_alpha(t['text'], 0.04)}; border-top: 1px solid {t['edge']};
                     border-radius: 0 0 12px 12px; padding: 10px 28px; }}
         .st-user {{ color: {t['text']}; font-size: 13px; }}

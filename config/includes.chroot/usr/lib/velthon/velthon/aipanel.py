@@ -79,7 +79,7 @@ class Panel(Gtk.Window):
         C.apply_css(f"""
         .dai {{ background: {t['bg']}; border-left: 3px solid {t['accent']}; }}
         .dai-head {{ padding: 6px 8px 6px 12px; border-bottom: 1px solid {t['edge']}; }}
-        .dai-title {{ color: {t['text']}; font-weight: 600; }}
+        .dai-title {{ color: {t['text']}; font-weight: 400; }}
         .dai-sub {{ color: {t['muted']}; font-size: 11px; }}
         .dai-btn {{ background: transparent; border: none; box-shadow: none; color: {t['muted']}; border-radius: 6px;
                    padding: 2px 8px; min-height: 0; }}

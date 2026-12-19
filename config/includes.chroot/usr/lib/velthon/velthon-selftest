@@ -678,6 +678,9 @@ off=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velth
 # the VELTHON logo is the official one everywhere (black and gold, never inverted or recoloured)
 lg=$(md5sum /usr/share/velthon/brand/velthon-mark.svg /usr/share/velthon/brand/velthon-mark-color.svg /usr/share/velthon/brand/velthon-mark-ink.svg | awk '{print $1}' | sort -u | wc -l)
 [ "$lg" = 1 ] && log "OK VELTHON mark has one official colouring" || log "FAIL VELTHON mark variants differ ($lg)"
+# on dark places the logo sits on its light tile: system logo icons are the tile, never the bare mark
+f=$(find /usr/share/icons/Papirus* -iname 'distributor-logo*.svg' 2>/dev/null | head -1)
+[ -z "$f" ] || cmp -s "$f" /usr/share/velthon/brand/velthon-mark-tile.svg && log "OK system logo icon is the VELTHON mark on its light tile" || log "FAIL system logo icon is not the tile"
 # readable colours on every theme: a white choice on a light page becomes dark text
 rd=$(python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C; t = C.THEMES['daylight']; print(C.readable('#ffffff', t['bg'], 3, t) != '#ffffff', C.readable('#ffffff', '#111216', 3, t) == '#ffffff')")
 [ "$rd" = "True True" ] && log "OK readable colours on light and dark themes" || log "FAIL readable colours [$rd]"
