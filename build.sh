@@ -2,7 +2,7 @@
 # Builds the VELTHON OS USB image (runs inside a Debian 13 container).
 set -e
 apt-get update -qq
-apt-get install -y -qq live-build debootstrap xorriso squashfs-tools mtools dosfstools grub-efi-amd64-bin grub-pc-bin syslinux syslinux-common isolinux cpio zstd grub-common fonts-inter python3 >/dev/null
+apt-get install -y -qq live-build debootstrap xorriso squashfs-tools mtools dosfstools grub-efi-amd64-bin grub-pc-bin syslinux syslinux-common isolinux cpio zstd grub-common fonts-inter python3 curl ca-certificates >/dev/null
 # VELTHON boot-menu fonts (Inter, turned into GRUB fonts)
 mkdir -p /w/work/config/velthon-boot
 for w in Regular:14 Medium:18 Bold:18; do
