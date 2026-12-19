@@ -1,0 +1,2 @@
+
+(org.gnome.Evince:16194): Handy-WARNING **: 07:10:09.210: Using GtkSettings:gtk-application-prefer-dark-theme together with HdyStyleManager is unsupported. Please use HdyStyleManager:color-scheme instead.

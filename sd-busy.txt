@@ -1,0 +1,7 @@
+Checking that no-one is using this disk right now ... FAILED
+
+This disk is currently in use - repartitioning is probably a bad idea.
+Umount all file systems, and swapoff all swap partitions on this disk.
+Use the --no-reread flag to suppress this check.
+
+sfdisk: Use the --force flag to overrule all checks.

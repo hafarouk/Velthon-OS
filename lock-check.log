@@ -1,0 +1,4 @@
+ii  gir1.2-gtksessionlock-0.1  0.2.0-2      amd64        Wayland screen locker library using ext-session-lock-v1 (gir bindings)
+ii  libgtk-session-lock0:amd64 0.2.0-2      amd64        Wayland screen locker library using ext-session-lock-v1 (shared library)
+labwc 0.8.3
+session lock supported: True

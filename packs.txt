@@ -1,0 +1,35 @@
+== pack daylight
+   1351 S<Ls  0.0  1872 -                    /usr/bin/earlyoom -m 4 -s 10 -r 0 --avoid (^|/)(labwc|waybar|swaync|Xwayland|python3)$ --prefer (^|/)(Web Content|Isolated Web Co|firefox-esr)$
+   1535 Ssl   9.6 156636 do_epoll_wait       labwc
+   1816 Sl    6.4 102916 do_sys_poll         /usr/bin/python3 /usr/lib/velthon/velthon/home.py
+   1826 Sl    0.1 73320 do_sys_poll          swaync -c /etc/velthon/swaync/config.json -s /home/velthon/.config/velthon/swaync.css
+  11176 Sl    0.6 53744 do_sys_poll          waybar -c /home/velthon/.config/velthon/waybar.jsonc -s /home/velthon/.config/velthon/waybar.css
+  11185 Sl    2.0 67332 do_sys_poll          python3 /usr/lib/velthon/velthon/dock.py
+== pack midnight
+   1351 S<Ls  0.0  1872 -                    /usr/bin/earlyoom -m 4 -s 10 -r 0 --avoid (^|/)(labwc|waybar|swaync|Xwayland|python3)$ --prefer (^|/)(Web Content|Isolated Web Co|firefox-esr)$
+   1535 Ssl   9.6 156636 do_epoll_wait       labwc
+   1816 Sl    6.5 102612 do_sys_poll         /usr/bin/python3 /usr/lib/velthon/velthon/home.py
+   1826 Sl    0.1 73320 do_sys_poll          swaync -c /etc/velthon/swaync/config.json -s /home/velthon/.config/velthon/swaync.css
+  11430 Sl    0.7 53928 do_sys_poll          waybar -c /home/velthon/.config/velthon/waybar.jsonc -s /home/velthon/.config/velthon/waybar.css
+  11439 Sl    2.2 67184 do_sys_poll          python3 /usr/lib/velthon/velthon/dock.py
+== pack ocean
+   1351 S<Ls  0.0  1872 -                    /usr/bin/earlyoom -m 4 -s 10 -r 0 --avoid (^|/)(labwc|waybar|swaync|Xwayland|python3)$ --prefer (^|/)(Web Content|Isolated Web Co|firefox-esr)$
+   1535 Ssl   9.6 157588 do_epoll_wait       labwc
+   1816 Sl    6.6 103032 do_sys_poll         /usr/bin/python3 /usr/lib/velthon/velthon/home.py
+   1826 Sl    0.1 73524 do_sys_poll          swaync -c /etc/velthon/swaync/config.json -s /home/velthon/.config/velthon/swaync.css
+  11684 Sl    0.6 54096 do_sys_poll          waybar -c /home/velthon/.config/velthon/waybar.jsonc -s /home/velthon/.config/velthon/waybar.css
+  11693 Sl    2.5 72420 do_sys_poll          python3 /usr/lib/velthon/velthon/dock.py
+== pack graphite
+   1351 S<Ls  0.0  1872 -                    /usr/bin/earlyoom -m 4 -s 10 -r 0 --avoid (^|/)(labwc|waybar|swaync|Xwayland|python3)$ --prefer (^|/)(Web Content|Isolated Web Co|firefox-esr)$
+   1535 Ssl   9.7 157588 do_epoll_wait       labwc
+   1816 Sl    6.7 103316 do_sys_poll         /usr/bin/python3 /usr/lib/velthon/velthon/home.py
+   1826 Sl    0.1 73524 do_sys_poll          swaync -c /etc/velthon/swaync/config.json -s /home/velthon/.config/velthon/swaync.css
+  11937 Sl    0.6 54016 do_sys_poll          waybar -c /home/velthon/.config/velthon/waybar.jsonc -s /home/velthon/.config/velthon/waybar.css
+  11946 Sl    3.4 93012 do_sys_poll          python3 /usr/lib/velthon/velthon/dock.py
+== pack ivory-light
+   1351 S<Ls  0.0  1872 -                    /usr/bin/earlyoom -m 4 -s 10 -r 0 --avoid (^|/)(labwc|waybar|swaync|Xwayland|python3)$ --prefer (^|/)(Web Content|Isolated Web Co|firefox-esr)$
+   1535 Ssl   9.7 160532 do_epoll_wait       labwc
+   1816 Sl    6.9 102740 do_sys_poll         /usr/bin/python3 /usr/lib/velthon/velthon/home.py
+   1826 Sl    0.1 73524 do_sys_poll          swaync -c /etc/velthon/swaync/config.json -s /home/velthon/.config/velthon/swaync.css
+  12194 Sl    0.6 54052 do_sys_poll          waybar -c /home/velthon/.config/velthon/waybar.jsonc -s /home/velthon/.config/velthon/waybar.css
+  12203 Sl    3.5 93108 do_sys_poll          python3 /usr/lib/velthon/velthon/dock.py
