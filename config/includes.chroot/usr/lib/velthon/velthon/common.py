@@ -1426,6 +1426,25 @@ def find_places(q):
             continue
         seen.add(label)
         out.append((label, float(g["latitude"]), float(g["longitude"]), (g.get("country_code") or "").upper()))
+    # places in your own country first (from where the weather last found you, else the time zone), so
+    # "Gravenhurst" in Ontario comes before the one in England
+    home = ""
+    try:
+        home = (weather_cached() or {}).get("country_code", "") or ""
+    except Exception:
+        pass
+    if not home:
+        try:
+            tz = os.path.realpath("/etc/localtime").split("zoneinfo/")[-1]
+            for line in open("/usr/share/zoneinfo/zone1970.tab"):
+                f = line.split("\t")
+                if len(f) > 2 and f[2].strip() == tz:
+                    home = f[0].split(",")[0]
+                    break
+        except OSError:
+            pass
+    if home:
+        out.sort(key=lambda p: p[3] != home.upper())
     return out
 
 
