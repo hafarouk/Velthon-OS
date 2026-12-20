@@ -1031,7 +1031,113 @@ def _build():
         return _BUILD
 
 
+_UI_SCALE = []
+
+
+def ui_scale():
+    """Screen pixels per layout pixel (2 on a 150-200% screen): icons are drawn with that many pixels so they stay
+    sharp instead of being blown up and blurry."""
+    if not _UI_SCALE:
+        try:
+            _UI_SCALE.append(max(1, int(Gdk.Display.get_default().get_monitor(0).get_scale_factor())))
+        except Exception:
+            _UI_SCALE.append(1)
+    return _UI_SCALE[0]
+
+
+def pb_scale(pb):
+    try:
+        return max(1, int(pb.get_option("velthon-scale") or 1))
+    except Exception:
+        return 1
+
+
+def hidpi(pb, k=None):
+    """Mark a pixbuf as drawn with k screen pixels per layout pixel (Gtk.Image then shows it sharp, at 1/k)."""
+    k = k or ui_scale()
+    if pb is not None and k > 1:
+        try:
+            pb.set_option("velthon-scale", str(k))
+        except Exception:
+            pass
+    return pb
+
+
+def paint_pixbuf(cr, pb, x, y):
+    """Draw a pixbuf at (x, y) in layout pixels, sharp on high-density screens."""
+    k = pb_scale(pb)
+    cr.save()
+    cr.translate(x, y)
+    if k > 1:
+        cr.scale(1 / k, 1 / k)
+    Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
+    cr.paint()
+    cr.restore()
+
+
+def _image_from_pixbuf(pb):
+    k = pb_scale(pb) if pb is not None else 1
+    if k > 1:
+        return Gtk.Image.new_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, k, None))
+    return _ORIG_NEW_FROM_PIXBUF(pb)
+
+
+def _set_from_pixbuf(img, pb):
+    k = pb_scale(pb) if pb is not None else 1
+    if k > 1:
+        return img.set_from_surface(Gdk.cairo_surface_create_from_pixbuf(pb, k, None))
+    return _ORIG_SET_FROM_PIXBUF(img, pb)
+
+
+def _fit_on_screen(win):
+    """A window bigger than the screen (large text or a small screen) is maximized instead, so its top and its
+    buttons are never off the screen and its content scrolls inside."""
+    try:
+        try:
+            gi.require_version("GtkLayerShell", "0.1")
+            from gi.repository import GtkLayerShell
+            if GtkLayerShell.is_layer_window(win):
+                return False
+        except Exception:
+            pass
+        if win.get_transient_for() is not None or win.get_type_hint() not in (Gdk.WindowTypeHint.NORMAL,):
+            return False
+        mon = Gdk.Display.get_default().get_monitor_at_window(win.get_window()) if win.get_window() else \
+            Gdk.Display.get_default().get_monitor(0)
+        wa = mon.get_workarea()
+        mw, nw = win.get_preferred_width()
+        mh, nh = win.get_preferred_height()
+        a = win.get_allocation()
+        if max(mh, a.height) > wa.height - 8 or max(mw, a.width) > wa.width - 8:
+            win.maximize()
+    except Exception:
+        pass
+    return False
+
+
+_ORIG_SHOW_ALL = Gtk.Window.show_all
+
+
+def _show_all(win):
+    _ORIG_SHOW_ALL(win)
+    GLib.idle_add(_fit_on_screen, win)
+
+
+Gtk.Window.show_all = _show_all
+
+_ORIG_NEW_FROM_PIXBUF = Gtk.Image.new_from_pixbuf
+_ORIG_SET_FROM_PIXBUF = Gtk.Image.set_from_pixbuf
+Gtk.Image.new_from_pixbuf = staticmethod(_image_from_pixbuf)
+Gtk.Image.set_from_pixbuf = _set_from_pixbuf
+
+
 def icon(a_or_name, size, gold=None):
+    """Pixbuf for an app (or icon name) at `size` layout pixels, drawn at the screen's pixel density."""
+    k = ui_scale()
+    return hidpi(_icon(a_or_name, size * k, gold), k)
+
+
+def _icon(a_or_name, size, gold=None):
     """Pixbuf for an app (or icon name) at `size`, gold-tinted when VELTHON gold icons are on."""
     s = settings()
     size = max(8, round(size * icon_scale()))     # Settings › Appearance › Icon size
@@ -1784,6 +1890,11 @@ def friendly_error(out, what="That"):
 
 
 def velthon_tile_pixbuf(size):
+    k = ui_scale()
+    return hidpi(_velthon_tile_pixbuf(size * k), k)
+
+
+def _velthon_tile_pixbuf(size):
     """The VELTHON button (Dock, taskbar, shelf): the official VELTHON mark, always in its own colours (black and
     gold, never inverted or recoloured), on a light tile so it reads on any dark or light bar. The tile is a different
     colour from the app tiles, so the VELTHON button stands apart."""

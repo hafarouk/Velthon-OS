@@ -978,10 +978,10 @@ class Settings(More, Gtk.Window):
         cr.rectangle(x0, y0 - 3, dw, size + 8)
         cr.fill()
         for i, pb in enumerate(icons):
-            x = x0 + 8 + i * (size + 6) + (size - pb.get_width()) / 2
-            y = y0 + 1 + (size - pb.get_height()) / 2
-            Gdk.cairo_set_source_pixbuf(cr, pb, x, y)
-            cr.paint()
+            k = C.pb_scale(pb)
+            x = x0 + 8 + i * (size + 6) + (size - pb.get_width() / k) / 2
+            y = y0 + 1 + (size - pb.get_height() / k) / 2
+            C.paint_pixbuf(cr, pb, x, y)
         return False
 
     def set_theme(self, key):

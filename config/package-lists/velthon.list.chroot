@@ -42,3 +42,5 @@ espeak-ng poppler-utils
 wvkbd squeekboard
 # pen: handwritten notes and drawing with palm rejection
 xournalpp
+# My Desktop AI shows its page inside the panel (no password question to install it later)
+gir1.2-webkit2-4.1

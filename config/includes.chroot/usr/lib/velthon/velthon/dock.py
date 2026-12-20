@@ -76,7 +76,9 @@ class Item:
         inner = int(tile * 0.94) if self.kind == "v" or own else int(tile * 0.56)
         self.tile.set_size_request(tile, tile)
         if self.base is not None:
-            self.img.set_from_pixbuf(self.base.scale_simple(max(inner, 8), max(inner, 8), GdkPixbuf.InterpType.BILINEAR))
+            k = C.pb_scale(self.base)
+            px = max(inner, 8) * k
+            self.img.set_from_pixbuf(C.hidpi(self.base.scale_simple(px, px, GdkPixbuf.InterpType.BILINEAR), k))
 
     def set_running(self, on):
         ctx = self.dot.get_style_context()

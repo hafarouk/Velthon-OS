@@ -2,7 +2,9 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
+Sharp icons and logo on high-resolution screens (Surface Pro and others)
+My Desktop AI is built in: it no longer asks for your password the first time
+Windows bigger than the screen open maximized, so nothing is cut off
 Tablet mode now found on the Surface Pro 3 (its touchscreen is detected by what it does, not its name)
 Press and hold with a finger = right-click on the desktop, its icons, the Dock, Start and All Apps
 On-screen keyboard appears when you tap a text box in tablet mode; keyboard button on the top bar
-Dark text on every gold box, everywhere (buttons, selections, notifications, top bar)
