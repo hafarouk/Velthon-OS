@@ -37,6 +37,8 @@ case "$cmd" in
     dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_DATA_DIRS >/dev/null 2>&1
     # every screen at a comfortable size by itself (a 216 ppi Surface was tiny at 100%), before anything is drawn
     python3 /usr/lib/velthon/velthon/display.py --apply >/dev/null 2>&1
+    # PCs that turn into tablets (Surface Pro, convertibles): PC or tablet layout, following the keyboard
+    python3 /usr/lib/velthon/velthon/tablet.py --watch >/dev/null 2>&1 &
     velthon-intro &              # the logo; its tune starts with it (or plays alone when the intro is off)
     /usr/lib/velthon/velthon-sound-fix >/dev/null 2>&1 &
     python3 /usr/lib/velthon/velthon/style.py

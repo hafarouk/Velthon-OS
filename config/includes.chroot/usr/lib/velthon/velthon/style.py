@@ -206,6 +206,13 @@ if os.path.exists(rc):
     # a key only VELTHON presses: full size off and on, so a window lays itself out again (see refit_maximized)
     if 'key="C-A-W-F12"' not in x and "<keyboard>" in x:
         x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="C-A-W-F12"><action name="ToggleMaximize"/></keybind>', 1)
+    # tablet mode: every app opens full screen (a rule VELTHON adds and takes away again)
+    tab_rule = '<windowRule identifier="*" type="normal"><action name="Maximize"/></windowRule><!--velthon-tablet-->'
+    x = x.replace(tab_rule, "")
+    if C.settings().get("tablet_active") and "<windowRules>" in x:
+        x = x.replace("<windowRules>", "<windowRules>\n    " + tab_rule, 1)
+    elif C.settings().get("tablet_active") and "</labwc_config>" in x:
+        x = x.replace("</labwc_config>", "  <windowRules>\n    " + tab_rule + "\n  </windowRules>\n</labwc_config>", 1)
     x = x.replace("<weight>bold</weight>", "")          # no bold window titles
     open(rc, "w").write(x)
 
@@ -215,6 +222,12 @@ try:
     if C.settings().get("clock24"):
         wb = wb.replace("{:%a %b %-d  %-I:%M %p}", "{:%a %b %-d  %H:%M}")
     wb = wb.replace("foreground='#F8C400'", f"foreground='{t['accent']}'")  # notification dot in the theme colour
+    if C.settings().get("tablet_active"):
+        # tablet mode: a keyboard button on the top bar shows and hides the on-screen keyboard; the bar is taller
+        wb = wb.replace('"custom/search",', '"custom/keyboard",\n    "custom/search",', 1)
+        wb = wb.replace('"height": 28,', '"height": 36,', 1)
+        wb = wb.rstrip().rstrip("}").rstrip() + (',\n  "custom/keyboard": {"format": "⌨", "tooltip-format": "On-screen keyboard", '
+                                                 '"on-click": "pkill -RTMIN -x wvkbd-mobintl"}\n}\n')
     # the VELTHON mark is always the official one (black and gold); on dark bars it sits on its own light tile
     open(os.path.join(d, "waybar.jsonc"), "w").write(wb)
 except Exception:

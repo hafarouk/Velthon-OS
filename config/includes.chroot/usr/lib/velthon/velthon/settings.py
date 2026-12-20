@@ -115,6 +115,27 @@ class Settings(More, Gtk.Window):
         simple.set_margin_start(10); simple.set_margin_end(10); simple.set_margin_top(10)
         side.pack_start(simple, False, False, 0)
         side.reorder_child(simple, 0)                    # first in Settings, above the search
+        try:
+            from velthon import tablet as _tab
+            if _tab.capable():
+                tb = Gtk.Box(spacing=10)
+                tb.get_style_context().add_class("st-simple")
+                tl = Gtk.Label(label="Tablet mode", xalign=0)
+                tl.get_style_context().add_class("st-txt")
+                tb.pack_start(tl, True, True, 0)
+                tsw = Gtk.Switch(active=bool(C.settings().get("tablet_active")), valign=Gtk.Align.CENTER)
+
+                def tab_toggle(w, _p):
+                    C.save(device_mode="tablet" if w.get_active() else "pc")
+                    subprocess.Popen(["python3", "/usr/lib/velthon/velthon/tablet.py", "--apply"])
+                    GLib.timeout_add(2500, lambda: self.relook() and False)
+                tsw.connect("notify::active", tab_toggle)
+                tb.pack_end(tsw, False, False, 0)
+                tb.set_margin_start(10); tb.set_margin_end(10); tb.set_margin_top(6)
+                side.pack_start(tb, False, False, 0)
+                side.reorder_child(tb, 1)
+        except Exception:
+            pass
         self.nav = Gtk.ListBox()
         # "Set up VELTHON" leaves the list once every step is done
         self.setup_done = all(st[1] for st in C.setup_steps())
@@ -448,9 +469,31 @@ class Settings(More, Gtk.Window):
         self.row("Brightness", None, self.slider(5, 100, val, lambda v: sh("brightnessctl", "-q", "s", f"{v}%")), "display-brightness")
         night = os.path.exists(os.path.join(C.CONF_DIR, "night-light"))
         self.row("Night light", "Warmer colours from sunset to sunrise where you are", self.switch(night, self.night), "weather-clear-night")
+        self.device_mode_row()
         self.scale_row()          # text and icon size live in Appearance only
         self.row("Resolution and screen layout", "Advanced: resolution, refresh rate and where each screen sits",
                  self.button("Open…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
+
+    def device_mode_row(self):
+        """PC or tablet layout, on PCs that turn into tablets (Surface Pro, convertibles)."""
+        try:
+            from velthon import tablet
+            if not tablet.capable():
+                return
+        except Exception:
+            return
+        combo = Gtk.ComboBoxText()
+        for code, name in (("auto", "Automatic (follows the keyboard)"), ("pc", "PC"), ("tablet", "Tablet")):
+            combo.append(code, name)
+        combo.set_active_id(C.settings().get("device_mode", "auto"))
+
+        def changed(c):
+            C.save(device_mode=c.get_active_id())
+            subprocess.Popen(["python3", "/usr/lib/velthon/velthon/tablet.py", "--apply"])
+        combo.connect("changed", changed)
+        now = "tablet" if C.settings().get("tablet_active") else "PC"
+        self.row("Device mode", f"Tablet: bigger for touch, apps full screen, on-screen keyboard and the screen turns "
+                 f"with the device. Now in {now} mode.", combo, "input-tablet")
 
     def scale_row(self):
         """The size of everything on the screen, on a slider (100-250%). Auto: VELTHON measures the screen and picks

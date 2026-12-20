@@ -1,0 +1,194 @@
+"""VELTHON tablet mode, for PCs that turn into tablets (Surface Pro, convertibles, detachables).
+
+Detection: a touchscreen and a tablet body (DMI chassis 30 Tablet, 31 Convertible, 32 Detachable, or a Surface,
+or a tablet-mode switch). Settings › Display › Device mode: Automatic / PC / Tablet. Automatic follows the
+hardware: the tablet switch (keyboard folded back), or the keyboard taken off (no real keyboard left).
+
+Tablet mode: everything bigger for fingers (text 125%, icons 150%), a bigger Dock without the magnifying effect,
+apps open full screen, Start full size, an on-screen keyboard with a button on the top bar, and the screen turns
+with the device. PC mode brings back exactly what was there.
+
+python3 tablet.py --watch     at sign-in on tablet-capable PCs: follows Automatic and turns the screen
+python3 tablet.py --capable   prints yes/no
+python3 tablet.py --apply     applies the current mode once
+© 2026 VELTHON.
+"""
+import fcntl
+import glob
+import os
+import re
+import subprocess
+import sys
+import time
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C  # noqa: E402
+
+TABLET_CHASSIS = {"30", "31", "32"}
+SW_TABLET_MODE = 1
+KEYS = ("text_scale", "icon_scale", "dock_size", "dock_magnify", "dock_autohide", "start_full")
+
+
+def rd(p, default=""):
+    try:
+        return open(p).read().strip()
+    except OSError:
+        return default
+
+
+def devices():
+    """[(name, handlers, capabilities text)] from /proc/bus/input/devices."""
+    out = []
+    for block in rd("/proc/bus/input/devices").split("\n\n"):
+        name = re.search(r'N: Name="([^"]*)"', block)
+        h = re.search(r"H: Handlers=(.*)", block)
+        if name:
+            out.append((name.group(1), h.group(1) if h else "", block))
+    return out
+
+
+def touchscreen():
+    return any(re.search(r"touch ?screen|wacom|elan.*touch|goodix|ntrig|ipts|silead|hid-over-i2c.*touch", n, re.I)
+               and not re.search(r"pad", n, re.I) for n, _h, _b in devices())
+
+
+def switch_events():
+    """Event devices that report SW_TABLET_MODE."""
+    found = []
+    for n, h, b in devices():
+        m = re.search(r"B: SW=([0-9a-f ]+)", b)
+        if m and int(m.group(1).split()[-1], 16) & (1 << SW_TABLET_MODE):
+            ev = re.search(r"event\d+", h)
+            if ev:
+                found.append("/dev/input/" + ev.group(0))
+    return found
+
+
+def capable():
+    d = rd("/sys/class/dmi/id/chassis_type")
+    prod = rd("/sys/class/dmi/id/product_name") + " " + rd("/sys/class/dmi/id/product_family")
+    body = d in TABLET_CHASSIS or "surface" in prod.lower() or bool(switch_events())
+    return body and touchscreen()
+
+
+def switch_on():
+    """The tablet-mode switch (keyboard folded back or detached), read straight from the device."""
+    buf = bytearray(8)
+    for dev in switch_events():
+        try:
+            with open(dev, "rb") as f:
+                fcntl.ioctl(f, 0x8000451B | (len(buf) << 16), buf)   # EVIOCGSW(len)
+                if buf[0] & (1 << SW_TABLET_MODE):
+                    return True
+        except OSError:
+            continue
+    return False
+
+
+def keyboard_attached():
+    """A real keyboard (Type Cover, dock, USB or Bluetooth), not just power/volume buttons."""
+    skip = r"button|power|video|lid|sleep|intel hid|vol|consumer|system control|wmi|switch|camera|accel|headset|jack"
+    for n, h, b in devices():
+        if "kbd" not in h or re.search(skip, n, re.I):
+            continue
+        m = re.search(r"B: KEY=([0-9a-f ]+)", b)
+        if m and len(m.group(1).split()) >= 4:              # a full set of letter keys
+            return True
+    return False
+
+
+def wanted():
+    mode = C.settings().get("device_mode", "auto")
+    if mode in ("pc", "tablet"):
+        return mode
+    if not capable():
+        return "pc"
+    return "tablet" if switch_on() or not keyboard_attached() else "pc"
+
+
+def apply(mode=None, notify=True):
+    mode = mode or wanted()
+    s = C.settings()
+    active = bool(s.get("tablet_active"))
+    if (mode == "tablet") == active:
+        keyboard(active)
+        return
+    if mode == "tablet":
+        prev = {k: s.get(k) for k in KEYS}
+        C.save(tablet_active=True, tablet_prev=prev, text_scale=max(1.25, float(s.get("text_scale", 1.0))),
+               icon_scale=max(1.5, float(s.get("icon_scale", 1.0))), dock_size=max(60, int(s.get("dock_size", 42))),
+               dock_magnify=False, dock_autohide=False, start_full=True)
+    else:
+        prev = s.get("tablet_prev") or {}
+        C.save(tablet_active=False, **{k: v for k, v in prev.items() if v is not None})
+    import shutil
+    shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
+    subprocess.run(["velthon-session", "apply-theme"], capture_output=True, timeout=60)
+    subprocess.run(["labwc", "--reconfigure"], capture_output=True)
+    subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], capture_output=True)       # menu bar reloads its look
+    keyboard(mode == "tablet")
+    if notify:
+        subprocess.Popen(["notify-send", "-a", "VELTHON", "-i", "input-tablet",
+                          "Tablet mode" if mode == "tablet" else "PC mode",
+                          "Bigger for touch, apps full screen, keyboard on the top bar" if mode == "tablet"
+                          else "Back to your PC layout"])
+
+
+def keyboard(on):
+    """The on-screen keyboard: running (hidden until the top-bar button) in tablet mode, gone in PC mode."""
+    running = subprocess.run(["pgrep", "-x", "wvkbd-mobintl"], capture_output=True).returncode == 0
+    if on and not running:
+        subprocess.Popen(["wvkbd-mobintl", "--hidden", "-L", "280", "-R", "8"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif not on and running:
+        subprocess.run(["pkill", "-x", "wvkbd-mobintl"], capture_output=True)
+
+
+def rotate_loop():
+    """The screen turns with the device in tablet mode (accelerometer through iio-sensor-proxy)."""
+    turn = {"normal": "normal", "bottom-up": "180", "left-up": "90", "right-up": "270"}
+    try:
+        p = subprocess.Popen(["monitor-sensor", "--accel"], stdout=subprocess.PIPE, text=True)
+    except OSError:
+        return
+    out = None
+    for line in p.stdout:
+        m = re.search(r"orientation changed: (\S+)|Accelerometer orientation: (\S+)", line)
+        if not m or not C.settings().get("tablet_active"):
+            continue
+        o = m.group(1) or m.group(2)
+        if o not in turn:
+            continue
+        if out is None:
+            try:
+                out = subprocess.run(["wlr-randr"], capture_output=True, text=True).stdout.split()[0]
+            except Exception:
+                continue
+        subprocess.run(["wlr-randr", "--output", out, "--transform", turn[o]], capture_output=True)
+
+
+def watch():
+    if not capable():
+        return
+    import threading
+    threading.Thread(target=rotate_loop, daemon=True).start()
+    last = None
+    while True:
+        m = wanted()
+        if m != last:
+            apply(m, notify=last is not None)
+            last = m
+        time.sleep(2)
+
+
+if __name__ == "__main__":
+    if "--capable" in sys.argv:
+        print("yes" if capable() else "no")
+    elif "--watch" in sys.argv:
+        watch()
+    else:
+        apply()

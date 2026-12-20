@@ -530,6 +530,10 @@ pkill -f velthon/cloud.py; sleep 1
 # screen size: measured per screen (a virtual screen has no physical size: 100%)
 D=$(python3 /usr/lib/velthon/velthon/display.py --auto 2>&1 | head -2 | tr '\n' ' ')
 case "$D" in *Traceback*) log "FAIL screen size: $D" ;; *) log "OK screen size measured: $D" ;; esac
+# tablet mode: detection runs (this test PC is not a tablet) and the on-screen keyboard is installed
+T=$(python3 /usr/lib/velthon/velthon/tablet.py --capable 2>&1 | tail -1)
+case "$T" in yes|no) log "OK tablet detection: $T" ;; *) log "FAIL tablet detection: $T" ;; esac
+command -v wvkbd-mobintl >/dev/null && log "OK on-screen keyboard installed" || log "FAIL wvkbd missing"
 # USB Maker opens and lists removable drives (none in this test PC)
 (python3 /usr/lib/velthon/velthon/usbmaker.py >$O/usbmaker.log 2>&1 &) ; sleep 6; shot 64_usb_maker 1
 pkill -f velthon/usbmaker.py; sleep 1
