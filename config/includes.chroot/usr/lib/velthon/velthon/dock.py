@@ -57,7 +57,7 @@ class Item:
 
     def load(self):
         size = self.dock.size
-        big = int(size * 1.55)
+        big = int(size * 2)               # drawn larger than shown, so resizing only ever shrinks it (stays sharp)
         if self.kind == "v":
             self.base = C.velthon_tile_pixbuf(big)
         elif self.kind == "trash":
@@ -76,9 +76,17 @@ class Item:
         inner = int(tile * 0.94) if self.kind == "v" or own else int(tile * 0.56)
         self.tile.set_size_request(tile, tile)
         if self.base is not None:
-            k = C.pb_scale(self.base)
-            px = max(inner, 8) * k
-            self.img.set_from_pixbuf(C.hidpi(self.base.scale_simple(px, px, GdkPixbuf.InterpType.BILINEAR), k))
+            if self.kind == "v":
+                # the VELTHON logo is drawn from its vector source at exactly the size shown: sharp at any Dock size
+                cache = self.__dict__.setdefault("_vcache", {})
+                key = max(inner, 8)
+                if key not in cache:
+                    cache[key] = C.velthon_tile_pixbuf(key)
+                self.img.set_from_pixbuf(cache[key])
+            else:
+                k = C.pb_scale(self.base)
+                px = max(inner, 8) * k
+                self.img.set_from_pixbuf(C.hidpi(self.base.scale_simple(px, px, GdkPixbuf.InterpType.HYPER), k))
 
     def set_running(self, on):
         ctx = self.dot.get_style_context()
