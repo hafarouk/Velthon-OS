@@ -415,6 +415,21 @@ def _sync_gtk_look(t):
         pass
 
 
+_PROVIDERS = []
+
+
+def reset_css():
+    """Take away every style this app added, so a new theme, text size or icon size can be applied in place
+    (the window stays open, maximized and where it was)."""
+    scr = Gdk.Screen.get_default()
+    for p in _PROVIDERS:
+        try:
+            Gtk.StyleContext.remove_provider_for_screen(scr, p)
+        except Exception:
+            pass
+    _PROVIDERS.clear()
+
+
 def apply_css(extra=""):
     t = theme()
     tile, ring = tile_style(t)
@@ -475,6 +490,7 @@ def apply_css(extra=""):
     p = Gtk.CssProvider()
     p.load_from_data(css.encode())
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    _PROVIDERS.append(p)
     return p
 
 

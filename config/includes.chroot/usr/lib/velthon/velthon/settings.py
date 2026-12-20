@@ -45,17 +45,7 @@ def sh(*cmd, timeout=6):
 
 
 class Settings(More, Gtk.Window):
-    def __init__(self, start, preload=False):
-        super().__init__(title="Settings")
-        # always fits the screen: small laptops (1280x800, 1366x768) and larger text sizes included
-        try:
-            geo = Gdk.Display.get_default().get_monitor(0).get_workarea()
-            sw, sh_ = geo.width, geo.height
-        except Exception:
-            sw, sh_ = 1366, 768
-        self.set_default_size(min(860, sw - 60), min(560, sh_ - 120))
-        self.set_size_request(min(640, sw - 40), min(420, sh_ - 120))
-        self.set_icon_name("preferences-system")
+    def style(self):
         t = C.theme()
         C.apply_css(f"""
         .st-side {{ background: {t['surface']}; }}
@@ -77,6 +67,24 @@ class Settings(More, Gtk.Window):
         scale highlight {{ background: {t['accent']}; }}
         switch:checked {{ background: {t['accent']}; }}
         """)
+
+    def __init__(self, start, preload=False):
+        super().__init__(title="Settings")
+        # always fits the screen: small laptops (1280x800, 1366x768) and larger text sizes included
+        try:
+            geo = Gdk.Display.get_default().get_monitor(0).get_workarea()
+            sw, sh_ = geo.width, geo.height
+        except Exception:
+            sw, sh_ = 1366, 768
+        self.set_default_size(min(860, sw - 60), min(560, sh_ - 120))
+        self.set_size_request(min(640, sw - 40), min(420, sh_ - 120))
+        self.set_icon_name("preferences-system")
+        # opens the way you left it: maximized stays maximized
+        if C.settings().get("settings_maximized"):
+            self.maximize()
+        self.connect("window-state-event", lambda _w, e: (e.changed_mask & Gdk.WindowState.MAXIMIZED) and C.save(
+            settings_maximized=bool(e.new_window_state & Gdk.WindowState.MAXIMIZED)) and False)
+        self.style()
         paned = Gtk.Box()
         self.add(paned)
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -97,7 +105,8 @@ class Settings(More, Gtk.Window):
             r = Gtk.ListBoxRow()
             r.group = group
             h = Gtk.Box(spacing=10)
-            h.pack_start(Gtk.Image.new_from_pixbuf(C.icon(icon, 16)), False, False, 0)
+            r.img, r.icon_name = Gtk.Image.new_from_pixbuf(C.icon(icon, 16)), icon
+            h.pack_start(r.img, False, False, 0)
             h.pack_start(Gtk.Label(label=name, xalign=0), True, True, 0)
             r.add(h)
             r.key, r.name = key, name
@@ -143,6 +152,17 @@ class Settings(More, Gtk.Window):
         self.get_child().show_all()
         if not preload:
             self.show_all()
+
+    def relook(self, page=None):
+        """A new theme, text size or icon size, applied in place: the window is not closed and reopened, so it
+        stays maximized and where it was, with no dark flash."""
+        C.reset_css()
+        self.style()
+        for r in self.nav.get_children():
+            if getattr(r, "img", None) is not None:
+                r.img.set_from_pixbuf(C.icon(r.icon_name, 16))
+        self.show_panel(page or getattr(self, "current", None) or "appearance")
+        return False
 
     # ---------------------------------------------------------- building blocks
     def clear(self, title):
@@ -729,8 +749,7 @@ class Settings(More, Gtk.Window):
         import shutil
         shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
         subprocess.Popen(["velthon-session", "apply-theme"])
-        page = getattr(self, "current", None) or "appearance"
-        os.execv(sys.executable, [sys.executable, sys.argv[0], page])
+        self.relook()
 
     def own_wallpaper(self):
         import shutil
@@ -773,7 +792,7 @@ class Settings(More, Gtk.Window):
         import shutil
         shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
         os.makedirs(os.path.join(C.CACHE, "icons"), exist_ok=True)
-        os.execv(sys.executable, [sys.executable, sys.argv[0], page])
+        self.relook(page)
 
     _swatch_cache = {}
 
@@ -868,7 +887,7 @@ class Settings(More, Gtk.Window):
         shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
         open(os.path.join(C.CONF_DIR, "theme-chosen"), "w").close()
         C.run("velthon-session", "apply-theme")
-        os.execv(sys.executable, [sys.executable, sys.argv[0], "appearance"])
+        self.relook("appearance")
 
     def p_dock(self):
         self.clear("Dock & taskbar")

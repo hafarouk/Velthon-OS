@@ -2,6 +2,7 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
+Settings changes apply in place: no dark flash, and a maximized Settings stays maximized
 Every screen gets a comfortable size by itself (150% on a Surface Pro 3); Settings › Display › Screen size slider
 Ask AI opens My Desktop AI beside your windows, even before an AI is chosen
 Start has a full-size button
