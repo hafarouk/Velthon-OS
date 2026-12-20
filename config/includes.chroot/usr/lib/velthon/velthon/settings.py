@@ -374,7 +374,53 @@ class Settings(More, Gtk.Window):
         night = os.path.exists(os.path.join(C.CONF_DIR, "night-light"))
         self.row("Night light", "Warmer colours from sunset to sunrise where you are", self.switch(night, self.night), "weather-clear-night")
         self.size_rows()
-        self.row("Screen scale and resolution", "Advanced: change the whole screen's scale", self.button("Open…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
+        self.scale_row()
+        self.row("Resolution and screen layout", "Advanced: resolution, refresh rate and where each screen sits",
+                 self.button("Open…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
+
+    def scale_row(self):
+        """The size of everything on the screen, on a slider (100-250%). Auto: VELTHON measures the screen and picks
+        the size Windows would (150% on a Surface Pro 3)."""
+        want = C.settings().get("display_scale", "auto")
+        try:
+            sys.path.insert(0, "/usr/lib/velthon")
+            from velthon import display
+            outs = display.outputs()
+            auto = display.measured(outs[0]) if outs else 1.0
+        except Exception:
+            auto = 1.0
+        cur = auto if want in (None, "auto") else float(want)
+        box = Gtk.Box(spacing=10)
+        sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1.0, 2.5, 0.25)
+        sc.set_value(cur)
+        sc.set_draw_value(False)
+        sc.set_size_request(260, -1)
+        sc.add_mark(auto, Gtk.PositionType.BOTTOM, None)          # the measured size, as a tick
+        pct = Gtk.Label(label=f"{round(cur * 100)}%" + (" (auto)" if want in (None, "auto") else ""))
+        pct.set_width_chars(11)
+        autob = Gtk.Button(label="Auto")
+        autob.get_style_context().add_class("st-btn" if want in (None, "auto") else "st-btn2")
+        st = {"timer": 0}
+
+        def go(val):
+            st["timer"] = 0
+            C.save(display_scale=val)
+            subprocess.Popen(["python3", "/usr/lib/velthon/velthon/display.py", "--apply"])
+            return False
+
+        def moved(scale):
+            v = round(scale.get_value() / 0.25) * 0.25
+            pct.set_text(f"{round(v * 100)}%")
+            if st["timer"]:
+                GLib.source_remove(st["timer"])
+            st["timer"] = GLib.timeout_add(900, go, round(v, 2))
+        sc.connect("value-changed", moved)
+        autob.connect("clicked", lambda _b: (go("auto"), sc.set_value(auto), pct.set_text(f"{round(auto * 100)}% (auto)")))
+        box.pack_start(sc, False, False, 0)
+        box.pack_start(pct, False, False, 0)
+        box.pack_start(autob, False, False, 0)
+        self.row("Screen size", "Makes everything on the screen bigger or smaller. Auto picks the right size for this "
+                 "screen; the tick marks it.", box, "zoom-in")
 
     def night(self, v):
         f = os.path.join(C.CONF_DIR, "night-light")

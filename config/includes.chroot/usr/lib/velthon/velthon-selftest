@@ -527,6 +527,9 @@ command -v rclone >/dev/null && log "OK cloud tool: $(rclone version 2>/dev/null
 (python3 /usr/lib/velthon/velthon/cloud.py >$O/cloud.log 2>&1 &) ; sleep 5; shot 65_cloud_accounts 1
 pkill -f velthon/cloud.py; sleep 1
 (thunar "$HOME" >/dev/null 2>&1 &) ; sleep 5; shot 66_files_sidebar 1; pkill -x thunar; sleep 1
+# screen size: measured per screen (a virtual screen has no physical size: 100%)
+D=$(python3 /usr/lib/velthon/velthon/display.py --auto 2>&1 | head -2 | tr '\n' ' ')
+case "$D" in *Traceback*) log "FAIL screen size: $D" ;; *) log "OK screen size measured: $D" ;; esac
 # USB Maker opens and lists removable drives (none in this test PC)
 (python3 /usr/lib/velthon/velthon/usbmaker.py >$O/usbmaker.log 2>&1 &) ; sleep 6; shot 64_usb_maker 1
 pkill -f velthon/usbmaker.py; sleep 1

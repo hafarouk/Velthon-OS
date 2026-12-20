@@ -747,6 +747,9 @@ def speak(text):
 # ------------------------------------------------------------------ the chat window
 def main():
     cfg = load()
+    if not cfg.get("provider") and "--listen" not in sys.argv:
+        # no AI chosen yet (a fresh laptop): My Desktop AI with ChatGPT, beside your windows, as agreed for "Ask AI"
+        cfg["provider"] = "openai"
     if uses_web(cfg.get("provider", ""), cfg) and "--listen" not in sys.argv:
         # ChatGPT, Claude, Gemini or Mistral with your own account: the official app window, asking straight away
         q = sys.argv[sys.argv.index("--ask") + 1] if "--ask" in sys.argv[:-1] else ""

@@ -145,12 +145,19 @@ class Start(Gtk.Window):
         panel.get_style_context().add_class("st-panel")
         panel.set_size_request(main_w + side_w, min(720, int(sh * 0.86)))
         self.add(panel)
+        self.panel, self.panel_size = panel, (main_w + side_w, min(720, int(sh * 0.86)))
         top = Gtk.Box()
+        mx = Gtk.Button(label="\u2610")                  # full size (the whole screen above the Dock) and back
+        mx.get_style_context().add_class("st-close")
+        mx.set_tooltip_text("Full size")
+        mx.connect("clicked", lambda *_: self.set_full(not C.settings().get("start_full", False)))
         x = Gtk.Button(label="\u2715")
         x.get_style_context().add_class("st-close")
         x.set_tooltip_text("Close (Esc)")
         x.connect("clicked", lambda *_: self.close_now())
         top.pack_end(x, False, False, 6)
+        top.pack_end(mx, False, False, 0)
+        GLib.idle_add(lambda: self.set_full(C.settings().get("start_full", False), save=False) and False)
         top.set_margin_top(6)
         panel.pack_start(top, False, False, 0)
         cols = Gtk.Box()
@@ -557,6 +564,23 @@ class Start(Gtk.Window):
             else:
                 self.close_now()
             return True
+        return False
+
+    def set_full(self, full, save=True):
+        """Start at full size: it fills the screen between the top bar and the Dock; again to go back."""
+        if save:
+            C.save(start_full=full)
+        for e in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, e, full)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 44 if full else 0)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, 24 if full else 0)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 24 if full else 0)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 84 if full else 12)
+        if full:
+            self.panel.set_size_request(-1, -1)
+        else:
+            self.panel.set_size_request(*self.panel_size)
+            self.resize(1, 1)
         return False
 
     def maybe_close(self):
