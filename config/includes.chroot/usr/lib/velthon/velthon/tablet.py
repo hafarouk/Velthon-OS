@@ -56,6 +56,20 @@ def touchscreen():
                and not re.search(r"pad", n, re.I) for n, _h, _b in devices())
 
 
+def pen():
+    """A pen (Surface Pen, Wacom, N-trig, any stylus): an input device that reports BTN_TOOL_PEN."""
+    for n, _h, b in devices():
+        m = re.search(r"B: KEY=([0-9a-f ]+)", b)
+        if not m:
+            continue
+        words = m.group(1).split()
+        bit = 0x140                                     # BTN_TOOL_PEN
+        idx = len(words) - 1 - bit // 64
+        if idx >= 0 and int(words[idx], 16) & (1 << (bit % 64)):
+            return n
+    return ""
+
+
 def switch_events():
     """Event devices that report SW_TABLET_MODE."""
     found = []
@@ -188,6 +202,8 @@ def watch():
 if __name__ == "__main__":
     if "--capable" in sys.argv:
         print("yes" if capable() else "no")
+    elif "--pen" in sys.argv:
+        print(pen() or "none")
     elif "--watch" in sys.argv:
         watch()
     else:

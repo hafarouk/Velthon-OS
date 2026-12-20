@@ -3,8 +3,8 @@
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
 Tablet mode on PCs that turn into tablets (Surface Pro, convertibles): bigger for touch, apps full screen, on-screen keyboard, screen turns
+Pen found by itself: its top button opens Pen notes, a screenshot to draw on, or My Desktop AI
 Simple view at the top of Settings: everything bigger, only the everyday settings and desktop cards
 Dock: turning auto-hide off brings the Dock back; duplicate settings removed
 Settings changes apply in place: no dark flash, and a maximized Settings stays maximized
 Every screen gets a comfortable size by itself (150% on a Surface Pro 3); Settings › Display › Screen size slider
-Ask AI opens My Desktop AI beside your windows, even before an AI is chosen

@@ -478,7 +478,7 @@ class Settings(More, Gtk.Window):
         """PC or tablet layout, on PCs that turn into tablets (Surface Pro, convertibles)."""
         try:
             from velthon import tablet
-            if not tablet.capable():
+            if not tablet.capable() and not tablet.pen():
                 return
         except Exception:
             return
@@ -491,7 +491,20 @@ class Settings(More, Gtk.Window):
             C.save(device_mode=c.get_active_id())
             subprocess.Popen(["python3", "/usr/lib/velthon/velthon/tablet.py", "--apply"])
         combo.connect("changed", changed)
+        penname = tablet.pen()
+        if penname:
+            pc = Gtk.ComboBoxText()
+            for code, name in (("notes", "Pen notes (write and draw)"), ("shot", "Screenshot to draw on"),
+                               ("ai", "My Desktop AI"), ("off", "Nothing")):
+                pc.append(code, name)
+            pc.set_active_id(C.settings().get("pen_button", "notes"))
+            pc.connect("changed", lambda c: C.save(pen_button=c.get_active_id()))
+            self.row("Pen", f"Pen found ({penname}). Its top button: click as chosen here, double-click for a "
+                     "screenshot to draw on, hold for My Desktop AI. Writing with the pen works in every app; "
+                     "Pen notes turns handwriting into pages you can keep.", pc, "input-tablet")
         now = "tablet" if C.settings().get("tablet_active") else "PC"
+        if not tablet.capable():
+            return
         self.row("Device mode", f"Tablet: bigger for touch, apps full screen, on-screen keyboard and the screen turns "
                  f"with the device. Now in {now} mode.", combo, "input-tablet")
 

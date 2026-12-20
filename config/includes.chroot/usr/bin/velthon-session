@@ -196,6 +196,20 @@ PY
     [ "$1" = suspend ] && velthon-session lock
     case "$1" in poweroff|reboot) velthon-session chime shutdown ;; esac
     systemctl $a 2>"${XDG_RUNTIME_DIR:-/tmp}/velthon-power.err" || pkexec /usr/lib/velthon/velthon-admin power "$1" ;;
+  pen-button)
+    # the pen's top button (Surface Pen sends Super+F20 click, Super+F19 double-click, Super+F18 hold):
+    # click = Settings › Display › Pen; double-click = screenshot to draw on; hold = My Desktop AI
+    case "$2" in
+      double) exec velthon-shot ;;
+      hold) exec velthon-ai ;;
+    esac
+    act=$(python3 -c 'import sys; sys.path.insert(0,"/usr/lib/velthon"); from velthon import common as C; print(C.settings().get("pen_button","notes"))' 2>/dev/null)
+    case "$act" in
+      notes) command -v xournalpp >/dev/null && exec xournalpp; exec velthon-notes ;;
+      shot) exec velthon-shot ;;
+      ai) exec velthon-ai ;;
+      *) exit 0 ;;
+    esac ;;
   chime)
     # VELTHON's start-up and shut-down sounds (Settings › Sound › Start-up and shut-down sounds); the shut-down
     # sound plays to its end (at most 3 s) before the laptop goes off
