@@ -93,6 +93,7 @@ radius=14
 
 k = C.text_scale()
 waybar, swaync = C.scale_fonts(waybar, k), C.scale_fonts(swaync, k)
+waybar, swaync = C.ink_on_accent(waybar, t), C.ink_on_accent(swaync, t)     # dark text on anything gold
 fuzzel = re.sub(r"size=(\d+)", lambda m: f"size={round(int(m.group(1)) * k)}", fuzzel)
 os.makedirs(d, exist_ok=True)
 for name, text in (("waybar.css", waybar), ("swaync.css", swaync), ("fuzzel.ini", fuzzel)):
@@ -179,7 +180,7 @@ for v in ("gtk-3.0", "gtk-4.0"):
     gd = os.path.join(C.HOME, ".config", v)
     os.makedirs(gd, exist_ok=True)
     with open(os.path.join(gd, "gtk.css"), "w") as f:
-        f.write(gtk)
+        f.write(C.ink_on_accent(gtk, t))
     with open(os.path.join(gd, "settings.ini"), "w") as f:
         f.write(ini)
 
@@ -232,7 +233,7 @@ try:
         wb = wb.replace('"custom/search",', '"custom/keyboard",\n    "custom/search",', 1)
         wb = wb.replace('"height": 28,', '"height": 36,', 1)
         wb = wb.rstrip().rstrip("}").rstrip() + (',\n  "custom/keyboard": {"format": "⌨", "tooltip-format": "On-screen keyboard", '
-                                                 '"on-click": "pkill -RTMIN -x wvkbd-mobintl"}\n}\n')
+                                                 '"on-click": "velthon-keyboard"}\n}\n')
     # the VELTHON mark is always the official one (black and gold); on dark bars it sits on its own light tile
     open(os.path.join(d, "waybar.jsonc"), "w").write(wb)
 except Exception:

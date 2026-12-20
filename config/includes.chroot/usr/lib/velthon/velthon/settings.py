@@ -117,7 +117,7 @@ class Settings(More, Gtk.Window):
         side.reorder_child(simple, 0)                    # first in Settings, above the search
         try:
             from velthon import tablet as _tab
-            if _tab.capable():
+            if _tab.capable() or _tab.touchscreen():
                 tb = Gtk.Box(spacing=10)
                 tb.get_style_context().add_class("st-simple")
                 tl = Gtk.Label(label="Tablet mode", xalign=0)
@@ -478,7 +478,7 @@ class Settings(More, Gtk.Window):
         """PC or tablet layout, on PCs that turn into tablets (Surface Pro, convertibles)."""
         try:
             from velthon import tablet
-            if not tablet.capable() and not tablet.pen():
+            if not tablet.capable() and not tablet.pen() and not tablet.touchscreen():
                 return
         except Exception:
             return
@@ -503,7 +503,7 @@ class Settings(More, Gtk.Window):
                      "screenshot to draw on, hold for My Desktop AI. Writing with the pen works in every app; "
                      "Pen notes turns handwriting into pages you can keep.", pc, "input-tablet")
         now = "tablet" if C.settings().get("tablet_active") else "PC"
-        if not tablet.capable():
+        if not (tablet.capable() or tablet.touchscreen()):
             return
         self.row("Device mode", f"Tablet: bigger for touch, apps full screen, on-screen keyboard and the screen turns "
                  f"with the device. Now in {now} mode.", combo, "input-tablet")

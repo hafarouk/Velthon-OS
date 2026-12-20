@@ -456,6 +456,7 @@ class Start(Gtk.Window):
         b.set_size_request(88, -1)
         b.connect("clicked", lambda *_: self.open(a))
         b.connect("button-press-event", lambda _b, e, a=a: self.app_menu(a, e) if e.button == 3 else False)
+        C.touch_right_click(b)
         return b
 
     def line(self, a, sub=""):
@@ -475,6 +476,7 @@ class Start(Gtk.Window):
         b.add(row)
         b.connect("clicked", lambda *_: self.open(a))
         b.connect("button-press-event", lambda _b, e, a=a: self.app_menu(a, e) if e.button == 3 else False)
+        C.touch_right_click(b)
         return b
 
     def grid(self, apps):

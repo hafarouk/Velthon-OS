@@ -164,7 +164,8 @@ def battery():
 def input_devices():
     text = rd("/proc/bus/input/devices")
     names = re.findall(r'N: Name="([^"]*)"', text)
-    touch = any(re.search(r"touch ?screen|touchscreen|wacom|elan.*touch|goodix", n, re.I) and not re.search(r"pad", n, re.I) for n in names)
+    touch = any(re.search(r"touch ?screen|touchscreen|wacom|elan.*touch|goodix|ntrg|ntrig|ipts|silead", n, re.I) and not re.search(r"pad", n, re.I) for n in names) \
+        or any(int(m.group(1), 16) & 0x2 and "ABS=" in blk for blk in text.split("\n\n") for m in [re.search(r"B: PROP=([0-9a-f]+)", blk)] if m)
     pad = any(re.search(r"touchpad|trackpad|synaptics|elan.*pad|alps", n, re.I) for n in names)
     return {"touchscreen": touch, "touchpad": pad}
 

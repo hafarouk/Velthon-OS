@@ -52,8 +52,20 @@ def devices():
 
 
 def touchscreen():
-    return any(re.search(r"touch ?screen|wacom|elan.*touch|goodix|ntrig|ipts|silead|hid-over-i2c.*touch", n, re.I)
-               and not re.search(r"pad", n, re.I) for n, _h, _b in devices())
+    """A touchscreen: a direct-touch device (INPUT_PROP_DIRECT) with multi-touch positions, whatever its name
+    (the Surface Pro 3's N-trig panel is called "NTRG0001:01 1B96:1B05")."""
+    for n, _h, b in devices():
+        prop = re.search(r"B: PROP=([0-9a-f]+)", b)
+        absm = re.search(r"B: ABS=([0-9a-f ]+)", b)
+        if prop and int(prop.group(1), 16) & 0x2 and absm:
+            words = absm.group(1).split()
+            bit = 0x35                                   # ABS_MT_POSITION_X
+            idx = len(words) - 1 - bit // 64
+            if idx >= 0 and int(words[idx], 16) & (1 << (bit % 64)):
+                return True
+        if re.search(r"touch ?screen|ntrg|ntrig|ipts|goodix|silead", n, re.I) and not re.search(r"pad", n, re.I):
+            return True
+    return False
 
 
 def pen():
@@ -153,12 +165,21 @@ def apply(mode=None, notify=True):
 
 
 def keyboard(on):
-    """The on-screen keyboard: running (hidden until the top-bar button) in tablet mode, gone in PC mode."""
-    running = subprocess.run(["pgrep", "-x", "wvkbd-mobintl"], capture_output=True).returncode == 0
-    if on and not running:
-        subprocess.Popen(["wvkbd-mobintl", "--hidden", "-L", "280", "-R", "8"], start_new_session=True,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    elif not on and running:
+    """The on-screen keyboard in tablet mode: it appears by itself when you tap a text box (squeekboard, through
+    the compositor's input-method support), and the keyboard button on the top bar shows or hides it any time."""
+    sq = subprocess.run(["pgrep", "-x", "squeekboard"], capture_output=True).returncode == 0
+    if on:
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.a11y.applications", "screen-keyboard-enabled", "true"],
+                       capture_output=True)
+        if not sq and subprocess.run(["which", "squeekboard"], capture_output=True).returncode == 0:
+            subprocess.Popen(["squeekboard"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif not sq and subprocess.run(["pgrep", "-x", "wvkbd-mobintl"], capture_output=True).returncode != 0:
+            subprocess.Popen(["wvkbd-mobintl", "--hidden", "-L", "280", "-R", "8"], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.a11y.applications", "screen-keyboard-enabled", "false"],
+                       capture_output=True)
+        subprocess.run(["pkill", "-x", "squeekboard"], capture_output=True)
         subprocess.run(["pkill", "-x", "wvkbd-mobintl"], capture_output=True)
 
 

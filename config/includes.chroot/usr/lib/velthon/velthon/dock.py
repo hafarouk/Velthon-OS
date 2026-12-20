@@ -52,6 +52,7 @@ class Item:
         name = {"v": "All Apps · right-click for Shut down", "trash": "Trash", "downloads": "Downloads"}.get(kind) or app.get_display_name()
         hint.attach(self.box, name)      # VELTHON's own hover name (GTK tooltips showed as a blank box)
         self.box.connect("button-release-event", self.on_click)
+        C.touch_right_click(self.box, "button-release-event")
         self.load()
 
     def load(self):

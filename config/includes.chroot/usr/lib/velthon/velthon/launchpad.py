@@ -254,6 +254,7 @@ class AllApps(Gtk.Window):
                 on_click()
             return True
         ev.connect("button-release-event", click)
+        C.touch_right_click(ev, "button-release-event")
         return ev
 
     def folder_cell(self, name, apps):
@@ -282,6 +283,7 @@ class AllApps(Gtk.Window):
         box.pack_start(lab, False, False, 0)
         ev.add(box)
         ev.connect("button-release-event", lambda _w, e: self.folder_menu(name, e) if e.button == 3 else self.open_folder(name))
+        C.touch_right_click(ev, "button-release-event")
         return ev
 
     def fill_recent(self, show):

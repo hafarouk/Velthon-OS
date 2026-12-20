@@ -422,6 +422,35 @@ def _sync_gtk_look(t):
         pass
 
 
+def touch_right_click(widget, signal="button-press-event"):
+    """Press and hold with a finger = right-click (as on a Windows tablet): the widget gets the same button-3 event
+    a mouse right-click gives, so its own menu opens."""
+    try:
+        g = Gtk.GestureLongPress.new(widget)
+        g.set_touch_only(True)
+        g.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
+
+        def pressed(_g, x, y):
+            ev = Gdk.Event.new(Gdk.EventType.BUTTON_RELEASE if "release" in signal else Gdk.EventType.BUTTON_PRESS)
+            ev.button.button = 3
+            ev.button.x, ev.button.y = x, y
+            ev.button.time = Gtk.get_current_event_time()
+            win = widget.get_window()
+            if win is not None:
+                ev.button.window = win
+                ok, ox, oy = win.get_origin()[0:3] if len(win.get_origin()) == 3 else (True, 0, 0)
+                ev.button.x_root, ev.button.y_root = ox + x, oy + y
+            try:
+                ev.set_device(Gdk.Display.get_default().get_default_seat().get_pointer())
+            except Exception:
+                pass
+            widget.emit(signal, ev)
+        g.connect("pressed", pressed)
+        widget._velthon_long_press = g          # kept alive with the widget
+    except Exception:
+        pass
+
+
 _PROVIDERS = []
 
 
@@ -435,6 +464,26 @@ def reset_css():
         except Exception:
             pass
     _PROVIDERS.clear()
+
+
+def ink_on_accent(css, t):
+    """Once for all: any style rule that paints a box in the theme colour (gold) gets readable text on it, for the
+    box and every label inside it: dark grey on gold, white only on deep colours. Rules written later can't
+    forget it (a selected 'VELTHON round' button had near-white text on gold)."""
+    acc = t["accent"].lower()
+    ink = t["ink"]
+    extra = []
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+        sel, body = m.group(1).strip(), m.group(2)
+        b = body.lower().replace(" ", "")
+        painted = re.search(r"background(-color)?:" + re.escape(acc.replace(" ", "")) + r"(;|$|!)", b) or \
+            re.search(r"background(-color)?:alpha\(" + re.escape(acc) + r",0?\.(5|6|7|8|9)", b)
+        if not painted or sel.startswith("@") or "progress" in sel or "highlight" in sel or "switch" in sel \
+                or "trough" in sel or "slider" in sel:
+            continue
+        parts = [x.strip() for x in sel.split(",") if x.strip()]
+        extra.append(", ".join(parts + [f"{x} label" for x in parts]) + f" {{ color: {ink}; }}")
+    return css + "\n" + "\n".join(extra) if extra else css
 
 
 def apply_css(extra=""):
@@ -494,6 +543,7 @@ def apply_css(extra=""):
     menu arrow, .menu arrow, menu > arrow {{ background-color: {t['surface']}; color: {t['text']}; border: none; min-height: 16px; }}
     """ + extra
     css = scale_fonts(css)
+    css = ink_on_accent(css, t)
     p = Gtk.CssProvider()
     p.load_from_data(css.encode())
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_USER)

@@ -142,6 +142,7 @@ class Home(Gtk.Window):
             self.vc_event.hide()
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect("button-press-event", self.on_desktop_click)
+        C.touch_right_click(self)
         self.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
         self.connect("drag-data-received", lambda w, ctx, x, y, data, info, t: self.items.receive(data.get_uris() or []))
         self.add(overlay)

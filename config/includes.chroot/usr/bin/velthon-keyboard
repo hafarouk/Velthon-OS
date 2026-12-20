@@ -1,0 +1,17 @@
+#!/bin/sh
+# Show or hide the on-screen keyboard (the keyboard button on the top bar in tablet mode).
+if pgrep -x squeekboard >/dev/null; then
+  v=$(busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible 2>/dev/null | awk '{print $2}')
+  [ "$v" = true ] && n=false || n=true
+  exec busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b $n
+fi
+if pgrep -x wvkbd-mobintl >/dev/null; then exec pkill -RTMIN -x wvkbd-mobintl; fi
+# none running yet: start one, shown
+if command -v squeekboard >/dev/null; then
+  gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
+  squeekboard >/dev/null 2>&1 &
+  sleep 1.5
+  busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true
+else
+  exec wvkbd-mobintl -L 280 -R 8
+fi

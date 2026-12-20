@@ -53,6 +53,7 @@ class TrashItem(Gtk.EventBox):
         self.connect("drag-data-received", lambda w, ctx, x, y, data, info, t: self.receive(data.get_uris() or []))
         self.connect("drag-motion", lambda *_: (self.wiggle(), False)[1])
         self.connect("button-press-event", self.on_click)
+        C.touch_right_click(self)
         self.set_tooltip_text("Trash: drop files here; double-click to open, right-click to empty")
         self.mons = []
         tf = os.path.expanduser("~/.local/share/Trash/files")
@@ -336,6 +337,7 @@ class DesktopItems(Gtk.Box):
         box.pack_start(lab, False, False, 0)
         ev.add(box)
         ev.connect("button-press-event", self.on_item, path, box)
+        C.touch_right_click(ev)
         ev.drag_source_set(Gdk.ModifierType.BUTTON1_MASK, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.MOVE | Gdk.DragAction.COPY)
         ev.drag_source_set_icon_pixbuf(self.icon_for(path))
         ev.connect("drag-data-get", lambda w, ctx, data, info, t, p=path: data.set_uris([Gio.File.new_for_path(p).get_uri()]))
