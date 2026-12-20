@@ -1,7 +1,16 @@
 #!/bin/sh
 # Name of the focused app for the menu bar; "VELTHON" on the desktop.
-name=$(wlrctl toplevel list state:active 2>/dev/null | head -1 | cut -d: -f1)
-[ -z "$name" ] && { echo "VELTHON"; exit 0; }
-f=$(grep -lis "^StartupWMClass=$name\$" /usr/share/applications/*.desktop 2>/dev/null | head -1)
-[ -z "$f" ] && f=$(ls "/usr/share/applications/$name.desktop" "$HOME/.local/share/applications/$name.desktop" 2>/dev/null | head -1)
-if [ -n "$f" ]; then sed -n 's/^Name=//p' "$f" | head -1; else echo "$name" | sed 's/.*\.//' | awk '{print toupper(substr($0,1,1)) substr($0,2)}'; fi
+# Runs once and keeps watching (waybar reads each new line): it asks the compositor once a second, which is cheap,
+# and only looks the name up when the focused app changes (it used to search every app file every second).
+name_for() {
+  [ -z "$1" ] && { echo "VELTHON"; return; }
+  f=$(grep -lis "^StartupWMClass=$1\$" /usr/share/applications/*.desktop 2>/dev/null | head -1)
+  [ -z "$f" ] && f=$(ls "/usr/share/applications/$1.desktop" "$HOME/.local/share/applications/$1.desktop" 2>/dev/null | head -1)
+  if [ -n "$f" ]; then sed -n 's/^Name=//p' "$f" | head -1; else echo "$1" | sed 's/.*\.//' | awk '{print toupper(substr($0,1,1)) substr($0,2)}'; fi
+}
+last="-"
+while :; do
+  id=$(wlrctl toplevel list state:active 2>/dev/null | head -1 | cut -d: -f1)
+  if [ "$id" != "$last" ]; then name_for "$id"; last="$id"; fi
+  sleep 1
+done

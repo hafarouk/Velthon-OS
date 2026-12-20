@@ -62,6 +62,7 @@ class Settings(More, Gtk.Window):
         list {{ background: transparent; }}
         .st-side row {{ border-radius: 8px; padding: 3px 8px; margin: 1px 8px; font-size: 13px; }}
         .st-side row:selected {{ background: alpha({t['accent']}, 0.22); }}
+        .st-simple {{ background: alpha({t['accent']}, 0.14); border: 1px solid alpha({t['accent']}, 0.5); border-radius: 10px; padding: 8px 10px; }}
         .st-side label {{ color: {t['text']}; }}
         .st-side .st-group {{ color: {t['muted']}; font-size: 10px; letter-spacing: 1px; margin: 12px 18px 3px 18px; }}
         scale highlight {{ background: {t['accent']}; }}
@@ -97,6 +98,23 @@ class Settings(More, Gtk.Window):
         search.set_margin_end(10)
         search.set_margin_bottom(8)
         side.pack_start(search, False, False, 0)
+        # Simple view, first thing in Settings: everything bigger, only the everyday settings and desktop cards
+        simple = Gtk.Box(spacing=10)
+        simple.get_style_context().add_class("st-simple")
+        sl = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        st_ = Gtk.Label(label="Simple view", xalign=0)
+        st_.get_style_context().add_class("st-txt")
+        ss_ = Gtk.Label(label="Bigger, with only the everyday settings", xalign=0, wrap=True)
+        ss_.get_style_context().add_class("st-sub")
+        sl.pack_start(st_, False, False, 0)
+        sl.pack_start(ss_, False, False, 0)
+        simple.pack_start(sl, True, True, 0)
+        self.simple_sw = Gtk.Switch(active=bool(C.settings().get("simple_view")), valign=Gtk.Align.CENTER)
+        self.simple_sw.connect("notify::active", lambda w, _p: self.set_simple(w.get_active()))
+        simple.pack_end(self.simple_sw, False, False, 0)
+        simple.set_margin_start(10); simple.set_margin_end(10); simple.set_margin_top(10)
+        side.pack_start(simple, False, False, 0)
+        side.reorder_child(simple, 0)                    # first in Settings, above the search
         self.nav = Gtk.ListBox()
         # "Set up VELTHON" leaves the list once every step is done
         self.setup_done = all(st[1] for st in C.setup_steps())
@@ -121,7 +139,9 @@ class Settings(More, Gtk.Window):
             else:
                 row.set_header(None)
         self.nav.set_header_func(header)
-        search.connect("search-changed", lambda e: self.nav.set_filter_func(lambda r: e.get_text().lower() in r.name.lower()))
+        self.search = search
+        search.connect("search-changed", lambda e: self.nav.invalidate_filter())
+        self.nav.set_filter_func(self.nav_filter)
         nav_sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         nav_sc.add(self.nav)
         side.pack_start(nav_sc, True, True, 0)
@@ -152,6 +172,41 @@ class Settings(More, Gtk.Window):
         self.get_child().show_all()
         if not preload:
             self.show_all()
+
+    SIMPLE = {"setup", "wifi", "bluetooth", "display", "sound", "appearance", "battery", "users", "weather",
+              "datetime", "printers", "updates", "about"}
+
+    def nav_filter(self, r):
+        if C.settings().get("simple_view") and r.key not in self.SIMPLE:
+            return False
+        return self.search.get_text().lower() in r.name.lower()
+
+    def set_simple(self, on):
+        """Simple view: text 130%, icons 150%, a bigger Dock without the magnifying effect, the desktop's main cards
+        only (Ask AI, weather, up next) and the everyday settings only. Off brings back exactly what was there."""
+        s = C.settings()
+        if bool(s.get("simple_view")) == on:
+            return
+        if on:
+            prev = {k: s.get(k) for k in ("text_scale", "icon_scale", "dock_size", "dock_magnify", "today_cards")}
+            C.save(simple_view=True, simple_prev=prev, text_scale=max(1.3, float(s.get("text_scale", 1.0))),
+                   icon_scale=max(1.5, float(s.get("icon_scale", 1.0))), dock_size=max(60, int(s.get("dock_size", 42))),
+                   dock_magnify=False, today_cards=["ask", "weather", "upnext"])
+        else:
+            prev = s.get("simple_prev") or {}
+            C.save(simple_view=False, **{k: v for k, v in prev.items() if v is not None})
+            if prev.get("today_cards") is None:
+                C.save(today_cards=None)
+        if getattr(self, "simple_sw", None) is not None and self.simple_sw.get_active() != on:
+            self.simple_sw.set_active(on)
+        import shutil
+        shutil.rmtree(os.path.join(C.CACHE, "icons"), ignore_errors=True)
+        subprocess.Popen(["velthon-session", "apply-theme"])
+        self.nav.invalidate_filter()
+        page = getattr(self, "current", None)
+        if on and page not in self.SIMPLE:
+            page = "appearance"
+        self.relook(page)
 
     def relook(self, page=None):
         """A new theme, text size or icon size, applied in place: the window is not closed and reopened, so it
@@ -242,7 +297,8 @@ class Settings(More, Gtk.Window):
         self.h2("Seeing")
         self.row("High contrast", "White on black with yellow for what you can press, in VELTHON and its apps",
                  self.switch(s.get("theme") == "high-contrast", self.high_contrast), "preferences-desktop-theme")
-        self.row("Bigger text and icons", "Appearance › Size", self.button("Open", lambda: self.show_panel("appearance"), False), "zoom-in")
+        self.row("Simple view", "Everything bigger, fewer settings and desktop cards (also at the top of Settings)",
+                 self.switch(bool(C.settings().get("simple_view")), self.set_simple), "zoom-in")
         self.row("Magnifier", "Super + =  zooms in, Super + −  zooms out, Super + 0  turns the magnifier on or off",
                  self.button("Turn on", lambda: C.run("wtype", "-M", "logo", "0", "-m", "logo"), False), "zoom-in")
         self.h2("Hearing and speech")
@@ -250,7 +306,6 @@ class Settings(More, Gtk.Window):
                  self.switch(os.path.exists(os.path.join(C.CONF_DIR, "screen-reader")), self.screen_reader), "audio-speakers")
         self.h2("Typing and pointing")
         self.row("Keyboard and its shortcuts", "Keyboard", self.button("Open", lambda: self.show_panel("keyboard"), False), "input-keyboard")
-        self.row("Pointer speed and tap to click", "Mouse & touchpad", self.button("Open", lambda: self.show_panel("mouse"), False), "input-mouse")
         self.row("All keyboard shortcuts", "Help and tips", self.button("Open", lambda: C.run("velthon-help", "keyboard"), False), "help-browser")
 
     def high_contrast(self, on):
@@ -393,8 +448,7 @@ class Settings(More, Gtk.Window):
         self.row("Brightness", None, self.slider(5, 100, val, lambda v: sh("brightnessctl", "-q", "s", f"{v}%")), "display-brightness")
         night = os.path.exists(os.path.join(C.CONF_DIR, "night-light"))
         self.row("Night light", "Warmer colours from sunset to sunrise where you are", self.switch(night, self.night), "weather-clear-night")
-        self.size_rows()
-        self.scale_row()
+        self.scale_row()          # text and icon size live in Appearance only
         self.row("Resolution and screen layout", "Advanced: resolution, refresh rate and where each screen sits",
                  self.button("Open…", lambda: C.run("wdisplays"), False), "preferences-desktop-display")
 
@@ -590,10 +644,6 @@ class Settings(More, Gtk.Window):
         self.body.pack_start(flow, False, False, 0)
         self.row("Night mode", "The desktop dims late at night, as on the VELTHON launcher.",
                  self.combo("night_mode", C.NIGHT_MODES, "off"), "Quiet")
-        easy = C.settings().get("icon_scale", 1.0) >= 1.3 and C.text_scale() >= 1.15
-        self.row("Easy view", "Bigger icons, names, text and Dock \u2014 easier on the eyes.",
-                 self.switch(easy, lambda v: (C.save(icon_scale=1.4 if v else 1.0, text_scale=1.15 if v else 1.0,
-                                                     dock_size=52 if v else 42), self.refresh_icons())), "Access")
         self.h2("Size")
         self.size_rows()
         self.h2("Desktop")
@@ -638,9 +688,6 @@ class Settings(More, Gtk.Window):
                  self.switch(s.get("lock_quote", True), lambda v: C.save(lock_quote=v)), "Lock")
         self.row("Message speed", None, self.combo("ticker_speed", [("slow", "Slow"), ("normal", "Normal"), ("fast", "Fast")],
                  "normal"), "Messages")
-        self.row("Weather", "Shows your town's weather on the desktop. To find it, VELTHON asks get.geojs.io for the town "
-                 "of your internet address and Open-Meteo for its weather. Off: neither is asked.",
-                 self.switch(s.get("weather", True), lambda v: C.save(weather=v)), "weather-few-clouds")
         fx = Gtk.ComboBoxText()
         light = C.hardware().get("tier") == "light"
         for code, name in (("auto", "Automatic (" + ("light mode on this PC" if light else "full on this PC") + ")"),
@@ -918,7 +965,7 @@ class Settings(More, Gtk.Window):
         view.set_active_id(s.get("apps_view", "phone"))
         view.connect("changed", lambda c: C.save(apps_view=c.get_active_id(), apps_view_own=c.get_active_id()))
         self.row("All Apps style", "Both have Recent, the calendar and what's next on the side", view, "AllApps")
-        self.row("Icon size", "Bigger or smaller icons in the Dock or taskbar.",
+        self.row("Dock icon size", "Bigger or smaller icons in the Dock or taskbar.",
                  self.slider(28, 72, int(s.get("dock_size", 42)), lambda v: C.save(dock_size=v)), "zoom-in")
         self.row("Opacity", "How solid the Dock or taskbar looks. 50% lets the wallpaper show through.",
                  self.slider(20, 100, int(s.get("dock_opacity", 50)), lambda v: C.save(dock_opacity=int(v))), "Display")

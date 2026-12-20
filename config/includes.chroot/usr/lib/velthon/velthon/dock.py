@@ -280,6 +280,8 @@ class Dock(Gtk.Window):
         if self.s["dock_autohide"]:
             GtkLayerShell.set_exclusive_zone(self, 0)
         else:
+            # auto-hide off: the Dock comes back on screen (it stayed pushed below the edge if it was hidden)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 0)
             GtkLayerShell.set_exclusive_zone(self, self.size + PAD + 6 + SHADOW)
 
     def reload_soon(self):

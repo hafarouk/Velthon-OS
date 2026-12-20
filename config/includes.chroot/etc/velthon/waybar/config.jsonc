@@ -28,7 +28,6 @@
   },
   "custom/app": {
     "exec": "/usr/lib/velthon/velthon-focused",
-    "interval": 1,
     "format": "{}  ▾",
     "tooltip-format": "VELTHON menu: All Apps, Settings, Sleep, Restart, Shut down",
     "on-click": "velthon-menu",
@@ -39,8 +38,8 @@
     "spacing": 8
   },
   "custom/android": {
-    "exec": "waydroid status 2>/dev/null | grep -q 'Session:.*RUNNING' && echo '' || echo ''",
-    "interval": 10,
+    "exec": "pgrep -f 'waydroid.*session' >/dev/null && echo '' || echo ''",
+    "interval": 15,
     "tooltip-format": "Android is running — click to stop it and free memory",
     "on-click": "velthon-android stop"
   },

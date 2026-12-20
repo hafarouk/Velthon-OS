@@ -1680,6 +1680,9 @@ class More:
     def p_weather(self):
         import datetime
         self.clear("Weather")
+        self.row("Weather on the desktop", "Your town's weather on the desktop, the lock screen and the screensaver. "
+                 "VELTHON asks Open-Meteo for it (and get.geojs.io for your town when it isn't set). Off: neither is asked.",
+                 self.switch(C.settings().get("weather", True), lambda v: C.save(weather=v)), "weather-few-clouds")
         e = self.place_entry()
         GLib.idle_add(e.grab_focus)          # ready to type a town ("Not your town?" on the desktop opens here)
         w = C.weather_cached() or {}
