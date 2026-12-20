@@ -142,6 +142,7 @@ def apply(mode=None, notify=True):
     active = bool(s.get("tablet_active"))
     if (mode == "tablet") == active:
         keyboard(active)
+        gestures(active)
         return
     if mode == "tablet":
         prev = {k: s.get(k) for k in KEYS}
@@ -157,11 +158,59 @@ def apply(mode=None, notify=True):
     subprocess.run(["labwc", "--reconfigure"], capture_output=True)
     subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], capture_output=True)       # menu bar reloads its look
     keyboard(mode == "tablet")
+    gestures(mode == "tablet")
     if notify:
         subprocess.Popen(["notify-send", "-a", "VELTHON", "-i", "input-tablet",
                           "Tablet mode" if mode == "tablet" else "PC mode",
-                          "Bigger for touch, apps full screen, keyboard on the top bar" if mode == "tablet"
+                          "Swipe down from the top for notifications, in from an edge to go back, up from the bottom for all apps"
+                          if mode == "tablet"
                           else "Back to your PC layout"])
+
+
+def touch_event():
+    """The touchscreen's /dev/input/eventN (direct touch with multi-touch positions)."""
+    for n, h, b in devices():
+        prop = re.search(r"B: PROP=([0-9a-f]+)", b)
+        ev = re.search(r"event\d+", h)
+        if prop and int(prop.group(1), 16) & 0x2 and ev and "B: ABS=" in b:
+            return "/dev/input/" + ev.group(0)
+    return ""
+
+
+GESTURES = [
+    # like an Android tablet: swipe down from the top for notifications and quick settings, in from the left or
+    # right edge to go back, up from the bottom for all apps
+    "1,UD,T,*,R,swaync-client -op",
+    "1,UD,TL,*,R,swaync-client -op",
+    "1,UD,TR,*,R,swaync-client -op",
+    "1,LR,L,*,R,wtype -M alt -k Left -m alt",
+    "1,RL,R,*,R,wtype -M alt -k Left -m alt",
+    "1,DU,B,*,R,velthon-launchpad",
+]
+
+
+def gestures(on):
+    """Edge swipes in tablet mode (lisgd reads the touchscreen; nothing runs in PC mode)."""
+    running = subprocess.run(["pgrep", "-x", "lisgd"], capture_output=True).returncode == 0
+    if on and not running:
+        dev = touch_event()
+        if dev and subprocess.run(["which", "lisgd"], capture_output=True).returncode == 0:
+            args = ["lisgd", "-d", dev, "-t", "120", "-m", "1200"]
+            try:                                     # the screen's size in pixels, so the edges are the real edges
+                import json
+                out = json.loads(subprocess.run(["wlr-randr", "--json"], capture_output=True, text=True,
+                                                timeout=3).stdout)
+                o = next(o for o in out if o.get("enabled"))
+                m = next(m for m in o["modes"] if m.get("current"))
+                w, h = (m["height"], m["width"]) if o.get("transform") in ("90", "270") else (m["width"], m["height"])
+                args += ["-w", str(w), "-h", str(h)]
+            except Exception:
+                pass
+            for g in GESTURES:
+                args += ["-g", g]
+            subprocess.Popen(args, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif not on and running:
+        subprocess.run(["pkill", "-x", "lisgd"], capture_output=True)
 
 
 def keyboard(on):

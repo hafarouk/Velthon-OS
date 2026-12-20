@@ -1,0 +1,3 @@
+# VELTHON tablet mode: edge swipes are read by the signed-in person's session (lisgd), so the touchscreen is
+# readable by the person at the screen (logind uaccess), like their sound and camera
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHSCREEN}=="1", TAG+="uaccess"

@@ -536,6 +536,8 @@ case "$T" in yes|no) log "OK tablet detection: $T" ;; *) log "FAIL tablet detect
 command -v wvkbd-mobintl >/dev/null && log "OK on-screen keyboard installed" || log "FAIL wvkbd missing"
 log "INFO pen: $(python3 /usr/lib/velthon/velthon/tablet.py --pen 2>&1 | tail -1)"
 command -v xournalpp >/dev/null && log "OK pen notes app installed" || log "FAIL xournalpp missing"
+command -v lisgd >/dev/null && log "OK tablet edge swipes (lisgd) installed" || log "FAIL lisgd missing"
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import tablet; g=tablet.GESTURES; assert any('UD,T' in x for x in g) and any('LR,L' in x for x in g)" && log "OK tablet gestures: top swipe, edge back" || log "FAIL tablet gestures"
 # text on the theme colour is dark on gold (and light colours), never white on gold
 I=$(PYTHONPATH=/usr/lib/velthon python3 -c '
 from velthon import common as C
