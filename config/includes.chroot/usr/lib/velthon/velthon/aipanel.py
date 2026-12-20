@@ -28,6 +28,7 @@ import gi  # noqa: E402
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("GtkLayerShell", "0.1")
+gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
 
 from velthon import ai  # noqa: E402
