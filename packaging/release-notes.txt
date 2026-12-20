@@ -5,6 +5,6 @@
 Sharp icons and logo on high-resolution screens (Surface Pro and others)
 My Desktop AI is built in: it no longer asks for your password the first time
 Windows bigger than the screen open maximized, so nothing is cut off
+Choosing a theme brings back its whole look, the Dock and its icon design included
 Tablet mode now found on the Surface Pro 3 (its touchscreen is detected by what it does, not its name)
 Press and hold with a finger = right-click on the desktop, its icons, the Dock, Start and All Apps
-On-screen keyboard appears when you tap a text box in tablet mode; keyboard button on the top bar

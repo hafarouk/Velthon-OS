@@ -211,8 +211,12 @@ def apply_mode(key):
 def apply_theme_pack(key):
     """Choosing a theme switches the whole look: colours, icons, wallpaper and Dock tiles."""
     t = THEMES.get(key, THEMES["gold-night"])
+    # the theme's whole look comes back, Dock included: the Dock style and icon design go back to the theme's own
+    # (they stayed as last changed, so going back to VELTHON Gold kept another theme's Dock)
+    look = {k: DEFAULTS[k] for k in ("dock_style", "icon_style", "dock_ring", "dock_magnify") if k in DEFAULTS}
+    look["icon_weight"] = "light"
     save(theme=key, gold_icons=(t.get("icons") == "velthon"), wallpaper=t.get("wallpaper", "dusk"),
-         dock_tile=t.get("dock_tile", "theme"), dock_glass="theme", icon_color="theme")
+         dock_tile=t.get("dock_tile", "theme"), dock_glass="theme", icon_color="theme", **look)
 
 
 def theme(key=None):
