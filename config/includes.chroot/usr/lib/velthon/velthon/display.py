@@ -13,6 +13,10 @@ import math
 import subprocess
 import sys
 
+import gi  # noqa: E402
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
 sys.path.insert(0, "/usr/lib/velthon")
 from velthon import common as C  # noqa: E402
 
