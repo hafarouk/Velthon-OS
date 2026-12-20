@@ -313,8 +313,9 @@ class Bar(Gtk.Window):
 
     def px(self):
         """Icon size: the style's own size, made bigger or smaller by Settings › Dock & taskbar › Icon size."""
-        base = 28 if self.style_name == "taskbar" else (34 if self.style_name == "shelf" else 30)
-        return max(20, min(64, round(base * int(C.settings().get("dock_size", 42)) / 42)))
+        # every style shows its icons at the size chosen once (Settings › Dock & taskbar › Dock icon size): the tile
+        # a style draws around an icon (1.42 × the icon) equals the Dock's tile, so switching style never resizes them
+        return max(16, min(96, round(int(C.settings().get("dock_size", 42)) / 1.42)))
 
     def build(self):
         self._force_poll = True       # new buttons: mark the open apps again on the next look

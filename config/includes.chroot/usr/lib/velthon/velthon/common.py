@@ -205,7 +205,7 @@ def apply_mode(key):
     apply_theme_pack(m["theme"])
     save(mode=key, mode_chosen=True, dock_style=m["dock_style"], window_buttons=m["window_buttons"], dock_pins=m["pins"],
          apps_view="windows" if key == "work" else settings().get("apps_view_own", "phone"), taskbar_center=True,
-         dock_size=40 if m["dock_style"] == "dock" else settings().get("dock_size", 42))
+         dock_size=settings().get("dock_size", 42))        # the icon size you chose stays, whatever the mode's style
 
 
 def apply_theme_pack(key):
