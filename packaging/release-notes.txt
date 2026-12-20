@@ -4,7 +4,7 @@
 # Lines starting with # are skipped; only the first 8 lines are used.
 Tablet mode on PCs that turn into tablets (Surface Pro, convertibles): bigger for touch, apps full screen, on-screen keyboard, screen turns
 Pen found by itself: its top button opens Pen notes, a screenshot to draw on, or My Desktop AI
+Text on gold is always dark (no more white on gold), in every theme
 Simple view at the top of Settings: everything bigger, only the everyday settings and desktop cards
 Dock: turning auto-hide off brings the Dock back; duplicate settings removed
 Settings changes apply in place: no dark flash, and a maximized Settings stays maximized
-Every screen gets a comfortable size by itself (150% on a Surface Pro 3); Settings › Display › Screen size slider

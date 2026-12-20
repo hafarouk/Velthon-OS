@@ -536,6 +536,15 @@ case "$T" in yes|no) log "OK tablet detection: $T" ;; *) log "FAIL tablet detect
 command -v wvkbd-mobintl >/dev/null && log "OK on-screen keyboard installed" || log "FAIL wvkbd missing"
 log "INFO pen: $(python3 /usr/lib/velthon/velthon/tablet.py --pen 2>&1 | tail -1)"
 command -v xournalpp >/dev/null && log "OK pen notes app installed" || log "FAIL xournalpp missing"
+# text on the theme colour is dark on gold (and light colours), never white on gold
+I=$(PYTHONPATH=/usr/lib/velthon python3 -c '
+from velthon import common as C
+bad=[]
+for k in C.THEMES:
+    t=C.theme(k)
+    if C.contrast(t["accent"], t["ink"]) < max(C.contrast(t["accent"], "#141414"), C.contrast(t["accent"], "#FFFFFF")) - 0.01: bad.append(k)
+print(",".join(bad) or "ok")' 2>&1 | tail -1)
+[ "$I" = ok ] && log "OK text on the theme colour reads best in every theme" || log "FAIL text on gold: $I"
 # USB Maker opens and lists removable drives (none in this test PC)
 (python3 /usr/lib/velthon/velthon/usbmaker.py >$O/usbmaker.log 2>&1 &) ; sleep 6; shot 64_usb_maker 1
 pkill -f velthon/usbmaker.py; sleep 1

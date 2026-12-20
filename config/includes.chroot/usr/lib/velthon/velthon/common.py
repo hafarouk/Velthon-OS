@@ -215,8 +215,15 @@ def apply_theme_pack(key):
          dock_tile=t.get("dock_tile", "theme"), dock_glass="theme", icon_color="theme")
 
 
-def theme():
-    return THEMES.get(settings()["theme"], THEMES["gold-night"])
+def theme(key=None):
+    t = dict(THEMES.get(key or settings()["theme"], THEMES["gold-night"]))
+    # text on the theme colour (buttons, selected items, today's date, badges): dark grey on gold, yellow and other
+    # light colours, white only where it reads better (deep blue); never white on gold
+    try:
+        t["ink"] = "#141414" if contrast(t["accent"], "#141414") >= contrast(t["accent"], "#FFFFFF") else "#FFFFFF"
+    except Exception:
+        pass
+    return t
 
 
 def hardware():
