@@ -66,7 +66,8 @@ class Keyboard(Gtk.Window):
             w, h = 1280, 800
         self.kh = int(max(220, min(380, h * (0.40 if w > h else 0.32))))
         self.set_size_request(-1, self.kh)
-        GtkLayerShell.set_exclusive_zone(self, self.kh)          # apps move up, the text box stays visible
+        # over the Dock and the navigation bar, as on a tablet (they don't jump up above the keyboard)
+        GtkLayerShell.set_exclusive_zone(self, -1)
         t = C.theme()
         C.apply_css(f"""
         .osk {{ background: alpha({t['surface']}, 0.97); border-top: 1px solid alpha({t['edge']}, 0.9); padding: 8px 10px 10px 10px; }}
