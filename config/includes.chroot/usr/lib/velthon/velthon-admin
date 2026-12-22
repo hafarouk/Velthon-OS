@@ -6,6 +6,13 @@ export DEBIAN_FRONTEND=noninteractive
 # laptops (eMMC disks froze the screen for seconds during updates)
 case "$1" in check|upgrade|install|firmware|apt-install|deb-install|snap-install|sd-adopt|sd-add|write-usb)
   renice -n 15 -p $$ >/dev/null 2>&1 || true; ionice -c 3 -p $$ >/dev/null 2>&1 || true ;; esac
+# installing software can rebuild the start-up file (kernel and driver updates): Restart waits until it's done, and
+# afterwards every start-up file is checked (a damaged one is rebuilt, or the last good one put back)
+case "$1" in upgrade|install|apt-install|deb-install|firmware)
+  export VELTHON_INITRAMFS_LOCKED=1
+  exec 9>/run/velthon-initramfs.lock; flock 9
+  trap 'for v in $(ls /lib/modules 2>/dev/null); do [ -e /boot/initrd.img-$v ] && ! lsinitramfs /boot/initrd.img-$v >/dev/null 2>&1 && /usr/lib/velthon/velthon-initramfs "$v"; done; sync' EXIT ;;
+esac
 # A VELTHON update must really come from VELTHON (velthon-verify checks VELTHON's signature). Unsigned files are
 # refused once signed updates have started (require-signed-updates ships with the first signed build).
 check_velthon() {   # check_velthon bundle|repo PATH
@@ -134,7 +141,7 @@ case "$1" in
               sst)  echo "options snd-intel-dspcfg dsp_driver=2" > /etc/modprobe.d/velthon-audio.conf ;;
               *)    rm -f /etc/modprobe.d/velthon-audio.conf ;;
             esac
-            update-initramfs -u >/dev/null 2>&1 || true ;;
+            /usr/lib/velthon/velthon-initramfs >/dev/null 2>&1 || true ;;
   write-usb) # write-usb IMAGE DEVICE: write a start-up image (.iso/.img, or .xz) to a removable USB/SD drive (USB Maker)
             img="$2"; dev="$3"
             [ -f "$img" ] || { echo "the image file was not found"; exit 2; }
@@ -166,8 +173,29 @@ case "$1" in
   speakers) # on | off: Chromebook speakers on amplifiers without a limiter (MAX98357A); on = through VELTHON's level cap
             mkdir -p /etc/velthon
             case "$2" in on) touch /etc/velthon/cros-speakers-on ;; off) unlink /etc/velthon/cros-speakers-on 2>/dev/null ;; *) exit 2 ;; esac
-            /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true
-            update-initramfs -u >/dev/null 2>&1 || true ;;
+            /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true   # rebuilds the start-up file itself, safely
+            ;;
+  repair-boot) # from the VELTHON USB: find VELTHON on this laptop's disk and rebuild its start-up files and start menu
+            # (for "Initramfs unpacking failed" / "Kernel panic - not syncing" at start-up)
+            m=/run/velthon-repair; mkdir -p $m; found=""
+            for p in $(lsblk -lnpo NAME,FSTYPE | awk '$2=="ext4" || $2=="btrfs" || $2=="xfs" {print $1}'); do
+              mount "$p" $m 2>/dev/null || continue
+              if [ -d $m/etc/velthon ] && [ -d $m/boot ]; then found=$p; break; fi
+              umount $m
+            done
+            [ -n "$found" ] || { echo "VELTHON wasn't found on this laptop's disk"; exit 2; }
+            echo "STEP Found VELTHON on $found"
+            for d in dev proc sys run; do mount --bind /$d $m/$d; done
+            mountpoint -q /sys/firmware/efi/efivars && mount --bind /sys/firmware/efi/efivars $m/sys/firmware/efi/efivars 2>/dev/null || true
+            chroot $m mount -a 2>/dev/null || true
+            echo "STEP Rebuilding the start-up files…"
+            if [ -x $m/usr/lib/velthon/velthon-initramfs ]; then chroot $m /usr/lib/velthon/velthon-initramfs all; rc=$?
+            else chroot $m update-initramfs -c -k all >/dev/null 2>&1; rc=$?; fi
+            chroot $m update-grub >/dev/null 2>&1 || true
+            chroot $m grub-editenv /boot/grub/grubenv unset velthon_booting 2>/dev/null || true
+            sync
+            for d in $(awk -v m=$m '$2 ~ "^"m {print $2}' /proc/mounts | sort -r); do umount -l "$d" 2>/dev/null || true; done
+            [ $rc = 0 ] && echo "STEP Done" || { echo "the start-up files could not be rebuilt"; exit 3; } ;;
   deluser)  [ "$2" != "$PKEXEC_UID" ] && deluser --remove-home "$2" ;;
   firmware) # install firmware packages for hardware that reported missing firmware (needs the internet)
             apt-get update -qq || true

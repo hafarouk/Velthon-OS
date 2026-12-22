@@ -1,0 +1,13 @@
+[Unit]
+Description=VELTHON: this start worked (clears the safe-start mark, repairs a damaged start-up file)
+After=multi-user.target
+ConditionPathExists=!/run/live/medium
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/bin/sh -c 'grub-editenv /boot/grub/grubenv unset velthon_booting 2>/dev/null; v=$(uname -r); [ -e /boot/initrd.img-$v ] && ! lsinitramfs /boot/initrd.img-$v >/dev/null 2>&1 && /usr/lib/velthon/velthon-initramfs "$v"; exit 0'
+
+[Install]
+WantedBy=multi-user.target

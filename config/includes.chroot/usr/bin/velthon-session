@@ -194,6 +194,11 @@ PY
     # ("Access denied"), do it through VELTHON's admin helper, which the laptop's owner may use without a password
     case "$1" in poweroff|reboot|suspend) a="$1" ;; firmware) a="reboot --firmware-setup" ;; *) exit 2 ;; esac
     [ "$1" = suspend ] && velthon-session lock
+    # never cut off a rebuild of the start-up file (a half-written one stops the laptop from starting): wait for it
+    if [ "$1" != suspend ] && [ -e /run/velthon-initramfs.lock ] && ! flock -n -s /run/velthon-initramfs.lock true 2>/dev/null; then
+      notify-send -a VELTHON -i system-software-update "Finishing a system update" "VELTHON will restart or shut down by itself in a moment. Don't switch it off." 2>/dev/null
+      flock -s -w 600 /run/velthon-initramfs.lock true 2>/dev/null
+    fi
     case "$1" in poweroff|reboot) velthon-session chime shutdown ;; esac
     systemctl $a 2>"${XDG_RUNTIME_DIR:-/tmp}/velthon-power.err" || pkexec /usr/lib/velthon/velthon-admin power "$1" ;;
   pen-button)

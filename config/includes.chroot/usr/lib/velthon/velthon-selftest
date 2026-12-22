@@ -414,7 +414,7 @@ opened=0; total=0
 python3 -c "import sys; sys.path.insert(0, '/usr/lib/velthon'); from velthon import common as C
 for a in C.all_apps(): print(a.get_id(), a.get_filename(), a.get_display_name(), sep='\t')" > $O/all-apps.txt 2>>$O/report.txt
 while IFS="$(printf '\t')" read -r id file name; do
-  case "$id" in calamares*|install-debian*|orca.desktop|velthon-install.desktop|velthon-android.desktop|velthon-launchpad.desktop|velthon-search.desktop|velthon-store.desktop|velthon-settings.desktop) continue ;; esac
+  case "$id" in calamares*|install-debian*|orca.desktop|velthon-install.desktop|velthon-android.desktop|velthon-launchpad.desktop|velthon-search.desktop|velthon-store.desktop|velthon-settings.desktop|velthon-repair-boot.desktop) continue ;; esac
   total=$((total + 1))
   wlrctl toplevel list 2>/dev/null | sort > $O/tl0.txt
   python3 -c "import gi, sys; gi.require_version('Gio', '2.0'); from gi.repository import Gio; Gio.DesktopAppInfo.new_from_filename(sys.argv[1]).launch([], None)" "$file" >$O/app-$id.log 2>&1
@@ -539,6 +539,9 @@ case "$T" in yes|no) log "OK tablet detection: $T" ;; *) log "FAIL tablet detect
 command -v wvkbd-mobintl >/dev/null && log "OK on-screen keyboard installed" || log "FAIL wvkbd missing"
 log "INFO pen: $(python3 /usr/lib/velthon/velthon/tablet.py --pen 2>&1 | tail -1)"
 command -v xournalpp >/dev/null && log "OK pen notes app installed" || log "FAIL xournalpp missing"
+# a damaged start-up file can never leave the laptop unable to start
+[ -x /usr/lib/velthon/velthon-initramfs ] && [ -x /etc/grub.d/42_velthon_safe ] && [ -x /etc/grub.d/01_velthon_failsafe ] && sh -n /usr/lib/velthon/velthon-initramfs && log "OK start-up file rebuilds are checked, with a safe-start entry" || log "FAIL safe start-up rebuilds"
+systemctl is-enabled velthon-boot-ok.service >/dev/null 2>&1 && log "OK safe-start mark cleared after a good start" || log "FAIL velthon-boot-ok not enabled"
 command -v lisgd >/dev/null && log "OK tablet edge swipes (lisgd) installed" || log "FAIL lisgd missing"
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import tablet; g=tablet.GESTURES; assert any('UD,T' in x for x in g) and any('LR,L' in x for x in g)" && log "OK tablet gestures: top swipe, edge back" || log "FAIL tablet gestures"
 # text on the theme colour is dark on gold (and light colours), never white on gold

@@ -28,7 +28,7 @@ PACKAGES = [
      "the VELTHON mark and the fonts the desktop uses (Roboto Condensed, Sofia Sans)."),
     ("velthon-hwdetect",
      ["usr/share/velthon/hw/", "usr/lib/velthon/velthon-hwdetect", "usr/lib/velthon/velthon-sound-fix",
-      "etc/systemd/system/velthon-hwdetect.service", "etc/modprobe.d/", "etc/modules-load.d/"],
+      "usr/lib/velthon/velthon-initramfs", "etc/systemd/system/velthon-hwdetect.service", "etc/modprobe.d/", "etc/modules-load.d/"],
      "python3", "VELTHON OS hardware detection",
      "Detects the PC at every start and applies model fixes, drivers and the performance tier."),
     ("velthon-app-layers",
@@ -73,6 +73,13 @@ if [ -d /run/systemd/system ]; then
   systemctl restart velthon-firewall.service >/dev/null 2>&1 || true
   systemctl start --no-block velthon-chrome.service >/dev/null 2>&1 || true
   sysctl -q --system >/dev/null 2>&1 || true
+fi
+# start-up safety: a checked copy of the start-up file and the "VELTHON (safe start)" entry in the start menu
+systemctl enable velthon-boot-ok.service >/dev/null 2>&1 || true
+if [ ! -d /run/live/medium ] && [ -x /usr/sbin/update-grub ]; then
+  v=$(uname -r); i=/boot/initrd.img-$v
+  [ -s "$i" ] && lsinitramfs "$i" >/dev/null 2>&1 && cp -f "$i" "$i.velthon-good" && sync || true
+  update-grub >/dev/null 2>&1 || true
 fi
 sed -i 's/^#\\?\\s*HOME_MODE.*/HOME_MODE\\t0700/' /etc/login.defs 2>/dev/null || true
 grep -q '^HOME_MODE' /etc/login.defs 2>/dev/null || printf 'HOME_MODE\\t0700\\n' >> /etc/login.defs

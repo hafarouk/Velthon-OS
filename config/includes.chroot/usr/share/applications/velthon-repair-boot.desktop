@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Repair start-up
+Comment=Fix VELTHON on this laptop when it stops at start-up (kernel panic, initramfs error)
+Exec=sh -c 'notify-send -a VELTHON -i system-run "Repairing start-up" "Looking for VELTHON on this laptop…"; if out=$(pkexec /usr/lib/velthon/velthon-admin repair-boot 2>&1); then notify-send -a VELTHON -i emblem-ok-symbolic "Start-up repaired" "Remove the USB and restart. VELTHON will start normally."; else notify-send -a VELTHON -u critical -i dialog-error "Couldn’t repair start-up" "$(echo "$out" | tail -1)"; fi'
+Icon=system-run
+Categories=System;
+Keywords=repair;boot;start;initramfs;panic;rescue;

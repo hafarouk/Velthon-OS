@@ -1,0 +1,34 @@
+#!/bin/sh
+# VELTHON: rebuild the start-up file (initramfs) safely. A damaged initramfs stops the laptop from starting
+# ("Initramfs unpacking failed … Kernel panic"), so every rebuild here:
+#   - holds a lock that Restart and Shut down wait for (/run/velthon-initramfs.lock),
+#   - keeps the last good copy (initrd.img-VERSION.velthon-good, also the "VELTHON (safe start)" entry in the start menu),
+#   - checks the new file can be unpacked, and puts the good copy back if it can't,
+#   - writes everything to the disk (sync) before it says it's done.
+# Usage: velthon-initramfs [KERNEL-VERSION|all]   (default: the running kernel)
+[ "$(id -u)" = 0 ] || { echo "needs administrator rights"; exit 1; }
+[ -d /run/live/medium ] && exit 0                          # the live USB has no initramfs to rebuild
+if [ -z "${VELTHON_INITRAMFS_LOCKED:-}" ]; then exec 9>/run/velthon-initramfs.lock; flock 9; fi
+if [ "${1:-}" = all ]; then vers=$(ls /lib/modules); else vers=${1:-$(uname -r)}; fi
+rc=0
+for v in $vers; do
+  img=/boot/initrd.img-$v; good=$img.velthon-good
+  [ -d /lib/modules/$v ] || continue
+  # the current file becomes the good copy, but only if it really unpacks
+  if [ -s "$img" ] && lsinitramfs "$img" >/dev/null 2>&1; then cp -f "$img" "$good.tmp" && sync && mv -f "$good.tmp" "$good"; fi
+  if [ -s "$img" ]; then update-initramfs -u -k "$v" >/dev/null 2>&1; else update-initramfs -c -k "$v" >/dev/null 2>&1; fi
+  sync
+  if ! lsinitramfs "$img" >/dev/null 2>&1; then
+    echo "the new start-up file for $v was damaged; trying again" >&2
+    update-initramfs -c -k "$v" >/dev/null 2>&1; sync
+    if ! lsinitramfs "$img" >/dev/null 2>&1; then
+      rc=1
+      if [ -s "$good" ]; then cp -f "$good" "$img.tmp" && sync && mv -f "$img.tmp" "$img"; sync
+        echo "kept the last good start-up file for $v" >&2; fi
+    fi
+  fi
+done
+# the safe-start entry appears in the start menu once (grub.d/42_velthon_safe lists the good copies)
+grep -qs "safe start" /boot/grub/grub.cfg || { command -v update-grub >/dev/null && update-grub >/dev/null 2>&1; }
+sync
+exit $rc

@@ -1,0 +1,18 @@
+#!/bin/sh
+# VELTHON (safe start): starts with the last start-up file that was checked to be good (velthon-initramfs keeps it),
+# for the rare case the normal one is damaged.
+set -e
+prefix=/usr; exec_prefix=/usr; datarootdir=/usr/share
+. /usr/share/grub/grub-mkconfig_lib
+for good in $(ls -1 /boot/initrd.img-*.velthon-good 2>/dev/null | sort -rV); do
+  v=$(basename "$good" .velthon-good); v=${v#initrd.img-}
+  [ -f /boot/vmlinuz-$v ] || continue
+  kpath=$(make_system_path_relative_to_its_root /boot/vmlinuz-$v)
+  ipath=$(make_system_path_relative_to_its_root "$good")
+  echo "menuentry 'VELTHON (safe start)' --class velthon {"
+  prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | sed 's/^/  /'
+  echo "  linux $kpath root=UUID=${GRUB_DEVICE_UUID} ro ${GRUB_CMDLINE_LINUX}"
+  echo "  initrd $ipath"
+  echo "}"
+  break
+done

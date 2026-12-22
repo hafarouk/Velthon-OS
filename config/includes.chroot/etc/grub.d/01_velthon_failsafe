@@ -1,0 +1,14 @@
+#!/bin/sh
+# VELTHON: if the last start never finished (it stopped before the desktop service cleared the mark), show the start
+# menu for 10 seconds and choose "VELTHON (safe start)", which uses the last good start-up file. A good start clears
+# the mark again (velthon-boot-ok.service).
+cat <<'G'
+if [ -s $prefix/grubenv ]; then load_env velthon_booting; fi
+if [ "${velthon_booting}" = "1" ]; then
+  set timeout_style=menu
+  set timeout=10
+  set default="VELTHON (safe start)"
+fi
+set velthon_booting=1
+save_env velthon_booting
+G
