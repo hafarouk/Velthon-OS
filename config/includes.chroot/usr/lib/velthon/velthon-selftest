@@ -788,7 +788,9 @@ python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon impo
 qwerty='10000000000000000 0 0 0 0 0 fffffffffffffffe'          # a keyboard (letters, space…)
 btns='4000000000000 0'                                         # power and volume buttons only
 assert T.has_letters(qwerty) and not T.has_letters(btns)" && log "OK keyboard detection: letter keys, not buttons" || log "FAIL keyboard detection"
-pgrep -f "launchpad.py --direct --home" >/dev/null && log "OK tablet mode: the app grid is the home screen" || log "FAIL tablet mode: no home screen grid"
+pgrep -f "launchpad.py --direct --home" >/dev/null && log "FAIL tablet mode: an app grid covers the home page" || log "OK tablet mode keeps the VELTHON home page"
+grep -q 'mouseEmulation="no"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && log "OK tablet mode: touch goes to apps as touch (no cursor)" || log "FAIL tablet touch setting"
+grep -q 'class="lg-word"' /usr/share/velthon/brand/velthon-logo.svg && log "OK the logo's own VELTHON wordmark" || log "FAIL logo wordmark changed"
 wtype -k Escape 2>/dev/null; python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); import importlib.util as u
 s=u.spec_from_file_location('e','/usr/lib/velthon/velthon/edges.py'); m=u.module_from_spec(s); s.loader.exec_module(m); m.home()" 2>>$O/tablet-mode.log
 shot 70b_tablet_home_screen 3
@@ -818,10 +820,11 @@ thunar >/dev/null 2>&1 & sleep 4
 velthon-spaces --split >/dev/null 2>>$O/tablet-spaces.log & shot 77_tablet_split_pick 4; pkill -f velthon/spaces.py; sleep 1
 pkill -f velthon/settings.py; pkill -x thunar; sleep 1
 grep -q Traceback $O/tablet-shade.log $O/tablet-edge.log $O/tablet-spaces.log 2>/dev/null && { log "FAIL tablet panel error"; tail -6 $O/tablet-shade.log $O/tablet-edge.log $O/tablet-spaces.log >> $O/report.txt; } || true
-grep -q 'mouseEmulation="yes"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && log "OK touch taps act as clicks everywhere" || log "FAIL touch mouse emulation missing"
+true
 python3 /usr/lib/velthon/velthon/tablet.py --set auto >>$O/tablet-mode.log 2>&1; sleep 6
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import common as C; sys.exit(1 if C.settings().get('tablet_active') else 0)" \
   && log "OK back to PC mode" || log "FAIL PC mode didn't come back"
+sleep 2; grep -q 'mouseEmulation="yes"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && log "OK PC mode: a tap on a touchscreen acts as a click" || log "FAIL PC touch setting"
 pgrep -f velthon/edges.py >/dev/null && log "FAIL edge swipes still running in PC mode" || true
 grep -q Traceback $O/tablet-mode.log $O/tablet-settings.log 2>/dev/null && { log "FAIL tablet mode error"; tail -8 $O/tablet-mode.log $O/tablet-settings.log >> $O/report.txt; } || true
 grep -q "chrono format error" $O/labwc.log "$HOME/.cache/velthon/labwc.log" 2>/dev/null && log "FAIL the menu-bar clock format" || log "OK menu-bar clock shows"

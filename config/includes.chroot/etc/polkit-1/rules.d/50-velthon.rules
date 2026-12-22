@@ -1,5 +1,5 @@
 // Let the laptop's owner (sudo group) do everyday things without extra prompts.
-// Adding or removing people and installing updates still ask for the password.
+// Adding or removing people still asks for the password; installing VELTHON updates does not.
 // Sleep, restart, shut down and "restart to firmware setup" from the power menu never ask for a password
 // for the person at the laptop, even when the login screen or another account is still signed in.
 polkit.addRule(function(action, subject) {
@@ -16,7 +16,8 @@ polkit.addRule(function(action, subject) {
     if (prog == "/usr/lib/velthon/velthon-android-root") return polkit.Result.YES;
     if (prog == "/usr/lib/velthon/velthon-admin" || action.id == "tech.velthon.admin") {
       var cmd = action.lookup("command_line") || "";
-      if (/velthon-admin (tz|ntp|check|power)( |$)/.test(cmd)) return polkit.Result.YES;
+      // everyday system care never asks: VELTHON updates (signed), drivers, speakers, restart into Windows
+      if (/velthon-admin (tz|ntp|check|power|upgrade|firmware|speakers|reboot-other)( |$)/.test(cmd)) return polkit.Result.YES;
       return polkit.Result.AUTH_ADMIN_KEEP;
     }
   }

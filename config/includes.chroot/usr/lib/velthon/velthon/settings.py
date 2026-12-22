@@ -545,6 +545,17 @@ class Settings(More, Gtk.Window):
             return
         self.row("Device mode", f"Tablet: bigger for touch, apps full screen, on-screen keyboard and the screen turns "
                  f"with the device. Now in {now} mode.", combo, "input-tablet")
+        nav = Gtk.Switch(active=bool(C.settings().get("tablet_nav_buttons")), valign=Gtk.Align.CENTER)
+
+        def nav_set(w, _p):
+            C.save(tablet_nav_buttons=w.get_active())
+            if C.settings().get("tablet_active"):      # the bottom of the screen changes at once
+                subprocess.run(["pkill", "-f", "velthon/edges.py"])
+                subprocess.Popen(["python3", "/usr/lib/velthon/velthon/edges.py"], start_new_session=True)
+        nav.connect("notify::active", nav_set)
+        self.row("Navigation buttons", "In tablet mode: Back, Home and Open apps buttons along the bottom, instead of "
+                 "swiping (swipe up for Home, swipe up and hold for Open apps, swipe in from a side for Back).",
+                 nav, "input-tablet")
 
     def scale_row(self):
         """The size of everything on the screen, on a slider (100-250%). Auto: VELTHON measures the screen and picks

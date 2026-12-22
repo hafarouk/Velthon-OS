@@ -204,6 +204,9 @@ def apply(mode=None, notify=True):
     subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], capture_output=True)       # menu bar reloads its look
     keyboard(mode == "tablet")
     gestures(mode == "tablet")
+    if mode == "tablet":           # no cursor on a tablet (it comes back when a mouse is moved)
+        subprocess.Popen(["sh", "-c", "sleep 1.5; wtype -M ctrl -M alt -M logo -k F7 -m logo -m alt -m ctrl"],
+                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if notify:
         subprocess.Popen(["notify-send", "-a", "VELTHON", "-i", "input-tablet",
                           "Tablet mode" if mode == "tablet" else "PC mode",
@@ -226,13 +229,8 @@ def gestures(on):
     """Android-tablet swipes in tablet mode (edges.py: invisible strips along the edges take swipes that start there,
     so the app underneath never gets them). Nothing runs in PC mode."""
     running = subprocess.run(["pgrep", "-f", "velthon/edges.py"], capture_output=True).returncode == 0
-    home_on = subprocess.run(["pgrep", "-f", "launchpad.py --direct --home"], capture_output=True).returncode == 0
-    if on and not home_on:      # the home screen: the app grid on the wallpaper, under the apps (as on an iPad);
-        # started after the navigation bar and the Dock have taken their places, so it fits exactly between the bars
-        subprocess.Popen(["sh", "-c", "sleep 3; python3 /usr/lib/velthon/velthon/launchpad.py --direct --home"],
-                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    elif not on and home_on:
-        subprocess.run(["pkill", "-f", "launchpad.py --direct --home"], capture_output=True)
+    # the home page stays VELTHON's own Today page in tablet mode too (no separate app-grid home): any old one goes
+    subprocess.run(["pkill", "-f", "launchpad.py --direct --home"], capture_output=True)
     if on and not running:
         subprocess.Popen(["python3", "/usr/lib/velthon/velthon/edges.py"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

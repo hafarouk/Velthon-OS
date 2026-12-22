@@ -453,7 +453,7 @@ def touch_right_click(widget, signal="button-press-event"):
         g = Gtk.GestureLongPress.new(widget)
         # the screen turns taps into clicks (labwc mouse emulation), so a finger held down arrives as a held click:
         # on PCs with a touchscreen, holding the click also counts
-        g.set_touch_only(not has_touchscreen())
+        g.set_touch_only(not has_touchscreen() or bool(settings().get("tablet_active")))
         g.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
 
         # the menu opens when the finger lifts (opened while the finger is still down, the lift closed it again)

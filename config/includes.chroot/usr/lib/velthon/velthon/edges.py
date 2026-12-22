@@ -30,7 +30,7 @@ from velthon import common as C  # noqa: E402
 
 GLib.set_prgname("velthon-edges")
 
-EDGE = {"top": 22, "bottom": 22, "left": 22, "right": 22}     # strip thickness, in screen points (a finger)
+EDGE = {"top": 12, "bottom": 18, "left": 14, "right": 14}     # thin: taps near the edges still reach the apps
 PULL = 44          # how far a swipe must travel to count
 LONG = 240         # a long swipe up from the bottom: the open apps
 HOLD = 0.28        # seconds the finger rests half-way up for the open apps
@@ -207,32 +207,10 @@ class Strip(Gtk.Window):
             back()
 
     def top_panel(self):
-        """From the top right: Control Center; from the top left or middle: notifications (as on an iPad)."""
-        sx = self.start[0] if self.start else 0
-        try:
-            w = Gdk.Display.get_default().get_monitor(0).get_geometry().width
-        except Exception:
-            w = 1280
+        """Swipe down from the top, anywhere: the Control Center (notifications are inside it)."""
         run("swaync-client", "-cp")
-        if sx >= w * 0.6:
+        if subprocess.run(["pgrep", "-f", "velthon/shade.py"], capture_output=True).returncode != 0:
             run("python3", "/usr/lib/velthon/velthon/shade.py")
-        else:
-            run("swaync-client", "-op")
-
-
-TABLET_KEY = ["wtype", "-M", "ctrl", "-M", "alt", "-M", "logo", "-k", "F11", "-m", "logo", "-m", "alt", "-m", "ctrl"]
-
-
-def tablet_look(aid, title):
-    """A window in tablet style: full screen, no title bar (labwc's own actions, through a key only VELTHON presses)."""
-    m = [f"app_id:{aid}"] + ([f"title:{title}"] if title else [])
-    if subprocess.run(["wlrctl", "toplevel", "focus", *m], capture_output=True, timeout=3).returncode == 0:
-        time.sleep(0.05)
-        subprocess.run(TABLET_KEY, capture_output=True, timeout=3)
-        # full size off and on once, so it fills exactly the room between the bars (they may have just moved)
-        for _ in range(2):
-            time.sleep(0.1)
-            subprocess.run([*TABLET_KEY[:8], "F12", *TABLET_KEY[9:]], capture_output=True, timeout=3)
 
 
 class Windows:
@@ -337,6 +315,31 @@ class Tab(Gtk.Window):
         return True
 
 
+class Pill(Strip):
+    """The bottom edge: a thin home bar (as on a tablet) that takes the swipe up."""
+    def __init__(self):
+        EDGE["bottom"] = 18
+        super().__init__("bottom")
+        self.ink = C.rgb01(C.theme()["text"])
+
+    def draw(self, w, cr):
+        cr.set_operator(0)
+        cr.paint()
+        cr.set_operator(2)
+        a = w.get_allocation()
+        import math
+        pw, ph = 120, 5
+        x, y = (a.width - pw) / 2, a.height - ph - 5
+        r, g, b = self.ink[:3]
+        cr.set_source_rgba(r, g, b, 0.55)
+        cr.new_sub_path()
+        cr.arc(x + ph / 2, y + ph / 2, ph / 2, math.pi / 2, 3 * math.pi / 2)
+        cr.arc(x + pw - ph / 2, y + ph / 2, ph / 2, -math.pi / 2, math.pi / 2)
+        cr.close_path()
+        cr.fill()
+        return True
+
+
 class NavBar(Strip):
     """The tablet navigation bar along the bottom: Back, Home and Open apps, always there (as Android's three
     buttons), and the swipes up from the bottom work on it too (up = All Apps, up and hold = open apps)."""
@@ -389,7 +392,12 @@ class NavBar(Strip):
 def main():
     for side in ("top", "left", "right"):
         Strip(side)
-    NavBar()
+    # gestures by default (swipe up for Home, long swipe or hold for Open apps), as on a tablet;
+    # Settings › Tablet mode › Navigation buttons adds the ◁ ○ ▢ bar instead
+    if C.settings().get("tablet_nav_buttons"):
+        NavBar()
+    else:
+        Pill()
     Tab()
     Windows()
     # tablet mode ended (tablet.py stops this with a signal; this is the fallback)

@@ -215,6 +215,7 @@ if os.path.exists(rc):
     # keys only VELTHON presses: tablet look (no title bar, full screen) and PC look (title bar back) for a window
     for k, acts in (("C-A-W-F11", '<action name="SetDecorations" decorations="none"/><action name="Maximize"/>'),
                     ("C-A-W-F10", '<action name="SetDecorations" decorations="full"/>'),
+                    ("C-A-W-F7", '<action name="HideCursor"/>'),          # tablet mode: no cursor on screen
                     ("C-A-W-F8", '<action name="SnapToEdge" direction="left"/>'),     # split screen: left half
                     ("C-A-W-F9", '<action name="SnapToEdge" direction="right"/>')):   # split screen: right half
         if f'key="{k}"' not in x and "<keyboard>" in x:
@@ -231,8 +232,12 @@ if os.path.exists(rc):
         x = x.replace("</labwc_config>", "  <windowRules>\n    " + tab_rule + "\n  </windowRules>\n</labwc_config>", 1)
     # touchscreens: a tap is a click and a drag is a mouse drag, so every button, switch, menu and slider answers a
     # finger the same way it answers the mouse (some apps and controls ignore raw touch)
-    if "<touch " not in x and "</labwc_config>" in x:
-        x = x.replace("</labwc_config>", '  <touch mouseEmulation="yes"/>\n</labwc_config>', 1)
+    # In tablet mode touch goes to apps as touch (no pointer, so no cursor follows your finger); on a PC with a
+    # touchscreen a tap acts as a click.
+    x = re.sub(r'\s*<touch [^>]*/>', '', x)
+    emu = "no" if C.settings().get("tablet_active") else "yes"
+    if "</labwc_config>" in x:
+        x = x.replace("</labwc_config>", f'  <touch mouseEmulation="{emu}"/>\n</labwc_config>', 1)
     x = x.replace("<weight>bold</weight>", "")          # no bold window titles
     open(rc, "w").write(x)
 
