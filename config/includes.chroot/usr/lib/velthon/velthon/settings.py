@@ -145,7 +145,7 @@ class Settings(More, Gtk.Window):
                 tsw = Gtk.Switch(active=bool(C.settings().get("tablet_active")), valign=Gtk.Align.CENTER)
 
                 def tab_toggle(w, _p):
-                    C.save(device_mode="tablet" if w.get_active() else "pc")
+                    _tab.override("tablet" if w.get_active() else "pc")
                     subprocess.Popen(["python3", "/usr/lib/velthon/velthon/tablet.py", "--apply"])
                     GLib.timeout_add(2500, lambda: self.relook() and False)
                 tsw.connect("notify::active", tab_toggle)

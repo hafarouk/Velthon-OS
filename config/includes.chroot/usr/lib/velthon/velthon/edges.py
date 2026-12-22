@@ -29,7 +29,7 @@ from velthon import common as C  # noqa: E402
 
 GLib.set_prgname("velthon-edges")
 
-EDGE = {"top": 14, "bottom": 12, "left": 12, "right": 12}     # strip thickness, in screen points
+EDGE = {"top": 22, "bottom": 22, "left": 22, "right": 22}     # strip thickness, in screen points (a finger)
 PULL = 44          # how far a swipe must travel to count
 HOLD = 0.28        # seconds the finger rests half-way up for the open apps
 STILL = 10         # points the finger may wander while resting
@@ -40,6 +40,38 @@ def run(*cmd):
         subprocess.Popen(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:
         pass
+
+
+def toplevels():
+    try:
+        out = subprocess.run(["wlrctl", "toplevel", "list"], capture_output=True, text=True, timeout=2).stdout
+    except Exception:
+        return []
+    res = []
+    for line in out.splitlines():
+        if ":" in line:
+            aid, title = (x.strip() for x in line.split(":", 1))
+            if aid and aid not in ("velthon-home", "velthon-desktop"):
+                res.append((aid, title))
+    return res
+
+
+def home():
+    """Home: every app steps aside (as on a tablet) and the home screen shows; on the home screen, All Apps."""
+    run("swaync-client", "-cp")
+    for p in ("velthon/launchpad.py", "velthon/spaces.py", "velthon/startmenu.py"):
+        subprocess.run(["pkill", "-f", p], capture_output=True)
+    wins = toplevels()
+    if not wins:
+        run("velthon-launchpad", "--direct")
+        return
+    for aid, title in wins:
+        subprocess.run(["wlrctl", "toplevel", "minimize", f"app_id:{aid}", f"title:{title}"], capture_output=True)
+
+
+def recents():
+    if subprocess.run(["pkill", "-f", "velthon/spaces.py"], capture_output=True).returncode != 0:
+        run("velthon-spaces")
 
 
 def back():
@@ -151,9 +183,97 @@ class Strip(Gtk.Window):
             back()
 
 
+TABLET_KEY = ["wtype", "-M", "ctrl", "-M", "alt", "-M", "logo", "-k", "F11", "-m", "logo", "-m", "alt", "-m", "ctrl"]
+
+
+def tablet_look(aid, title):
+    """A window in tablet style: full screen, no title bar (labwc's own actions, through a key only VELTHON presses)."""
+    m = [f"app_id:{aid}"] + ([f"title:{title}"] if title else [])
+    if subprocess.run(["wlrctl", "toplevel", "focus", *m], capture_output=True, timeout=3).returncode == 0:
+        time.sleep(0.05)
+        subprocess.run(TABLET_KEY, capture_output=True, timeout=3)
+
+
+class Windows:
+    """Every app window in tablet style: the ones already open when tablet mode starts, and each new one."""
+    def __init__(self):
+        self.seen = set()
+        self.tick(first=True)
+        GLib.timeout_add(700, self.tick)
+
+    def tick(self, first=False):
+        now = set(toplevels())
+        new = [w for w in now if w not in self.seen and not w[0].startswith("velthon-edges")]
+        if new:
+            try:
+                act = subprocess.run(["wlrctl", "toplevel", "list", "state:active"], capture_output=True, text=True,
+                                     timeout=2).stdout.splitlines()
+            except Exception:
+                act = []
+            for aid, title in new:
+                tablet_look(aid, title)
+            if first and act:                      # the app you were in stays in front
+                aid, _s, title = act[0].partition(": ")
+                subprocess.run(["wlrctl", "toplevel", "focus", f"app_id:{aid}"] + ([f"title:{title}"] if title else []),
+                               capture_output=True)
+        self.seen = now
+        return True
+
+
+class NavBar(Strip):
+    """The tablet navigation bar along the bottom: Back, Home and Open apps, always there (as Android's three
+    buttons), and the swipes up from the bottom work on it too (up = All Apps, up and hold = open apps)."""
+    H = 46
+
+    def __init__(self):
+        EDGE["bottom"] = self.H
+        super().__init__("bottom")
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
+        GtkLayerShell.set_exclusive_zone(self, self.H)       # apps and the Dock sit above it
+        t = C.theme()
+        C.apply_css(f"""
+        .nav-bar {{ background: alpha({t['surface']}, 0.92); border-top: 1px solid alpha({t['edge']}, 0.6); }}
+        .nav-btn {{ background: transparent; border: none; box-shadow: none; border-radius: 999px; min-width: 96px;
+                    min-height: 40px; color: {t['text']}; font-size: 22px; padding: 0; }}
+        .nav-btn:active, .nav-btn:hover {{ background: alpha({t['accent']}, 0.22); }}
+        """)
+        bar = Gtk.Box(homogeneous=True)
+        bar.get_style_context().add_class("nav-bar")
+        for glyph, tip, act in (("\u25C1", "Back", back), ("\u25CB", "Home", home), ("\u25A2", "Open apps", recents)):
+            b = Gtk.Button(label=glyph)
+            b.set_tooltip_text(tip)
+            b.get_style_context().add_class("nav-btn")
+            b.set_halign(Gtk.Align.CENTER)
+            b.connect("clicked", lambda _b, a=act: a())
+            bar.pack_start(b, True, True, 0)
+        self.add(bar)
+        self.set_app_paintable(False)
+        self.show_all()
+
+    def draw(self, _w, _cr):
+        return False
+
+    def on_touch(self, w, e):
+        # a tap goes to the button under the finger; a swipe up is the gesture
+        if e.type == Gdk.EventType.TOUCH_BEGIN:
+            self.begin(e.x_root, e.y_root)
+        elif e.type == Gdk.EventType.TOUCH_UPDATE:
+            self.move(e.x_root, e.y_root)
+            if self.start and self.travel(e.x_root, e.y_root) > 12:
+                return True
+        elif e.type in (Gdk.EventType.TOUCH_END, Gdk.EventType.TOUCH_CANCEL):
+            moved = self.start and self.travel(e.x_root, e.y_root) > PULL
+            self.end(e.x_root, e.y_root, cancel=e.type == Gdk.EventType.TOUCH_CANCEL)
+            if moved:
+                return True
+        return False
+
+
 def main():
-    for side in ("top", "bottom", "left", "right"):
+    for side in ("top", "left", "right"):
         Strip(side)
+    NavBar()
+    Windows()
     # tablet mode ended (tablet.py stops this with a signal; this is the fallback)
     def check():
         if not C.settings().get("tablet_active"):

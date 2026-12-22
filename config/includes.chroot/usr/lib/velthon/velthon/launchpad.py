@@ -693,7 +693,9 @@ _borrow()
 
 
 def main():
-    if C.settings().get("apps_view", "phone") == "windows" and "--direct" not in sys.argv:   # Desk style
+    # Desk style (the Start menu) on a PC; in tablet mode always the full-screen app grid, as on a tablet
+    if C.settings().get("apps_view", "phone") == "windows" and "--direct" not in sys.argv and \
+            not C.settings().get("tablet_active"):
         from velthon import startmenu
         return startmenu.main()
     sock = C.single_instance("launchpad")

@@ -16,6 +16,10 @@ from velthon import common as C  # noqa: E402
 GLib.set_prgname("velthon-spaces")
 
 
+HIDDEN = {"velthon-home", "velthon-desktop", "velthon-dock", "velthon-ticker", "velthon-storebar", "velthon-intro",
+          "velthon-taskbar", "velthon-screensaver", "velthon-lock", "velthon-launchpad", "velthon-spaces", ""}
+
+
 def windows():
     try:
         out = subprocess.run(["wlrctl", "toplevel", "list"], capture_output=True, text=True, timeout=2).stdout
@@ -26,7 +30,8 @@ def windows():
         if ":" not in line:
             continue
         aid, title = (x.strip() for x in line.split(":", 1))
-        if aid.startswith("velthon-") and aid not in ("velthon-settings", "velthon-notes", "velthon-calendar", "velthon-clock", "velthon-android"):
+        # VELTHON's own desktop parts aren't apps you switch to; every app window (VELTHON's apps included) is listed
+        if aid in HIDDEN or aid.startswith("velthon-edges"):
             continue
         wins.append((aid, title))
     return wins
@@ -61,11 +66,16 @@ class Spaces(Gtk.Window):
         .sp-app {{ color: {t['muted']}; font-size: 11px; }}
         .sp-head {{ color: #FFFFFF; font-size: 20px; font-weight: 400; }}
         .sp-hint {{ color: rgba(255,255,255,0.6); font-size: 12px; }}
+        .sp-x {{ background: alpha({t['text']}, 0.10); border-radius: 999px; min-width: 40px; min-height: 40px; padding: 0;
+                 color: {t['text']}; font-size: 20px; border: none; }}
+        .sp-x:hover {{ background: rgba(229,72,77,0.55); }}
+        .sp-all {{ background: alpha(#FFFFFF, 0.14); color: #FFFFFF; border-radius: 999px; padding: 10px 22px; border: none; font-size: 14px; }}
         """)
+        self.tablet = bool(C.settings().get("tablet_active"))
         self.connect("draw", self.paint)
         self.connect("key-press-event", lambda w, e: e.keyval == Gdk.KEY_Escape and Gtk.main_quit())
-        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-        self.connect("button-press-event", lambda *_: Gtk.main_quit())
+        self.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
+        self.connect("button-release-event", lambda *_: Gtk.main_quit())     # a tap on the empty space goes back
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         head = Gtk.Label(label="Open windows")
         head.get_style_context().add_class("sp-head")
@@ -80,7 +90,15 @@ class Spaces(Gtk.Window):
             l.get_style_context().add_class("sp-hint")
             box.pack_start(l, False, False, 20)
         box.pack_start(flow, False, False, 0)
-        hint = Gtk.Label(label="Click a window to switch to it  ·  × closes it  ·  Esc goes back")
+        if wins:
+            allb = Gtk.Button(label="Close all")
+            allb.get_style_context().add_class("sp-all")
+            allb.set_halign(Gtk.Align.CENTER)
+            allb.connect("clicked", lambda *_: (
+                [subprocess.run(["wlrctl", "toplevel", "close", f"app_id:{a}", f"title:{t}"]) for a, t in wins], Gtk.main_quit()))
+            box.pack_start(allb, False, False, 0)
+        hint = Gtk.Label(label=("Tap an app to go back to it  ·  swipe it up or tap × to close it  ·  tap outside to go back"
+                                if self.tablet else "Click a window to switch to it  ·  × closes it  ·  Esc goes back"))
         hint.get_style_context().add_class("sp-hint")
         box.pack_start(hint, False, False, 0)
         self.add(box)
@@ -91,11 +109,16 @@ class Spaces(Gtk.Window):
         ev = Gtk.EventBox()
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         v.get_style_context().add_class("sp-card")
-        v.set_size_request(230, 150)
+        v.set_size_request(300, 220) if self.tablet else v.set_size_request(230, 150)
         top = Gtk.Box()
         x = Gtk.Button(label="×")
-        x.get_style_context().add_class("v-flat")
-        x.connect("clicked", lambda *_: (subprocess.run(["wlrctl", "toplevel", "close", f"app_id:{aid}", f"title:{title}"]), ev.destroy()))
+        x.get_style_context().add_class("sp-x")
+
+        def close(*_):
+            subprocess.run(["wlrctl", "toplevel", "close", f"app_id:{aid}", f"title:{title}"])
+            ev.get_parent().destroy() if isinstance(ev.get_parent(), Gtk.FlowBoxChild) else ev.destroy()
+            return True
+        x.connect("clicked", close)
         top.pack_end(x, False, False, 0)
         v.pack_start(top, False, False, 0)
         v.pack_start(Gtk.Image.new_from_pixbuf(C.icon(a if a else aid, 56)), True, True, 0)
@@ -109,12 +132,28 @@ class Spaces(Gtk.Window):
         v.pack_start(al, False, False, 0)
         ev.add(v)
 
-        def go(_w, e):
-            if e.button == 1:
+        # a tap switches to the app; swiping the card up closes it (as on a tablet)
+        drag = Gtk.GestureDrag.new(ev)
+        st = {"dy": 0, "dx": 0}
+
+        def upd(_g, dx, dy):
+            st["dx"], st["dy"] = dx, dy
+            v.set_opacity(max(0.25, 1 - max(0, -dy) / 220))
+            return True
+
+        def fin(_g, dx, dy):
+            v.set_opacity(1)
+            if dy < -90 and abs(dy) > abs(dx):
+                close()
+            elif abs(dx) < 12 and abs(dy) < 12:
                 subprocess.run(["wlrctl", "toplevel", "focus", f"app_id:{aid}", f"title:{title}"])
                 Gtk.main_quit()
             return True
-        ev.connect("button-press-event", go)
+        drag.connect("drag-update", upd)
+        drag.connect("drag-end", fin)
+        ev._drag = drag
+        ev.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
+        ev.connect("button-release-event", lambda *_: True)       # not a tap on the empty space
         return ev
 
     def paint(self, w, cr):

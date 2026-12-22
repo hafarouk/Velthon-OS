@@ -115,25 +115,56 @@ def switch_on():
     return False
 
 
+LETTERS = (16, 30, 44, 57)     # KEY_Q, KEY_A, KEY_Z, space: a device with these is a real keyboard
+
+
+def has_letters(keymask):
+    """The KEY= capability bitmap (hex words, highest first, 64 bits each) has letter keys."""
+    words = keymask.split()
+    bits = 0
+    for w in words:
+        bits = (bits << 64) | int(w, 16)
+    return all(bits >> k & 1 for k in LETTERS)
+
+
 def keyboard_attached():
-    """A real keyboard (Type Cover, dock, USB or Bluetooth), not just power/volume buttons."""
-    skip = r"button|power|video|lid|sleep|intel hid|vol|consumer|system control|wmi|switch|camera|accel|headset|jack"
+    """A real keyboard (Type Cover, dock, USB or Bluetooth): a device with letter keys. The power and volume buttons,
+    the pen, the touchscreen and the laptop's hotkey devices have no letter keys, so they don't count."""
+    skip = r"button|power|video|lid|sleep|intel hid|consumer|system control|wmi|switch|camera|accel|headset|jack|pen|stylus|touch|ntrg"
     for n, h, b in devices():
         if "kbd" not in h or re.search(skip, n, re.I):
             continue
         m = re.search(r"B: KEY=([0-9a-f ]+)", b)
-        if m and len(m.group(1).split()) >= 4:              # a full set of letter keys
+        if m and has_letters(m.group(1)):
             return True
     return False
 
 
 def wanted():
-    mode = C.settings().get("device_mode", "auto")
+    """Automatic (the default): tablet when the keyboard is taken off or folded back, PC when it's attached.
+    Tapping Tablet mode (Settings or the pull-down panel) switches now, and lasts until the keyboard is next
+    attached or taken off; then Automatic takes over again. Settings › Display › Device mode can fix PC or Tablet."""
+    s = C.settings()
+    mode = s.get("device_mode", "auto")
     if mode in ("pc", "tablet"):
         return mode
+    kb = keyboard_attached() and not switch_on()
+    o = s.get("tablet_override")
+    if isinstance(o, dict) and o.get("mode") in ("pc", "tablet"):
+        if o.get("kbd") == kb:
+            return o["mode"]
+        C.save(tablet_override=None)          # the keyboard changed: Automatic again
     if not capable():
         return "pc"
-    return "tablet" if switch_on() or not keyboard_attached() else "pc"
+    return "pc" if kb else "tablet"
+
+
+def override(mode):
+    """Switch to tablet or PC now (until the keyboard is next attached or taken off)."""
+    if mode == "auto":
+        C.save(tablet_override=None, device_mode="auto")
+    else:
+        C.save(tablet_override={"mode": mode, "kbd": keyboard_attached() and not switch_on()})
 
 
 def apply(mode=None, notify=True):
@@ -186,7 +217,25 @@ def gestures(on):
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif not on and running:
         subprocess.run(["pkill", "-f", "velthon/edges.py"], capture_output=True)
+        pc_look()
     shade(on)
+
+
+def pc_look():
+    """Back in PC mode: every window gets its title bar back (close, minimise, full size)."""
+    key = ["wtype", "-M", "ctrl", "-M", "alt", "-M", "logo", "-k", "F10", "-m", "logo", "-m", "alt", "-m", "ctrl"]
+    try:
+        out = subprocess.run(["wlrctl", "toplevel", "list"], capture_output=True, text=True, timeout=3).stdout
+    except Exception:
+        return
+    for line in out.splitlines():
+        aid, _s, title = line.partition(": ")
+        if not aid or aid in ("velthon-home", "velthon-desktop"):
+            continue
+        m = [f"app_id:{aid}"] + ([f"title:{title}"] if title else [])
+        if subprocess.run(["wlrctl", "toplevel", "focus", *m], capture_output=True, timeout=3).returncode == 0:
+            time.sleep(0.05)
+            subprocess.run(key, capture_output=True, timeout=3)
 
 
 def shade(on):
@@ -287,6 +336,10 @@ def rotate_loop():
 def watch():
     if not capable():
         return
+    s = C.settings()
+    if not s.get("device_mode_v2"):
+        # before: the Tablet mode switch fixed the mode for good, so taking the keyboard off did nothing
+        C.save(device_mode="auto", device_mode_v2=True)
     import threading
     threading.Thread(target=rotate_loop, daemon=True).start()
     last = None
@@ -295,7 +348,7 @@ def watch():
         if m != last:
             apply(m, notify=last is not None)
             last = m
-        time.sleep(2)
+        time.sleep(1.5)
 
 
 if __name__ == "__main__":
@@ -305,7 +358,7 @@ if __name__ == "__main__":
         print(pen() or "none")
     elif "--set" in sys.argv:              # --set tablet|pc|auto (the tile in the pull-down panel, Settings)
         m = sys.argv[sys.argv.index("--set") + 1] if len(sys.argv) > sys.argv.index("--set") + 1 else "auto"
-        C.save(device_mode=m if m in ("tablet", "pc", "auto") else "auto")
+        override(m if m in ("tablet", "pc", "auto") else "auto")
         if subprocess.run(["pgrep", "-f", "tablet.py --watch"], capture_output=True).returncode != 0:
             apply()
     elif "--rotation-lock" in sys.argv:    # --rotation-lock true|false

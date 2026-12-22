@@ -775,12 +775,24 @@ wtype -k Escape 2>/dev/null; sleep 1
 python3 /usr/lib/velthon/velthon/tablet.py --set tablet >$O/tablet-mode.log 2>&1; sleep 6
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import common as C; sys.exit(0 if C.settings().get('tablet_active') else 1)" \
   && log "OK tablet mode turns on" || log "FAIL tablet mode didn't turn on"
+thunar >/dev/null 2>&1 & sleep 4
 shot 70_tablet_home 3
 pgrep -f velthon/edges.py >/dev/null && log "OK tablet mode: edge swipes on" || log "FAIL tablet mode: edge swipes not running"
+wlrctl toplevel list state:maximized 2>/dev/null | grep -qi thunar && log "OK tablet mode: apps open full screen" || log "FAIL tablet mode: a new app didn't open full screen"
+grep -q 'serverDecoration="no"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && grep -q 'key="C-A-W-F11"' "$HOME/.config/labwc/rc.xml" \
+  && log "OK tablet mode: no title bars" || log "FAIL tablet mode: title bar rule missing"
+pkill -x thunar; sleep 1
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import tablet as T
+qwerty='10000000000000000 0 0 0 0 0 fffffffffffffffe'          # a keyboard (letters, space…)
+btns='4000000000000 0'                                         # power and volume buttons only
+assert T.has_letters(qwerty) and not T.has_letters(btns)" && log "OK keyboard detection: letter keys, not buttons" || log "FAIL keyboard detection"
 swaync-client -op >/dev/null 2>&1; shot 71_tablet_quick_settings 3; swaync-client -cp >/dev/null 2>&1; sleep 1
 velthon-settings >/dev/null 2>$O/tablet-settings.log & shot 72_tablet_settings 8
 velthon-keyboard show >/dev/null 2>&1; shot 73_tablet_keyboard 4; velthon-keyboard hide >/dev/null 2>&1; sleep 1
 velthon-spaces >/dev/null 2>$O/tablet-spaces.log & shot 74_tablet_open_apps 4; pkill -f velthon/spaces.py; sleep 1
+grep -q "velthon-settings" $O/tablet-spaces.log 2>/dev/null; python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); sys.argv=['x']
+from velthon import spaces; ids=[a for a,_t in spaces.windows()]; sys.exit(0 if any('settings' in a for a in ids) else 1)" \
+  && log "OK open apps lists VELTHON's own apps too (Settings, Help…) so they can be closed" || log "FAIL Settings missing from open apps"
 pkill -f velthon/settings.py; sleep 1
 velthon-launchpad >/dev/null 2>$O/tablet-launchpad.log & shot 75_tablet_all_apps 5; pkill -f velthon/launchpad.py; sleep 1
 python3 /usr/lib/velthon/velthon/tablet.py --set auto >>$O/tablet-mode.log 2>&1; sleep 6
@@ -788,6 +800,8 @@ python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon impo
   && log "OK back to PC mode" || log "FAIL PC mode didn't come back"
 pgrep -f velthon/edges.py >/dev/null && log "FAIL edge swipes still running in PC mode" || true
 grep -q Traceback $O/tablet-mode.log $O/tablet-settings.log 2>/dev/null && { log "FAIL tablet mode error"; tail -8 $O/tablet-mode.log $O/tablet-settings.log >> $O/report.txt; } || true
+grep -q "chrono format error" $O/labwc.log "$HOME/.cache/velthon/labwc.log" 2>/dev/null && log "FAIL the menu-bar clock format" || log "OK menu-bar clock shows"
+grep -q "Unterminated quoted string" "$HOME/.cache/velthon/labwc.log" 2>/dev/null && log "FAIL a quick-settings tile command" || true
 log "== lock screen"
 # the VELTHON lock screen (the launcher's look) as a picture, then the real lock: wrong password, then the right one
 wtype -k Escape 2>/dev/null; sleep 1        # nothing left open over the lock screen
