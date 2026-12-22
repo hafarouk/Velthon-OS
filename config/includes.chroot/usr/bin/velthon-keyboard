@@ -1,11 +1,19 @@
 #!/bin/sh
 # Show or hide the on-screen keyboard (the keyboard button on the top bar in tablet mode).
+# velthon-keyboard            toggle
+# velthon-keyboard show|hide  (a text box in a VELTHON app got or lost the focus, in tablet mode)
+want="${1:-toggle}"
 if pgrep -x squeekboard >/dev/null; then
   v=$(busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible 2>/dev/null | awk '{print $2}')
-  [ "$v" = true ] && n=false || n=true
+  case "$want" in show) n=true ;; hide) n=false ;; *) [ "$v" = true ] && n=false || n=true ;; esac
+  [ "$v" = "$n" ] && exit 0
   exec busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b $n
 fi
-if pgrep -x wvkbd-mobintl >/dev/null; then exec pkill -RTMIN -x wvkbd-mobintl; fi
+if pgrep -x wvkbd-mobintl >/dev/null; then
+  case "$want" in show) exec pkill -USR2 -x wvkbd-mobintl ;; hide) exec pkill -USR1 -x wvkbd-mobintl ;; esac
+  exec pkill -RTMIN -x wvkbd-mobintl
+fi
+[ "$want" = hide ] && exit 0
 # none running yet: start one, shown
 if command -v squeekboard >/dev/null; then
   gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true

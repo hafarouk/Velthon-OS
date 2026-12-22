@@ -68,6 +68,25 @@ class Settings(More, Gtk.Window):
         scale highlight {{ background: {t['accent']}; }}
         switch:checked {{ background: {t['accent']}; }}
         """)
+        if C.settings().get("tablet_active"):
+            # tablet mode: laid out like a tablet's settings: a wide list on the left in rounded groups, big rows a
+            # finger hits easily, a large title, bigger switches and slider handles
+            C.apply_css(f"""
+            .st-side row {{ padding: 11px 14px; margin: 2px 12px; border-radius: 12px; font-size: 15px; }}
+            .st-side .st-group {{ font-size: 11px; margin: 18px 24px 6px 24px; }}
+            .st-side entry {{ min-height: 40px; border-radius: 20px; }}
+            .st-h1 {{ font-size: 30px; margin-bottom: 6px; }}
+            .st-h2 {{ font-size: 12px; margin-top: 10px; }}
+            .st-row {{ border-radius: 16px; padding: 14px 18px; }}
+            .st-txt {{ font-size: 15px; }}
+            .st-sub {{ font-size: 12px; }}
+            .st-btn, .st-btn2 {{ border-radius: 20px; padding: 9px 20px; min-height: 24px; }}
+            switch {{ min-width: 56px; min-height: 30px; border-radius: 16px; }}
+            switch slider {{ min-width: 26px; min-height: 26px; border-radius: 13px; }}
+            scale slider {{ min-width: 26px; min-height: 26px; }}
+            scale trough {{ min-height: 8px; border-radius: 4px; }}
+            combobox button {{ min-height: 40px; border-radius: 12px; }}
+            """)
 
     def __init__(self, start, preload=False):
         super().__init__(title="Settings")
@@ -90,7 +109,7 @@ class Settings(More, Gtk.Window):
         self.add(paned)
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         side.get_style_context().add_class("st-side")
-        side.set_size_request(220, -1)
+        side.set_size_request(300 if C.settings().get("tablet_active") else 220, -1)
         search = Gtk.SearchEntry()
         search.set_placeholder_text("Search")
         search.set_margin_top(12)
@@ -596,7 +615,15 @@ class Settings(More, Gtk.Window):
         self.row("Intel audio driver", "If Fix sound finds no sound card, try the other driver and restart (installed VELTHON only)", box, "audio-card")
 
     def fix_sound(self):
-        out = sh("/usr/lib/velthon/velthon-sound-fix").strip()
+        hwa = C.hardware().get("audio", {})
+        if hwa.get("max98357a") and not os.path.exists("/etc/velthon/cros-speakers-on"):
+            # this Chromebook's speakers are kept off until they play through VELTHON's level cap: turn that on
+            self.toast("Turning on the laptop speakers (with VELTHON's safe volume limit)… keep this open.")
+            self.admin("speakers", "on", done=lambda c, o: (self.toast(
+                "Speakers are ready. Restart the laptop now to hear them." if c == 0 else
+                "Couldn't turn on the speakers."), self.p_sound(), self.body.show_all()))
+            return
+        out = sh("env", "VELTHON_WAIT=2", "/usr/lib/velthon/velthon-sound-fix").strip()
         if out.startswith("ok"):
             sh("sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga")
             self.toast("Speakers switched on. You should hear a sound now.")
@@ -1164,10 +1191,18 @@ class Settings(More, Gtk.Window):
         g.add_color_stop_rgb(1, 0.949, 0.929, 0.886)
         cr.set_source(g)
         cr.fill()
-        if not hasattr(self, "_logo"):
-            self._logo = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-logo.svg", 118, 118)
-        Gdk.cairo_set_source_pixbuf(cr, self._logo, 28, (H - self._logo.get_height()) / 2)
+        # the logo is drawn from its vector file with every screen pixel (2× on the Surface's screen), never enlarged
+        k = max(C.ui_scale(), getattr(w.get_window(), "get_scale_factor", lambda: 1)() if w.get_window() else 1)
+        if getattr(self, "_logo_k", 0) != k:
+            self._logo = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{C.SHARE}/brand/velthon-logo.svg", 118 * k, 118 * k)
+            self._logo_k = k
+        cr.save()
+        cr.translate(28, (H - self._logo.get_height() / k) / 2)
+        cr.scale(1 / k, 1 / k)
+        Gdk.cairo_set_source_pixbuf(cr, self._logo, 0, 0)
+        cr.get_source().set_filter(1)      # cairo FILTER_GOOD
         cr.paint()
+        cr.restore()
         cr.select_font_face("Inter", 0, 0)        # no bold type anywhere
         cr.set_source_rgb(0.08, 0.08, 0.08)
         cr.set_font_size(22 * C.text_scale())

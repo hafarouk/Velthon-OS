@@ -434,7 +434,21 @@ def touch_right_click(widget, signal="button-press-event"):
         g.set_touch_only(True)
         g.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
 
+        # the menu opens when the finger lifts (opened while the finger is still down, the lift closed it again)
+        pending = {}
+
         def pressed(_g, x, y):
+            pending["at"] = (x, y)
+
+        def ended(_g, _seq):
+            at = pending.pop("at", None)
+            if at is not None:
+                GLib.timeout_add(60, lambda: (fire(*at), False)[1])
+
+        def cancelled(_g, _seq):
+            pending.pop("at", None)
+
+        def fire(x, y):
             ev = Gdk.Event.new(Gdk.EventType.BUTTON_RELEASE if "release" in signal else Gdk.EventType.BUTTON_PRESS)
             ev.button.button = 3
             ev.button.x, ev.button.y = x, y
@@ -450,6 +464,8 @@ def touch_right_click(widget, signal="button-press-event"):
                 pass
             widget.emit(signal, ev)
         g.connect("pressed", pressed)
+        g.connect("end", ended)
+        g.connect("cancel", cancelled)
         widget._velthon_long_press = g          # kept alive with the widget
     except Exception:
         pass
@@ -1128,6 +1144,48 @@ def _show_all(win):
 
 
 Gtk.Window.show_all = _show_all
+
+
+# Tablet mode: the on-screen keyboard comes up by itself when a text box gets the focus (Search, Settings, the
+# launcher…) and goes away when no text box has it, as on an Android tablet.
+_OSK = {"t": 0}
+
+
+def _osk(show):
+    _OSK["t"] = 0
+    try:
+        subprocess.Popen(["velthon-keyboard", "show" if show else "hide"], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+    return False
+
+
+def _osk_focus(widget, *_a):
+    if not settings().get("tablet_active") or not isinstance(widget, Gtk.Entry) or not widget.get_editable():
+        return True
+    if _OSK["t"]:
+        GLib.source_remove(_OSK["t"])
+        _OSK["t"] = 0
+    if widget.has_focus():
+        _osk(True)
+    else:   # a moment later, in case the focus only moved to another text box
+        _OSK["t"] = GLib.timeout_add(350, lambda: _osk(False) if not isinstance(
+            (widget.get_toplevel().get_focus() if widget.get_toplevel() else None), Gtk.Entry) else False)
+    return True
+
+
+def _osk_hooks():
+    try:
+        from gi.repository import GObject
+        GObject.add_emission_hook(Gtk.Entry, "focus-in-event", _osk_focus)
+        GObject.add_emission_hook(Gtk.Entry, "focus-out-event", _osk_focus)
+        GObject.add_emission_hook(Gtk.Entry, "button-release-event", _osk_focus)   # a tap on a box already focused
+    except Exception:
+        pass
+
+
+_osk_hooks()
 
 _ORIG_NEW_FROM_PIXBUF = Gtk.Image.new_from_pixbuf
 _ORIG_SET_FROM_PIXBUF = Gtk.Image.set_from_pixbuf

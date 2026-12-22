@@ -5,7 +5,11 @@
 # Chromebook speakers without a limiter (MAX98357A, turned on in Settings > Sound): sound reaches them only through
 # a level cap, a PipeWire filter that keeps them at about a third of full power whatever the volume
 if [ -f /etc/velthon/cros-speakers-on ] && ! pgrep -u "$(id -u)" -f velthon-speaker-cap >/dev/null; then
-  spk=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -iE "speaker" | grep -v velthon | head -1)
+  # at sign-in the sound server may still be starting: wait for the speakers (up to 20 s)
+  for i in $(seq 1 "${VELTHON_WAIT:-20}"); do
+    spk=$(pactl list short sinks 2>/dev/null | awk '{print $2}' | grep -iE "speaker" | grep -v velthon | head -1)
+    [ -n "$spk" ] && break; sleep 1
+  done
   if [ -n "$spk" ]; then
     d="${XDG_RUNTIME_DIR:-/tmp}"
     cat > "$d/velthon-speaker-cap.conf" <<EOF

@@ -1,0 +1,168 @@
+"""VELTHON tablet gestures, as on an Android tablet (tablet mode only).
+
+Thin invisible strips along the screen edges take touches that start at an edge, so the app underneath never sees
+them (no accidental taps or drags in the app):
+
+  top edge, swipe down        notifications and quick settings (Wi-Fi, Bluetooth, volume, brightness, mode…)
+  bottom edge, swipe up       all apps
+  bottom edge, swipe up and   the open apps, to pick one (as when you stop half-way on Android)
+    stop half-way
+  left or right edge,         back
+    swipe inwards
+
+python3 edges.py     runs until tablet mode ends (tablet.py starts and stops it)
+© 2026 VELTHON.
+"""
+import subprocess
+import sys
+import time
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GLib, Gtk, GtkLayerShell  # noqa: E402
+
+sys.path.insert(0, "/usr/lib/velthon")
+from velthon import common as C  # noqa: E402
+
+GLib.set_prgname("velthon-edges")
+
+EDGE = {"top": 14, "bottom": 12, "left": 12, "right": 12}     # strip thickness, in screen points
+PULL = 44          # how far a swipe must travel to count
+HOLD = 0.28        # seconds the finger rests half-way up for the open apps
+STILL = 10         # points the finger may wander while resting
+
+
+def run(*cmd):
+    try:
+        subprocess.Popen(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
+def back():
+    """Back: close what's open on top (the notification panel, All Apps, the open-apps view), else Alt+Left."""
+    run("swaync-client", "-cp")
+    for p in ("velthon/launchpad.py", "velthon/spaces.py"):
+        if subprocess.run(["pkill", "-f", p], capture_output=True).returncode == 0:
+            return
+    run("wtype", "-M", "alt", "-k", "Left", "-m", "alt")
+
+
+class Strip(Gtk.Window):
+    def __init__(self, side):
+        super().__init__()
+        self.side = side
+        self.start = None        # (x, y, time) where the touch began
+        self.track = []          # [(x, y, time)]
+        self.done = False
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_namespace(self, "velthon-edges")
+        GtkLayerShell.set_exclusive_zone(self, -1)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
+        along = {"top": ("left", "right"), "bottom": ("left", "right"), "left": ("top", "bottom"),
+                 "right": ("top", "bottom")}[side]
+        for e in (side,) + along:
+            GtkLayerShell.set_anchor(self, getattr(GtkLayerShell.Edge, e.upper()), True)
+        t = EDGE[side]
+        self.set_size_request(t if side in ("left", "right") else -1, t if side in ("top", "bottom") else -1)
+        scr = self.get_screen()
+        vis = scr.get_rgba_visual()
+        if vis is not None:
+            self.set_visual(vis)
+        self.set_app_paintable(True)
+        self.connect("draw", self.draw)
+        self.add_events(Gdk.EventMask.TOUCH_MASK | Gdk.EventMask.BUTTON_PRESS_MASK |
+                        Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        self.connect("touch-event", self.on_touch)
+        # a pen or the touchpad's emulated pointer: the same swipe with the button held
+        self.connect("button-press-event", lambda _w, e: self.begin(e.x_root, e.y_root) or True)
+        self.connect("motion-notify-event", lambda _w, e: (self.move(e.x_root, e.y_root)
+                                                           if e.state & Gdk.ModifierType.BUTTON1_MASK else None) or True)
+        self.connect("button-release-event", lambda _w, e: self.end(e.x_root, e.y_root) or True)
+        self.show_all()
+
+    def draw(self, _w, cr):
+        cr.set_source_rgba(0, 0, 0, 0)
+        cr.set_operator(0)      # CLEAR: the strip is invisible
+        cr.paint()
+        return True
+
+    def on_touch(self, _w, e):
+        t = e.type
+        if t == Gdk.EventType.TOUCH_BEGIN:
+            self.begin(e.x_root, e.y_root)
+        elif t == Gdk.EventType.TOUCH_UPDATE:
+            self.move(e.x_root, e.y_root)
+        elif t in (Gdk.EventType.TOUCH_END, Gdk.EventType.TOUCH_CANCEL):
+            self.end(e.x_root, e.y_root, cancel=t == Gdk.EventType.TOUCH_CANCEL)
+        return True
+
+    def begin(self, x, y):
+        self.start = (x, y, time.monotonic())
+        self.track = [self.start]
+        self.anchor, self.anchor_t = (x, y), self.start[2]     # where the finger last came to rest
+        self.done = False
+        if self.side == "bottom":
+            GLib.timeout_add(60, self.watch_hold)
+
+    def travel(self, x, y):
+        sx, sy, _t = self.start
+        return {"top": y - sy, "bottom": sy - y, "left": x - sx, "right": sx - x}[self.side]
+
+    def move(self, x, y):
+        if self.start is None or self.done:
+            return
+        now = time.monotonic()
+        self.track.append((x, y, now))
+        self.track = self.track[-40:]
+        if abs(x - self.anchor[0]) > STILL or abs(y - self.anchor[1]) > STILL:
+            self.anchor, self.anchor_t = (x, y), now
+        if self.side == "top" and self.travel(x, y) > PULL:
+            self.done = True                       # the panel follows the finger down at once, as on Android
+            run("swaync-client", "-op")
+
+    def watch_hold(self):
+        """Bottom edge: the finger resting half-way up opens the open apps."""
+        if self.start is None or self.done:
+            return False
+        x, y = self.anchor
+        if self.travel(x, y) > PULL * 1.5 and time.monotonic() - self.anchor_t >= HOLD:
+            self.done = True
+            run("velthon-spaces")
+            return False
+        return True
+
+    def end(self, x, y, cancel=False):
+        if self.start is None:
+            return
+        d = self.travel(x, y)
+        done, self.start = self.done, None
+        if done or cancel or d < PULL:
+            return
+        if self.side == "top":
+            run("swaync-client", "-op")
+        elif self.side == "bottom":
+            run("velthon-launchpad")
+        else:
+            back()
+
+
+def main():
+    for side in ("top", "bottom", "left", "right"):
+        Strip(side)
+    # tablet mode ended (tablet.py stops this with a signal; this is the fallback)
+    def check():
+        if not C.settings().get("tablet_active"):
+            Gtk.main_quit()
+            return False
+        return True
+    GLib.timeout_add_seconds(5, check)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

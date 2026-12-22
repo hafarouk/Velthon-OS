@@ -177,40 +177,69 @@ def touch_event():
     return ""
 
 
-GESTURES = [
-    # like an Android tablet: swipe down from the top for notifications and quick settings, in from the left or
-    # right edge to go back, up from the bottom for all apps
-    "1,UD,T,*,R,swaync-client -op",
-    "1,UD,TL,*,R,swaync-client -op",
-    "1,UD,TR,*,R,swaync-client -op",
-    "1,LR,L,*,R,wtype -M alt -k Left -m alt",
-    "1,RL,R,*,R,wtype -M alt -k Left -m alt",
-    "1,DU,B,*,R,velthon-launchpad",
-]
-
-
 def gestures(on):
-    """Edge swipes in tablet mode (lisgd reads the touchscreen; nothing runs in PC mode)."""
-    running = subprocess.run(["pgrep", "-x", "lisgd"], capture_output=True).returncode == 0
+    """Android-tablet swipes in tablet mode (edges.py: invisible strips along the edges take swipes that start there,
+    so the app underneath never gets them). Nothing runs in PC mode."""
+    running = subprocess.run(["pgrep", "-f", "velthon/edges.py"], capture_output=True).returncode == 0
     if on and not running:
-        dev = touch_event()
-        if dev and subprocess.run(["which", "lisgd"], capture_output=True).returncode == 0:
-            args = ["lisgd", "-d", dev, "-t", "120", "-m", "1200"]
-            try:                                     # the screen's size in pixels, so the edges are the real edges
-                import json
-                out = json.loads(subprocess.run(["wlr-randr", "--json"], capture_output=True, text=True,
-                                                timeout=3).stdout)
-                o = next(o for o in out if o.get("enabled"))
-                m = next(m for m in o["modes"] if m.get("current"))
-                w, h = (m["height"], m["width"]) if o.get("transform") in ("90", "270") else (m["width"], m["height"])
-                args += ["-w", str(w), "-h", str(h)]
-            except Exception:
-                pass
-            for g in GESTURES:
-                args += ["-g", g]
-            subprocess.Popen(args, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.Popen(["python3", "/usr/lib/velthon/velthon/edges.py"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif not on and running:
-        subprocess.run(["pkill", "-x", "lisgd"], capture_output=True)
+        subprocess.run(["pkill", "-f", "velthon/edges.py"], capture_output=True)
+    shade(on)
+
+
+def shade(on):
+    """The pull-down panel: in tablet mode wide across the top like an Android tablet's, with the quick tiles
+    (Wi-Fi, Bluetooth, night light, screen rotation lock, tablet/PC mode, screenshot, lock, settings…), volume and
+    brightness, then the notifications. PC mode keeps the menu bar's Control Center."""
+    import json
+    conf = os.path.join(os.path.expanduser("~"), ".config", "velthon", "swaync.json")
+    had = os.path.exists(conf)
+    if on:
+        try:
+            c = json.load(open("/etc/velthon/swaync/config.json"))
+        except (OSError, ValueError):
+            return
+        try:
+            w = Gdk_width()
+        except Exception:
+            w = 1280
+        c.update({"positionX": "center", "control-center-width": max(360, min(760, w - 24)),
+                  "control-center-margin-top": 0, "control-center-margin-right": 0,
+                  "control-center-margin-left": 0, "notification-window-width": min(560, w - 24)})
+        c["widget-config"]["title"]["text"] = "Quick settings"
+        acts = c["widget-config"]["buttons-grid"]["actions"]
+        acts[3:3] = [
+            {"label": "\uf01e", "type": "toggle",
+             "command": "sh -c 'python3 /usr/lib/velthon/velthon/tablet.py --rotation-lock \"$SWAYNC_TOGGLE_STATE\"'",
+             "update-command": "sh -c 'python3 /usr/lib/velthon/velthon/tablet.py --rotation-lock-state'"},
+            {"label": "\uf10a", "type": "toggle",
+             "command": "sh -c '[ \"$SWAYNC_TOGGLE_STATE\" = true ] && m=tablet || m=pc; swaync-client -cp; "
+                        "python3 /usr/lib/velthon/velthon/tablet.py --set $m'",
+             "update-command": "sh -c 'echo true'"},
+        ]
+        new = json.dumps(c, indent=2, ensure_ascii=False)
+        if had and open(conf).read() == new:
+            return
+        os.makedirs(os.path.dirname(conf), exist_ok=True)
+        open(conf, "w").write(new)
+    elif had:
+        os.remove(conf)
+    else:
+        return
+    subprocess.run(["pkill", "-x", "swaync"], capture_output=True)
+    time.sleep(0.3)
+    css = os.path.join(os.path.expanduser("~"), ".config", "velthon", "swaync.css")
+    subprocess.Popen(["swaync", "-c", conf if on else "/etc/velthon/swaync/config.json", "-s", css],
+                     start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def Gdk_width():
+    from gi.repository import Gdk
+    d = Gdk.Display.get_default()
+    g = d.get_monitor(0).get_geometry()
+    return g.width
 
 
 def keyboard(on):
@@ -242,7 +271,7 @@ def rotate_loop():
     out = None
     for line in p.stdout:
         m = re.search(r"orientation changed: (\S+)|Accelerometer orientation: (\S+)", line)
-        if not m or not C.settings().get("tablet_active"):
+        if not m or not C.settings().get("tablet_active") or C.settings().get("rotation_lock"):
             continue
         o = m.group(1) or m.group(2)
         if o not in turn:
@@ -274,6 +303,15 @@ if __name__ == "__main__":
         print("yes" if capable() else "no")
     elif "--pen" in sys.argv:
         print(pen() or "none")
+    elif "--set" in sys.argv:              # --set tablet|pc|auto (the tile in the pull-down panel, Settings)
+        m = sys.argv[sys.argv.index("--set") + 1] if len(sys.argv) > sys.argv.index("--set") + 1 else "auto"
+        C.save(device_mode=m if m in ("tablet", "pc", "auto") else "auto")
+        if subprocess.run(["pgrep", "-f", "tablet.py --watch"], capture_output=True).returncode != 0:
+            apply()
+    elif "--rotation-lock" in sys.argv:    # --rotation-lock true|false
+        C.save(rotation_lock=sys.argv[-1] == "true")
+    elif "--rotation-lock-state" in sys.argv:
+        print("true" if C.settings().get("rotation_lock") else "false")
     elif "--watch" in sys.argv:
         watch()
     else:

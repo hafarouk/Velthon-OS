@@ -542,8 +542,11 @@ command -v xournalpp >/dev/null && log "OK pen notes app installed" || log "FAIL
 # a damaged start-up file can never leave the laptop unable to start
 [ -x /usr/lib/velthon/velthon-initramfs ] && [ -x /etc/grub.d/42_velthon_safe ] && [ -x /etc/grub.d/01_velthon_failsafe ] && sh -n /usr/lib/velthon/velthon-initramfs && log "OK start-up file rebuilds are checked, with a safe-start entry" || log "FAIL safe start-up rebuilds"
 systemctl is-enabled velthon-boot-ok.service >/dev/null 2>&1 && log "OK safe-start mark cleared after a good start" || log "FAIL velthon-boot-ok not enabled"
-command -v lisgd >/dev/null && log "OK tablet edge swipes (lisgd) installed" || log "FAIL lisgd missing"
-python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import tablet; g=tablet.GESTURES; assert any('UD,T' in x for x in g) and any('LR,L' in x for x in g)" && log "OK tablet gestures: top swipe, edge back" || log "FAIL tablet gestures"
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); import importlib.util as u; s=u.spec_from_file_location('e','/usr/lib/velthon/velthon/edges.py'); m=u.module_from_spec(s); s.loader.exec_module(m); assert m.PULL > 0 and set(m.EDGE) == {'top','bottom','left','right'}" && log "OK tablet edge swipes: top panel, bottom apps, sides back" || log "FAIL tablet edge swipes"
+# the edge strips start, cover the four edges, and stop again (run here even on a PC without a touchscreen)
+python3 /usr/lib/velthon/velthon/edges.py >/dev/null 2>$O/edges.log & ep=$!; sleep 3
+kill -0 $ep 2>/dev/null && log "OK tablet edge strips run" || { log "FAIL tablet edge strips"; tail -5 $O/edges.log >> $O/report.txt; }
+kill $ep 2>/dev/null
 # text on the theme colour is dark on gold (and light colours), never white on gold
 I=$(PYTHONPATH=/usr/lib/velthon python3 -c '
 from velthon import common as C

@@ -39,7 +39,7 @@ nftables unattended-upgrades apparmor
 # --- VELTHON AI: read answers aloud, read PDFs
 espeak-ng poppler-utils
 # tablet mode: on-screen keyboard (layer-shell, light) and screen rotation (iio-sensor-proxy above)
-wvkbd squeekboard lisgd
+wvkbd squeekboard
 # pen: handwritten notes and drawing with palm rejection
 xournalpp
 # My Desktop AI shows its page inside the panel (no password question to install it later)

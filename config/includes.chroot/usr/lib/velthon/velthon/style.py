@@ -213,8 +213,11 @@ if os.path.exists(rc):
     if 'key="C-A-W-F12"' not in x and "<keyboard>" in x:
         x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="C-A-W-F12"><action name="ToggleMaximize"/></keybind>', 1)
     # tablet mode: every app opens full screen (a rule VELTHON adds and takes away again)
-    tab_rule = '<windowRule identifier="*" type="normal"><action name="Maximize"/></windowRule><!--velthon-tablet-->'
-    x = x.replace(tab_rule, "")
+    # and without title bars, as on an Android tablet (apps are switched and closed in the open-apps view)
+    old_rule = '<windowRule identifier="*" type="normal"><action name="Maximize"/></windowRule><!--velthon-tablet-->'
+    tab_rule = ('<windowRule identifier="*" type="normal" serverDecoration="no"><action name="Maximize"/>'
+                '</windowRule><!--velthon-tablet-->')
+    x = x.replace(old_rule, "").replace(tab_rule, "")
     if C.settings().get("tablet_active") and "<windowRules>" in x:
         x = x.replace("<windowRules>", "<windowRules>\n    " + tab_rule, 1)
     elif C.settings().get("tablet_active") and "</labwc_config>" in x:
