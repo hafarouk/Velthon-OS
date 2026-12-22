@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -1175,6 +1176,11 @@ _OSK = {"t": 0}
 def _osk(show):
     _OSK["t"] = 0
     try:
+        with open(os.path.expanduser("~/.cache/velthon/osk-calls.log"), "a") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {os.path.basename(sys.argv[0])} {'show' if show else 'hide'}\n")
+    except Exception:
+        pass
+    try:
         subprocess.Popen(["velthon-keyboard", "show" if show else "hide"], stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:
@@ -1191,9 +1197,16 @@ def _osk_focus(*args):
         _OSK["t"] = 0
     if widget.has_focus():
         _osk(True)
-    else:   # a moment later, in case the focus only moved to another text box
-        _OSK["t"] = GLib.timeout_add(350, lambda: _osk(False) if not isinstance(
-            (widget.get_toplevel().get_focus() if widget.get_toplevel() else None), Gtk.Entry) else False)
+    else:
+        # a moment later, and only if the focus moved inside this same window to something that isn't a text box
+        # (another window taking the focus decides for itself)
+        def later():
+            top = widget.get_toplevel()
+            if top is not None and top.is_active() and not isinstance(top.get_focus(), Gtk.Entry):
+                _osk(False)
+            _OSK["t"] = 0
+            return False
+        _OSK["t"] = GLib.timeout_add(350, later)
     return True
 
 
@@ -1207,8 +1220,8 @@ def _osk_window_focus(*args):
                     GLib.source_remove(_OSK["t"])
                     _OSK["t"] = 0
                 _osk(True)
-            elif _OSK["t"] == 0:
-                _OSK["t"] = GLib.timeout_add(350, lambda: _osk(False))
+            # (hiding is left to the text box losing the focus: another app's window moving its own focus, such
+            #  as the home screen, must never take the keyboard away from the box you're typing in)
     except Exception:
         pass
     return True
@@ -1239,6 +1252,32 @@ def _osk_shown_window(*args):
 
 
 _osk_hooks()
+
+
+def _osk_entry_init(orig):
+    """Every text box made in a VELTHON app tells the on-screen keyboard when it gets or loses the finger's focus."""
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        try:
+            self.connect("focus-in-event", _osk_focus)
+            self.connect("focus-out-event", _osk_focus)
+            self.connect("button-release-event", _osk_focus)
+
+            def mapped(w):
+                if w.is_focus() and settings().get("tablet_active") and w.get_editable():
+                    GLib.timeout_add(250, lambda: _osk(True))
+            self.connect("map", mapped)
+
+            def unmapped(w):            # the window with the box closed (Search done): the keyboard goes too
+                if w.is_focus() and settings().get("tablet_active"):
+                    _osk(False)
+            self.connect("unmap", unmapped)
+        except Exception:
+            pass
+    return init
+
+
+Gtk.Entry.__init__ = _osk_entry_init(Gtk.Entry.__init__)
 try:
     from gi.repository import GObject as _GO
     _GO.add_emission_hook(Gtk.Window, "map-event", _osk_shown_window)
