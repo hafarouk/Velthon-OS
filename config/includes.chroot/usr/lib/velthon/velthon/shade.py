@@ -203,23 +203,18 @@ class Shade(Gtk.Window):
         panel.pack_start(grid, False, False, 0)
         GLib.idle_add(self.refresh_tiles)
 
-        # brightness and volume
-        try:
-            cur, mx = int(out("brightnessctl", "g") or 0), int(out("brightnessctl", "m") or 0)
-            bval = round(cur * 100 / mx) if mx else None
-        except ValueError:
-            bval = None
-        if bval is not None:
-            panel.pack_start(self.slider("display-brightness-symbolic", bval,
-                                         lambda v: run("brightnessctl", "-q", "s", f"{max(5, v)}%")), False, False, 0)
-        m = re.search(r"([\d.]+)", out("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"))
-        vval = int(float(m.group(1)) * 100) if m else 50
-        panel.pack_start(self.slider("audio-volume-high-symbolic", vval,
-                                     lambda v: run("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v}%")), False, False, 0)
+        # brightness and volume (their levels are read off the screen's thread and fill in a moment later)
+        self.bright = self.slider("display-brightness-symbolic", 50,
+                                  lambda v: run("brightnessctl", "-q", "s", f"{max(5, v)}%"))
+        self.bright.set_no_show_all(True)
+        panel.pack_start(self.bright, False, False, 0)
+        self.vol = self.slider("audio-volume-high-symbolic", 50,
+                               lambda v: run("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{v}%"))
+        panel.pack_start(self.vol, False, False, 0)
 
         # notifications (VELTHON's notification list opens from here, or swipe down from the top left)
-        n = out("swaync-client", "-c").strip()
-        nb = Gtk.Button(label=(f"Notifications  ·  {n}" if n and n != "0" else "No new notifications"))
+        nb = Gtk.Button(label="Notifications")
+        self.nb = nb
         nb.get_style_context().add_class("sh-notes")
         nb.connect("clicked", lambda *_: (self.close_now(), run("swaync-client", "-op")))
         panel.pack_start(nb, False, False, 0)
@@ -237,10 +232,37 @@ class Shade(Gtk.Window):
 
         self.add(ev)
         self.show_all()
+        import threading
+        threading.Thread(target=self.read_levels, daemon=True).start()
         # slides down from the top
         self.slide = -40
         self.follow(self.slide)
         GLib.timeout_add(12, self.slide_in)
+
+    def read_levels(self):
+        try:
+            cur, mx = int(out("brightnessctl", "g") or 0), int(out("brightnessctl", "m") or 0)
+            bval = round(cur * 100 / mx) if mx else None
+        except ValueError:
+            bval = None
+        m = re.search(r"([\d.]+)", out("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"))
+        vval = int(float(m.group(1)) * 100) if m else None
+        n = out("swaync-client", "-c").strip()
+
+        def apply():
+            if bval is not None:
+                self.bright.sc.handler_block(self.bright.hid)
+                self.bright.sc.set_value(bval)
+                self.bright.sc.handler_unblock(self.bright.hid)
+                self.bright.set_no_show_all(False)
+                self.bright.show_all()
+            if vval is not None:
+                self.vol.sc.handler_block(self.vol.hid)
+                self.vol.sc.set_value(vval)
+                self.vol.sc.handler_unblock(self.vol.hid)
+            self.nb.set_label(f"Notifications  ·  {n}" if n and n != "0" else "No new notifications")
+            return False
+        GLib.idle_add(apply)
 
     def slide_in(self):
         self.slide = min(0, self.slide + 8)
@@ -259,14 +281,26 @@ class Shade(Gtk.Window):
         return True
 
     def refresh_tiles(self):
-        for key, (b, state) in self.tiles.items():
-            if state is None:
-                continue
-            try:
-                on = bool(state())
-            except Exception:
-                on = False
-            ctx = b.get_style_context()
+        """Reads each tile's state off the screen's thread (Bluetooth or Wi-Fi can take a moment to answer), so the
+        panel opens at once and the tiles light up as their answers come in."""
+        import threading
+
+        def work():
+            res = {}
+            for key, (b, state) in list(self.tiles.items()):
+                if state is None:
+                    continue
+                try:
+                    res[key] = bool(state())
+                except Exception:
+                    res[key] = False
+            GLib.idle_add(self.paint_tiles, res)
+        threading.Thread(target=work, daemon=True).start()
+        return False
+
+    def paint_tiles(self, res):
+        for key, on in res.items():
+            ctx = self.tiles[key][0].get_style_context()
             ctx.add_class("on") if on else ctx.remove_class("on")
         return False
 
@@ -298,7 +332,8 @@ class Shade(Gtk.Window):
             if pend["t"]:
                 GLib.source_remove(pend["t"])
             pend["t"] = GLib.timeout_add(60, lambda: (setter(int(s.get_value())), pend.update(t=0), False)[2])
-        sc.connect("value-changed", changed)
+        row.hid = sc.connect("value-changed", changed)
+        row.sc = sc
         row.pack_start(sc, True, True, 0)
         return row
 

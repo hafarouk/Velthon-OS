@@ -236,28 +236,54 @@ def tablet_look(aid, title):
 
 
 class Windows:
-    """Every app window in tablet style: the ones already open when tablet mode starts, and each new one."""
+    """Every app window in tablet style: the ones already open when tablet mode starts, and each new one.
+    Windows are counted per app, not by title: a title that changes (a browser tab, a terminal) is not a new
+    window, so nothing is ever re-focused or resized while you use it."""
     def __init__(self):
-        self.seen = set()
-        # first pass once the Dock has moved above the navigation bar (tablet.py restarts it), then every 0.7 s
-        GLib.timeout_add(3600, lambda: (self.tick(first=True), GLib.timeout_add(700, self.tick), False)[2])
+        self.count = None
+        # first pass once the Dock has moved above the navigation bar (tablet.py restarts it), then every 1.5 s
+        self.busy = False
+        GLib.timeout_add(3600, lambda: (self.kick(), GLib.timeout_add(1500, self.kick), False)[2])
 
-    def tick(self, first=False):
-        now = set(toplevels())
-        new = [w for w in now if w not in self.seen and not w[0].startswith("velthon-edges")]
-        if new:
+    def kick(self):
+        """Off the screen's thread, so swipes and taps never wait for it."""
+        if not self.busy:
+            import threading
+            self.busy = True
+
+            def work():
+                try:
+                    self.tick()
+                finally:
+                    self.busy = False
+            threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def tick(self):
+        from collections import Counter
+        wins = [w for w in toplevels() if not w[0].startswith("velthon-edges")]
+        now = Counter(aid for aid, _t in wins)
+        if self.count is None:
+            todo = wins                                            # tablet mode just started: all of them
+        else:
+            todo = []
+            for aid, n in now.items():
+                extra = n - self.count.get(aid, 0)
+                if extra > 0:                                      # a new window of this app: the newest is focused
+                    todo += [w for w in wins if w[0] == aid][-extra:]
+        self.count = now
+        if todo:
             try:
                 act = subprocess.run(["wlrctl", "toplevel", "list", "state:active"], capture_output=True, text=True,
                                      timeout=2).stdout.splitlines()
             except Exception:
                 act = []
-            for aid, title in new:
+            for aid, title in todo:
                 tablet_look(aid, title)
-            if first and act:                      # the app you were in stays in front
+            if act:                                                # the app you were in stays in front
                 aid, _s, title = act[0].partition(": ")
                 subprocess.run(["wlrctl", "toplevel", "focus", f"app_id:{aid}"] + ([f"title:{title}"] if title else []),
-                               capture_output=True)
-        self.seen = now
+                               capture_output=True, timeout=3)
         return True
 
 

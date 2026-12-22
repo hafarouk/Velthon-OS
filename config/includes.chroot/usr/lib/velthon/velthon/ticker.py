@@ -91,7 +91,8 @@ class Ticker(Gtk.Window):
             self.text = self.own
         self.speed = SPEEDS.get(s.get("ticker_speed", "normal"), 50)
         self.rgba = colour(s.get("ticker_color", "accent"))
-        self.on = s.get("ticker_on", True) and C.top_bar_wanted(s)     # lives in the top bar
+        # lives in the top bar; never in tablet mode (a tablet top bar is calm: time and status only)
+        self.on = s.get("ticker_on", True) and C.top_bar_wanted(s) and not s.get("tablet_active")
         self.text_w = 0
         try:
             self.mtime = os.path.getmtime(SETTINGS_FILE)
