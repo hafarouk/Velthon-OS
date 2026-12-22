@@ -786,15 +786,28 @@ python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon impo
 qwerty='10000000000000000 0 0 0 0 0 fffffffffffffffe'          # a keyboard (letters, space…)
 btns='4000000000000 0'                                         # power and volume buttons only
 assert T.has_letters(qwerty) and not T.has_letters(btns)" && log "OK keyboard detection: letter keys, not buttons" || log "FAIL keyboard detection"
-swaync-client -op >/dev/null 2>&1; shot 71_tablet_quick_settings 3; swaync-client -cp >/dev/null 2>&1; sleep 1
+pgrep -f "launchpad.py --direct --home" >/dev/null && log "OK tablet mode: the app grid is the home screen" || log "FAIL tablet mode: no home screen grid"
+wtype -k Escape 2>/dev/null; python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); import importlib.util as u
+s=u.spec_from_file_location('e','/usr/lib/velthon/velthon/edges.py'); m=u.module_from_spec(s); s.loader.exec_module(m); m.home()" 2>>$O/tablet-mode.log
+shot 70b_tablet_home_screen 3
+python3 /usr/lib/velthon/velthon/shade.py >$O/tablet-shade.log 2>&1 & shot 71_tablet_control_center 3
+pgrep -f velthon/shade.py >/dev/null && log "OK Control Center opens" || { log "FAIL Control Center"; tail -5 $O/tablet-shade.log >> $O/report.txt; }
+pkill -f velthon/shade.py; sleep 1
+swaync-client -op >/dev/null 2>&1; shot 71b_tablet_notifications 3; swaync-client -cp >/dev/null 2>&1; sleep 1
+python3 /usr/lib/velthon/velthon/edgepanel.py >$O/tablet-edge.log 2>&1 & shot 76_tablet_edge_panel 3
+pgrep -f velthon/edgepanel.py >/dev/null && log "OK edge panel opens" || { log "FAIL edge panel"; tail -5 $O/tablet-edge.log >> $O/report.txt; }
+pkill -f velthon/edgepanel.py; sleep 1
 velthon-settings >/dev/null 2>$O/tablet-settings.log & shot 72_tablet_settings 8
 velthon-keyboard show >/dev/null 2>&1; shot 73_tablet_keyboard 4; velthon-keyboard hide >/dev/null 2>&1; sleep 1
 velthon-spaces >/dev/null 2>$O/tablet-spaces.log & shot 74_tablet_open_apps 4; pkill -f velthon/spaces.py; sleep 1
 grep -q "velthon-settings" $O/tablet-spaces.log 2>/dev/null; python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); sys.argv=['x']
 from velthon import spaces; ids=[a for a,_t in spaces.windows()]; sys.exit(0 if any('settings' in a for a in ids) else 1)" \
   && log "OK open apps lists VELTHON's own apps too (Settings, Help…) so they can be closed" || log "FAIL Settings missing from open apps"
-pkill -f velthon/settings.py; sleep 1
-velthon-launchpad >/dev/null 2>$O/tablet-launchpad.log & shot 75_tablet_all_apps 5; pkill -f velthon/launchpad.py; sleep 1
+thunar >/dev/null 2>&1 & sleep 4
+velthon-spaces --split >/dev/null 2>>$O/tablet-spaces.log & shot 77_tablet_split_pick 4; pkill -f velthon/spaces.py; sleep 1
+pkill -f velthon/settings.py; pkill -x thunar; sleep 1
+grep -q Traceback $O/tablet-shade.log $O/tablet-edge.log $O/tablet-spaces.log 2>/dev/null && { log "FAIL tablet panel error"; tail -6 $O/tablet-shade.log $O/tablet-edge.log $O/tablet-spaces.log >> $O/report.txt; } || true
+grep -q 'mouseEmulation="yes"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && log "OK touch taps act as clicks everywhere" || log "FAIL touch mouse emulation missing"
 python3 /usr/lib/velthon/velthon/tablet.py --set auto >>$O/tablet-mode.log 2>&1; sleep 6
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import common as C; sys.exit(1 if C.settings().get('tablet_active') else 0)" \
   && log "OK back to PC mode" || log "FAIL PC mode didn't come back"

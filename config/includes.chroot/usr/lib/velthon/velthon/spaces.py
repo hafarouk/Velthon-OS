@@ -3,6 +3,7 @@ Opened with the Chromebook Overview key (or Search+W)."""
 import os
 import subprocess
 import sys
+import time
 
 import gi
 
@@ -72,12 +73,15 @@ class Spaces(Gtk.Window):
         .sp-all {{ background: alpha(#FFFFFF, 0.14); color: #FFFFFF; border-radius: 999px; padding: 10px 22px; border: none; font-size: 14px; }}
         """)
         self.tablet = bool(C.settings().get("tablet_active"))
+        self.split = 1 if "--split" in sys.argv else 0      # split screen: 1 = choose the left app, 2 = the right one
         self.connect("draw", self.paint)
         self.connect("key-press-event", lambda w, e: e.keyval == Gdk.KEY_Escape and Gtk.main_quit())
         self.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
         self.connect("button-release-event", lambda *_: Gtk.main_quit())     # a tap on the empty space goes back
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
-        head = Gtk.Label(label="Open windows")
+        head = Gtk.Label(label="Split screen: tap the app for the left side" if self.split else
+                         ("Open apps" if self.tablet else "Open windows"))
+        self.head = head
         head.get_style_context().add_class("sp-head")
         box.pack_start(head, False, False, 0)
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, column_spacing=18, row_spacing=18,
@@ -119,6 +123,12 @@ class Spaces(Gtk.Window):
             ev.get_parent().destroy() if isinstance(ev.get_parent(), Gtk.FlowBoxChild) else ev.destroy()
             return True
         x.connect("clicked", close)
+        if self.tablet and not self.split:
+            sp = Gtk.Button(label="\u2AFF")        # split screen with this app on the left
+            sp.set_tooltip_text("Split screen")
+            sp.get_style_context().add_class("sp-x")
+            sp.connect("clicked", lambda *_: self.pick(aid, title, start=True))
+            top.pack_start(sp, False, False, 0)
         top.pack_end(x, False, False, 0)
         v.pack_start(top, False, False, 0)
         v.pack_start(Gtk.Image.new_from_pixbuf(C.icon(a if a else aid, 56)), True, True, 0)
@@ -146,6 +156,9 @@ class Spaces(Gtk.Window):
             if dy < -90 and abs(dy) > abs(dx):
                 close()
             elif abs(dx) < 12 and abs(dy) < 12:
+                if self.split:
+                    self.pick(aid, title)
+                    return True
                 subprocess.run(["wlrctl", "toplevel", "focus", f"app_id:{aid}", f"title:{title}"])
                 Gtk.main_quit()
             return True
@@ -155,6 +168,26 @@ class Spaces(Gtk.Window):
         ev.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
         ev.connect("button-release-event", lambda *_: True)       # not a tap on the empty space
         return ev
+
+    def pick(self, aid, title, start=False):
+        """Split screen: the first app picked takes the left half, the second the right half (as on an iPad)."""
+        side = "F8" if (start or self.split == 1) else "F9"
+        m = [f"app_id:{aid}"] + ([f"title:{title}"] if title else [])
+        self.hide()                       # the app, not this view, gets the window keys
+
+        def act():
+            subprocess.run(["wlrctl", "toplevel", "focus", *m], capture_output=True)
+            time.sleep(0.12)
+            subprocess.run(["wtype", "-M", "ctrl", "-M", "alt", "-M", "logo", "-k", side, "-m", "logo", "-m", "alt",
+                            "-m", "ctrl"], capture_output=True)
+            if side == "F8":
+                self.split = 2
+                self.head.set_text("Split screen: now tap the app for the right side")
+                GLib.timeout_add(250, lambda: (self.show_all(), False)[1])
+            else:
+                Gtk.main_quit()
+            return False
+        GLib.timeout_add(120, act)
 
     def paint(self, w, cr):
         cr.set_source_rgba(0, 0, 0, 0.72)

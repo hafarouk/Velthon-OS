@@ -3,9 +3,10 @@
 Thin invisible strips along the screen edges take touches that start at an edge, so the app underneath never sees
 them (no accidental taps or drags in the app):
 
-  top edge, swipe down        notifications and quick settings (Wi-Fi, Bluetooth, volume, brightness, mode…)
-  bottom edge, swipe up       all apps
-  bottom edge, swipe up and   the open apps, to pick one (as when you stop half-way on Android)
+  top edge, right side        Control Center (shade.py: tiles, brightness, volume, notifications)
+  top edge, left / middle     notifications
+  bottom, swipe up            Home (as the VELTHON launcher)
+  bottom, long swipe up, or   the open apps, to switch, close or split the screen
     stop half-way
   left or right edge,         back
     swipe inwards
@@ -31,6 +32,7 @@ GLib.set_prgname("velthon-edges")
 
 EDGE = {"top": 22, "bottom": 22, "left": 22, "right": 22}     # strip thickness, in screen points (a finger)
 PULL = 44          # how far a swipe must travel to count
+LONG = 240         # a long swipe up from the bottom: the open apps
 HOLD = 0.28        # seconds the finger rests half-way up for the open apps
 STILL = 10         # points the finger may wander while resting
 
@@ -56,14 +58,30 @@ def toplevels():
     return res
 
 
+def close_overlays():
+    """Close what's open on top: Control Center, the edge panel, All Apps, the open apps, the Start menu (never the
+    home screen). True if something was closed."""
+    closed = False
+    try:
+        out = subprocess.run(["pgrep", "-af", "velthon/(launchpad|spaces|startmenu|shade|edgepanel).py"],
+                             capture_output=True, text=True).stdout
+    except Exception:
+        out = ""
+    for line in out.splitlines():
+        pid, _s, cmd = line.partition(" ")
+        if "--home" in cmd or "--preload" in cmd:
+            continue
+        subprocess.run(["kill", pid], capture_output=True)
+        closed = True
+    return closed
+
+
 def home():
     """Home: every app steps aside (as on a tablet) and the home screen shows; on the home screen, All Apps."""
     run("swaync-client", "-cp")
-    for p in ("velthon/launchpad.py", "velthon/spaces.py", "velthon/startmenu.py"):
-        subprocess.run(["pkill", "-f", p], capture_output=True)
+    close_overlays()
     wins = toplevels()
     if not wins:
-        run("velthon-launchpad", "--direct")
         return
     for aid, title in wins:
         subprocess.run(["wlrctl", "toplevel", "minimize", f"app_id:{aid}", f"title:{title}"], capture_output=True)
@@ -77,9 +95,8 @@ def recents():
 def back():
     """Back: close what's open on top (the notification panel, All Apps, the open-apps view), else Alt+Left."""
     run("swaync-client", "-cp")
-    for p in ("velthon/launchpad.py", "velthon/spaces.py"):
-        if subprocess.run(["pkill", "-f", p], capture_output=True).returncode == 0:
-            return
+    if close_overlays():
+        return
     run("wtype", "-M", "alt", "-k", "Left", "-m", "alt")
 
 
@@ -154,8 +171,8 @@ class Strip(Gtk.Window):
         if abs(x - self.anchor[0]) > STILL or abs(y - self.anchor[1]) > STILL:
             self.anchor, self.anchor_t = (x, y), now
         if self.side == "top" and self.travel(x, y) > PULL:
-            self.done = True                       # the panel follows the finger down at once, as on Android
-            run("swaync-client", "-op")
+            self.done = True                       # opens at once, as on a tablet
+            self.top_panel()
 
     def watch_hold(self):
         """Bottom edge: the finger resting half-way up opens the open apps."""
@@ -172,15 +189,35 @@ class Strip(Gtk.Window):
         if self.start is None:
             return
         d = self.travel(x, y)
+        st = self.start
         done, self.start = self.done, None
         if done or cancel or d < PULL:
             return
         if self.side == "top":
-            run("swaync-client", "-op")
+            self.start = st
+            self.top_panel()
+            self.start = None
         elif self.side == "bottom":
-            run("velthon-launchpad")
+            # as the VELTHON launcher: swipe up = Home, a long swipe up = open apps (resting half-way does it too)
+            if d > LONG:
+                recents()
+            else:
+                home()
         else:
             back()
+
+    def top_panel(self):
+        """From the top right: Control Center; from the top left or middle: notifications (as on an iPad)."""
+        sx = self.start[0] if self.start else 0
+        try:
+            w = Gdk.Display.get_default().get_monitor(0).get_geometry().width
+        except Exception:
+            w = 1280
+        run("swaync-client", "-cp")
+        if sx >= w * 0.6:
+            run("python3", "/usr/lib/velthon/velthon/shade.py")
+        else:
+            run("swaync-client", "-op")
 
 
 TABLET_KEY = ["wtype", "-M", "ctrl", "-M", "alt", "-M", "logo", "-k", "F11", "-m", "logo", "-m", "alt", "-m", "ctrl"]
@@ -217,6 +254,56 @@ class Windows:
                 subprocess.run(["wlrctl", "toplevel", "focus", f"app_id:{aid}"] + ([f"title:{title}"] if title else []),
                                capture_output=True)
         self.seen = now
+        return True
+
+
+class Tab(Gtk.Window):
+    """The gold tab on the right edge (as on the VELTHON launcher): tap or swipe it left for the edge panel."""
+    def __init__(self):
+        super().__init__()
+        vis = self.get_screen().get_rgba_visual()
+        if vis:
+            self.set_visual(vis)
+        self.set_app_paintable(True)
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_namespace(self, "velthon-edges")
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+        try:
+            h = Gdk.Display.get_default().get_monitor(0).get_geometry().height
+        except Exception:
+            h = 800
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, int(h * 0.28))
+        self.set_size_request(16, 96)
+        self.accent = C.rgb01(C.theme()["accent"])
+        self.connect("draw", self.draw)
+        self.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.TOUCH_MASK)
+        self.connect("button-release-event", lambda *_: run("python3", "/usr/lib/velthon/velthon/edgepanel.py") or True)
+        self.connect("touch-event", self.on_touch)
+        self.show_all()
+
+    def on_touch(self, _w, e):
+        if e.type == Gdk.EventType.TOUCH_END:
+            run("python3", "/usr/lib/velthon/velthon/edgepanel.py")
+        return True
+
+    def draw(self, _w, cr):
+        cr.set_operator(0)
+        cr.paint()
+        cr.set_operator(2)
+        r, g, b = self.accent[:3]
+        cr.set_source_rgba(r, g, b, 0.75)
+        x, y, w, hh, rad = 8, 4, 7, 88, 3.5
+        cr.new_sub_path()
+        import math
+        cr.arc(x + w - rad, y + rad, rad, -math.pi / 2, 0)
+        cr.arc(x + w - rad, y + hh - rad, rad, 0, math.pi / 2)
+        cr.arc(x + rad, y + hh - rad, rad, math.pi / 2, math.pi)
+        cr.arc(x + rad, y + rad, rad, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+        cr.fill()
         return True
 
 
@@ -273,6 +360,7 @@ def main():
     for side in ("top", "left", "right"):
         Strip(side)
     NavBar()
+    Tab()
     Windows()
     # tablet mode ended (tablet.py stops this with a signal; this is the fallback)
     def check():

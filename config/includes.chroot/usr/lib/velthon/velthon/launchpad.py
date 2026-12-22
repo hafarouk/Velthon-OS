@@ -39,11 +39,14 @@ class AllApps(Gtk.Window):
             self.set_visual(vis)
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_namespace(self, "velthon-launchpad")
-        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
-        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        # tablet mode's home screen (--home): the app grid on the wallpaper, under every app, as on an iPad
+        self.home = HOME
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.BOTTOM if HOME else GtkLayerShell.Layer.OVERLAY)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND if HOME else
+                                        GtkLayerShell.KeyboardMode.EXCLUSIVE)
         for e in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
             GtkLayerShell.set_anchor(self, e, True)
-        GtkLayerShell.set_exclusive_zone(self, -1)
+        GtkLayerShell.set_exclusive_zone(self, 0 if HOME else -1)       # the home grid stays clear of the bars
         t = C.theme()
         C.apply_css(f"""
         window, window.background {{ background-color: transparent; }}
@@ -72,7 +75,7 @@ class AllApps(Gtk.Window):
         flowboxchild {{ border-radius: 22px; padding: 12px 8px; min-width: {FOLDER + 16}px; }}
         flowboxchild:hover, flowboxchild:selected {{ background: alpha({t['accent']}, 0.14); }}
         """)
-        self.dim = C.rgb01(t["bg"]) + (1.0,)   # solid: nothing behind All Apps shows through
+        self.dim = C.rgb01(t["bg"]) + ((0.30,) if HOME else (1.0,))   # All Apps solid; the home grid on the wallpaper
         self.connect("draw", self.paint_bg)
         self.apps = C.all_apps()
         self.mode = "folders"
@@ -104,7 +107,8 @@ class AllApps(Gtk.Window):
         xb.set_margin_top(46)
         xb.set_margin_start(40)
         xb.connect("clicked", lambda *_: Gtk.main_quit())
-        ov.add_overlay(xb)
+        if not HOME:                       # the home screen is always there: nothing to close
+            ov.add_overlay(xb)
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         col.set_margin_top(48)
         col.set_margin_bottom(30)
@@ -211,13 +215,42 @@ class AllApps(Gtk.Window):
         col.pack_start(scroll, True, True, 0)
         self.render()
         self.show_all()
-        self.search.grab_focus()
+        if not HOME:
+            self.search.grab_focus()
         C.on_message(sock, lambda _m: Gtk.main_quit())
 
-    def paint_bg(self, _w, cr):
+    def paint_bg(self, w, cr):
         import cairo
         cr.set_operator(cairo.OPERATOR_SOURCE)
-        cr.set_source_rgba(*self.dim)
+        if self.home:
+            # the home screen shows the wallpaper itself (not the PC desktop's widgets under it), softly darkened
+            a = w.get_allocation()
+            k = max(1, w.get_scale_factor())
+            if getattr(self, "_wall", None) is None or self._wall_size != (a.width, a.height):
+                self._wall, self._wall_size = None, (a.width, a.height)
+                t = C.theme()
+                wp = C.settings().get("wallpaper") or t.get("wallpaper", "dusk")
+                f = C.wallpaper_file(wp) if not wp.startswith("#") else ""
+                if f and not os.path.exists(f):
+                    f = C.wallpaper_file(t.get("wallpaper", "dusk"))
+                try:
+                    from gi.repository import GdkPixbuf
+                    pb = GdkPixbuf.Pixbuf.new_from_file(f)
+                    sc = max(a.width * k / pb.get_width(), a.height * k / pb.get_height())
+                    pb = pb.scale_simple(int(pb.get_width() * sc), int(pb.get_height() * sc), GdkPixbuf.InterpType.BILINEAR)
+                    self._wall = pb
+                except Exception:
+                    self._wall = False
+            if self._wall:
+                cr.save()
+                cr.scale(1 / k, 1 / k)
+                Gdk.cairo_set_source_pixbuf(cr, self._wall, (a.width * k - self._wall.get_width()) / 2,
+                                            (a.height * k - self._wall.get_height()) / 2)
+                cr.paint()
+                cr.restore()
+                cr.set_operator(cairo.OPERATOR_OVER)
+        dim = self.dim if not self.home or self._wall else self.dim[:3] + (1.0,)
+        cr.set_source_rgba(*dim)
         cr.paint()
         cr.set_operator(cairo.OPERATOR_OVER)
         return False
@@ -692,13 +725,20 @@ def _borrow():
 _borrow()
 
 
+HOME = "--home" in sys.argv
+if HOME:
+    # the home screen never closes when an app is opened from it (it sits under the apps); tablet mode ends it
+    _quit = Gtk.main_quit
+    Gtk.main_quit = lambda *a: None
+
+
 def main():
     # Desk style (the Start menu) on a PC; in tablet mode always the full-screen app grid, as on a tablet
     if C.settings().get("apps_view", "phone") == "windows" and "--direct" not in sys.argv and \
             not C.settings().get("tablet_active"):
         from velthon import startmenu
         return startmenu.main()
-    sock = C.single_instance("launchpad")
+    sock = C.single_instance("launchpad-home" if HOME else "launchpad")
     if sock is None:       # already open → the running copy closes itself
         return
     AllApps(sock)

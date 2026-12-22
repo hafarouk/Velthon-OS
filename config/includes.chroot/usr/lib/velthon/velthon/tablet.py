@@ -212,11 +212,19 @@ def gestures(on):
     """Android-tablet swipes in tablet mode (edges.py: invisible strips along the edges take swipes that start there,
     so the app underneath never gets them). Nothing runs in PC mode."""
     running = subprocess.run(["pgrep", "-f", "velthon/edges.py"], capture_output=True).returncode == 0
+    home_on = subprocess.run(["pgrep", "-f", "launchpad.py --direct --home"], capture_output=True).returncode == 0
+    if on and not home_on:      # the home screen: the app grid on the wallpaper, under the apps (as on an iPad)
+        subprocess.Popen(["python3", "/usr/lib/velthon/velthon/launchpad.py", "--direct", "--home"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif not on and home_on:
+        subprocess.run(["pkill", "-f", "launchpad.py --direct --home"], capture_output=True)
     if on and not running:
         subprocess.Popen(["python3", "/usr/lib/velthon/velthon/edges.py"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif not on and running:
         subprocess.run(["pkill", "-f", "velthon/edges.py"], capture_output=True)
+        for p in ("velthon/shade.py", "velthon/edgepanel.py"):
+            subprocess.run(["pkill", "-f", p], capture_output=True)
         pc_look()
     shade(on)
 

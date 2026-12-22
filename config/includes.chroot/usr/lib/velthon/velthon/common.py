@@ -426,12 +426,33 @@ def _sync_gtk_look(t):
         pass
 
 
+_TS = []
+
+
+def has_touchscreen():
+    """A touchscreen is built in (a direct-touch input device with multi-touch positions)."""
+    if not _TS:
+        found = False
+        try:
+            for block in open("/proc/bus/input/devices").read().split("\n\n"):
+                m = re.search(r"B: PROP=([0-9a-f]+)", block)
+                if m and int(m.group(1), 16) & 0x2 and "B: ABS=" in block:
+                    found = True
+                    break
+        except OSError:
+            pass
+        _TS.append(found)
+    return _TS[0]
+
+
 def touch_right_click(widget, signal="button-press-event"):
     """Press and hold with a finger = right-click (as on a Windows tablet): the widget gets the same button-3 event
     a mouse right-click gives, so its own menu opens."""
     try:
         g = Gtk.GestureLongPress.new(widget)
-        g.set_touch_only(True)
+        # the screen turns taps into clicks (labwc mouse emulation), so a finger held down arrives as a held click:
+        # on PCs with a touchscreen, holding the click also counts
+        g.set_touch_only(not has_touchscreen())
         g.set_propagation_phase(Gtk.PropagationPhase.BUBBLE)
 
         # the menu opens when the finger lifts (opened while the finger is still down, the lift closed it again)

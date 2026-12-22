@@ -214,7 +214,9 @@ if os.path.exists(rc):
         x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="C-A-W-F12"><action name="ToggleMaximize"/></keybind>', 1)
     # keys only VELTHON presses: tablet look (no title bar, full screen) and PC look (title bar back) for a window
     for k, acts in (("C-A-W-F11", '<action name="SetDecorations" decorations="none"/><action name="Maximize"/>'),
-                    ("C-A-W-F10", '<action name="SetDecorations" decorations="full"/>')):
+                    ("C-A-W-F10", '<action name="SetDecorations" decorations="full"/>'),
+                    ("C-A-W-F8", '<action name="SnapToEdge" direction="left"/>'),     # split screen: left half
+                    ("C-A-W-F9", '<action name="SnapToEdge" direction="right"/>')):   # split screen: right half
         if f'key="{k}"' not in x and "<keyboard>" in x:
             x = x.replace("<keyboard>", f'<keyboard>\n    <keybind key="{k}">{acts}</keybind>', 1)
     # tablet mode: every app opens full screen (a rule VELTHON adds and takes away again)
@@ -227,6 +229,10 @@ if os.path.exists(rc):
         x = x.replace("<windowRules>", "<windowRules>\n    " + tab_rule, 1)
     elif C.settings().get("tablet_active") and "</labwc_config>" in x:
         x = x.replace("</labwc_config>", "  <windowRules>\n    " + tab_rule + "\n  </windowRules>\n</labwc_config>", 1)
+    # touchscreens: a tap is a click and a drag is a mouse drag, so every button, switch, menu and slider answers a
+    # finger the same way it answers the mouse (some apps and controls ignore raw touch)
+    if "<touch " not in x and "</labwc_config>" in x:
+        x = x.replace("</labwc_config>", '  <touch mouseEmulation="yes"/>\n</labwc_config>', 1)
     x = x.replace("<weight>bold</weight>", "")          # no bold window titles
     open(rc, "w").write(x)
 
@@ -240,6 +246,8 @@ try:
         # tablet mode: a keyboard button on the top bar shows and hides the on-screen keyboard; the bar is taller
         wb = wb.replace('"custom/search",', '"custom/keyboard",\n    "custom/search",', 1)
         wb = wb.replace('"height": 28,', '"height": 36,', 1)
+        # the control button opens the VELTHON Control Center (as the swipe down from the top right)
+        wb = wb.replace('"on-click": "swaync-client -t -sw",', '"on-click": "python3 /usr/lib/velthon/velthon/shade.py",', 1)
         wb = wb.rstrip().rstrip("}").rstrip() + (',\n  "custom/keyboard": {"format": "⌨", "tooltip-format": "On-screen keyboard", '
                                                  '"on-click": "velthon-keyboard"}\n}\n')
     # the VELTHON mark is always the official one (black and gold); on dark bars it sits on its own light tile
