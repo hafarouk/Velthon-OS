@@ -100,10 +100,10 @@ class Spaces(Gtk.Window):
             sh_ = 700
         sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.AUTOMATIC)
         sc.set_propagate_natural_height(True)
-        sc.set_max_content_height(int(sh_ * 0.62))
+        sc.set_max_content_height(int(sh_ * 0.52))
         sc.add(flow)
         box.pack_start(sc, False, False, 0)
-        if wins:
+        if wins and not self.split:
             allb = Gtk.Button(label="Close all")
             allb.get_style_context().add_class("sp-all")
             allb.set_halign(Gtk.Align.CENTER)

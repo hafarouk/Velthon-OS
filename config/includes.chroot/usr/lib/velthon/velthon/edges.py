@@ -229,14 +229,18 @@ def tablet_look(aid, title):
     if subprocess.run(["wlrctl", "toplevel", "focus", *m], capture_output=True, timeout=3).returncode == 0:
         time.sleep(0.05)
         subprocess.run(TABLET_KEY, capture_output=True, timeout=3)
+        # full size off and on once, so it fills exactly the room between the bars (they may have just moved)
+        for _ in range(2):
+            time.sleep(0.1)
+            subprocess.run([*TABLET_KEY[:8], "F12", *TABLET_KEY[9:]], capture_output=True, timeout=3)
 
 
 class Windows:
     """Every app window in tablet style: the ones already open when tablet mode starts, and each new one."""
     def __init__(self):
         self.seen = set()
-        self.tick(first=True)
-        GLib.timeout_add(700, self.tick)
+        # first pass once the Dock has moved above the navigation bar (tablet.py restarts it), then every 0.7 s
+        GLib.timeout_add(2600, lambda: (self.tick(first=True), GLib.timeout_add(700, self.tick), False)[2])
 
     def tick(self, first=False):
         now = set(toplevels())
