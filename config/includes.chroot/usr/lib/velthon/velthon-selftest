@@ -769,6 +769,25 @@ mkdir -p "$HOME/Documents"; echo hi > "$HOME/Documents/hover-test.txt"
 thunar "$HOME/Documents" >/dev/null 2>&1 & sleep 6
 wlrctl pointer move -2000 -2000 2>/dev/null; wlrctl pointer move 520 300 2>/dev/null; sleep 1; wlrctl pointer move 4 4 2>/dev/null
 shot 49_files_hover 3; pkill -x thunar; rm -f "$HOME/Documents/hover-test.txt"
+log "== tablet mode (how it looks)"
+# switched on by hand here (the test PC has no touchscreen), pictures of each part, then back to PC mode
+wtype -k Escape 2>/dev/null; sleep 1
+python3 /usr/lib/velthon/velthon/tablet.py --set tablet >$O/tablet-mode.log 2>&1; sleep 6
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import common as C; sys.exit(0 if C.settings().get('tablet_active') else 1)" \
+  && log "OK tablet mode turns on" || log "FAIL tablet mode didn't turn on"
+shot 70_tablet_home 3
+pgrep -f velthon/edges.py >/dev/null && log "OK tablet mode: edge swipes on" || log "FAIL tablet mode: edge swipes not running"
+swaync-client -op >/dev/null 2>&1; shot 71_tablet_quick_settings 3; swaync-client -cp >/dev/null 2>&1; sleep 1
+velthon-settings >/dev/null 2>$O/tablet-settings.log & shot 72_tablet_settings 8
+velthon-keyboard show >/dev/null 2>&1; shot 73_tablet_keyboard 4; velthon-keyboard hide >/dev/null 2>&1; sleep 1
+velthon-spaces >/dev/null 2>$O/tablet-spaces.log & shot 74_tablet_open_apps 4; pkill -f velthon/spaces.py; sleep 1
+pkill -f velthon/settings.py; sleep 1
+velthon-launchpad >/dev/null 2>$O/tablet-launchpad.log & shot 75_tablet_all_apps 5; pkill -f velthon/launchpad.py; sleep 1
+python3 /usr/lib/velthon/velthon/tablet.py --set auto >>$O/tablet-mode.log 2>&1; sleep 6
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import common as C; sys.exit(1 if C.settings().get('tablet_active') else 0)" \
+  && log "OK back to PC mode" || log "FAIL PC mode didn't come back"
+pgrep -f velthon/edges.py >/dev/null && log "FAIL edge swipes still running in PC mode" || true
+grep -q Traceback $O/tablet-mode.log $O/tablet-settings.log 2>/dev/null && { log "FAIL tablet mode error"; tail -8 $O/tablet-mode.log $O/tablet-settings.log >> $O/report.txt; } || true
 log "== lock screen"
 # the VELTHON lock screen (the launcher's look) as a picture, then the real lock: wrong password, then the right one
 wtype -k Escape 2>/dev/null; sleep 1        # nothing left open over the lock screen
