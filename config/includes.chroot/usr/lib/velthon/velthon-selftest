@@ -542,6 +542,17 @@ command -v xournalpp >/dev/null && log "OK pen notes app installed" || log "FAIL
 # a damaged start-up file can never leave the laptop unable to start
 [ -x /usr/lib/velthon/velthon-initramfs ] && [ -x /etc/grub.d/42_velthon_safe ] && [ -x /etc/grub.d/01_velthon_failsafe ] && sh -n /usr/lib/velthon/velthon-initramfs && log "OK start-up file rebuilds are checked, with a safe-start entry" || log "FAIL safe start-up rebuilds"
 systemctl is-enabled velthon-boot-ok.service >/dev/null 2>&1 && log "OK safe-start mark cleared after a good start" || log "FAIL velthon-boot-ok not enabled"
+# the USB repairs VELTHON on a laptop's disk by itself: a disk with a damaged start-up file is found and reported
+systemctl is-enabled velthon-repair.service >/dev/null 2>&1 && log "OK start-up repair runs on the USB" || log "FAIL velthon-repair.service not enabled"
+fk=/tmp/vt-fake.img; rm -f $fk; truncate -s 64M $fk
+if command -v mkfs.ext4 >/dev/null 2>&1 || sudo sh -c 'command -v mkfs.ext4' >/dev/null; then
+  sudo mkfs.ext4 -q -F $fk && lo=$(sudo losetup -f --show $fk) && sudo mkdir -p /tmp/vt-fk && sudo mount $lo /tmp/vt-fk && \
+  sudo mkdir -p /tmp/vt-fk/etc/velthon /tmp/vt-fk/boot /tmp/vt-fk/lib/modules/6.0-test && sudo touch /tmp/vt-fk/boot/vmlinuz-6.0-test && \
+  sudo sh -c 'head -c 4096 /dev/urandom > /tmp/vt-fk/boot/initrd.img-6.0-test' && sudo umount /tmp/vt-fk
+  sudo udevadm settle 2>/dev/null; sudo /usr/lib/velthon/velthon-repair check; rc=$?
+  [ "$rc" = 10 ] && log "OK start-up repair finds a laptop whose start-up file is damaged" || log "FAIL start-up repair check gave $rc on a damaged disk"
+  [ -n "$lo" ] && sudo losetup -d $lo; rm -f $fk
+fi
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); import importlib.util as u; s=u.spec_from_file_location('e','/usr/lib/velthon/velthon/edges.py'); m=u.module_from_spec(s); s.loader.exec_module(m); assert m.PULL > 0 and set(m.EDGE) == {'top','bottom','left','right'}" && log "OK tablet edge swipes: top panel, bottom apps, sides back" || log "FAIL tablet edge swipes"
 # the edge strips start, cover the four edges, and stop again (run here even on a PC without a touchscreen)
 python3 /usr/lib/velthon/velthon/edges.py >/dev/null 2>$O/edges.log & ep=$!; sleep 3

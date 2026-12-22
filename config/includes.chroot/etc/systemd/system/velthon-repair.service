@@ -1,0 +1,12 @@
+[Unit]
+Description=VELTHON: on the USB, check VELTHON on this laptop's disk and repair its start-up by itself
+ConditionPathExists=/run/live/medium
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/usr/lib/velthon/velthon-repair check; [ $? = 10 ] && /usr/lib/velthon/velthon-repair; exit 0'
+
+[Install]
+WantedBy=multi-user.target

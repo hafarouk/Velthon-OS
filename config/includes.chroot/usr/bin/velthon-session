@@ -41,6 +41,9 @@ case "$cmd" in
     python3 /usr/lib/velthon/velthon/tablet.py --watch >/dev/null 2>&1 &
     velthon-intro &              # the logo; its tune starts with it (or plays alone when the intro is off)
     /usr/lib/velthon/velthon-sound-fix >/dev/null 2>&1 &
+    # on the VELTHON USB: if VELTHON on this laptop's disk can't start, it is repaired by itself (velthon-repair.service);
+    # this shows what's happening and offers the restart
+    [ -d /run/live/medium ] && velthon-session repair-watch >/dev/null 2>&1 &
     python3 /usr/lib/velthon/velthon/style.py
     gtk_theme
     mkdir -p "$HOME/.cache/velthon"; velthon-home 2>"$HOME/.cache/velthon/home.log" &
@@ -201,6 +204,27 @@ PY
     fi
     case "$1" in poweroff|reboot) velthon-session chime shutdown ;; esac
     systemctl $a 2>"${XDG_RUNTIME_DIR:-/tmp}/velthon-power.err" || pkexec /usr/lib/velthon/velthon-admin power "$1" ;;
+  repair-watch)
+    seen=""
+    for i in $(seq 1 600); do
+      st=$(cat /run/velthon-repair-status 2>/dev/null)
+      if [ "$st" != "$seen" ]; then
+        seen=$st
+        case "$st" in
+          repairing) notify-send -a VELTHON -u critical -i system-run "Repairing VELTHON on this laptop" \
+                       "VELTHON on this laptop's disk couldn't start. It's being fixed now, by itself. Keep the laptop on." ;;
+          repaired) a=$(notify-send -a VELTHON -u critical -i emblem-ok-symbolic -A restart="Restart now" \
+                       "VELTHON on this laptop is repaired" "Remove the USB, then restart. VELTHON will start normally.")
+                    [ "$a" = restart ] && systemctl reboot
+                    exit 0 ;;
+          failed) notify-send -a VELTHON -u critical -i dialog-error "Couldn't repair VELTHON on this laptop" \
+                       "Open Repair start-up to try again, or reinstall VELTHON from this USB (your files in Home can be kept)."
+                  exit 0 ;;
+          fine|none) exit 0 ;;
+        esac
+      fi
+      sleep 1
+    done ;;
   pen-button)
     # the pen's top button (Surface Pen sends Super+F20 click, Super+F19 double-click, Super+F18 hold):
     # click = Settings › Display › Pen; double-click = screenshot to draw on; hold = My Desktop AI

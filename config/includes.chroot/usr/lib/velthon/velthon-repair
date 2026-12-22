@@ -1,0 +1,58 @@
+#!/bin/sh
+# VELTHON start-up repair, from the VELTHON USB. Finds VELTHON on the laptop's disk and checks that it can start:
+# every kernel has a start-up file (initramfs) that unpacks. A missing or damaged one ("Initramfs unpacking failed",
+# "Kernel panic - not syncing: No working init found") is rebuilt, and the start menu written again.
+#
+#   velthon-repair check    exit 0: VELTHON is fine   10: it can't start (damaged)   2: no VELTHON on this disk
+#   velthon-repair          repair now (prints STEP lines)
+#   velthon-repair auto     on the USB at every start (velthon-repair.service): check, and repair by itself when
+#                           needed; progress in /run/velthon-repair-status for the desktop to show
+[ "$(id -u)" = 0 ] || { echo "needs administrator rights"; exit 1; }
+mode=${1:-repair}
+m=/run/velthon-repair
+status() { echo "$1" > /run/velthon-repair-status; [ "$mode" = auto ] || echo "STEP $2"; }
+
+find_velthon() {   # mounts VELTHON's disk at $m (read-only for a check), prints the partition
+  ro=$1; mkdir -p $m
+  for p in $(lsblk -lnpo NAME,FSTYPE | awk '$2=="ext4" || $2=="btrfs" || $2=="xfs" {print $1}'); do
+    case "$(lsblk -no MOUNTPOINTS "$p" 2>/dev/null)" in /run/live*) continue ;; esac
+    mount ${ro:+-o ro} "$p" $m 2>/dev/null || continue
+    if [ -d $m/etc/velthon ] && [ -d $m/boot ] && [ -d $m/lib/modules ]; then echo "$p"; return 0; fi
+    umount $m 2>/dev/null
+  done
+  return 1
+}
+
+damaged() {        # true when a kernel on $m has no start-up file, or one that doesn't unpack
+  for v in $(ls $m/lib/modules 2>/dev/null); do
+    [ -e $m/boot/vmlinuz-$v ] || continue
+    i=$m/boot/initrd.img-$v
+    [ -s "$i" ] || return 0
+    lsinitramfs "$i" >/dev/null 2>&1 || return 0
+  done
+  return 1
+}
+
+leave() { for d in $(awk -v m=$m '$2 ~ "^"m {print $2}' /proc/mounts | sort -r); do umount -l "$d" 2>/dev/null; done; }
+
+if [ "$mode" = check ] || [ "$mode" = auto ]; then
+  p=$(find_velthon ro) || { leave; echo none > /run/velthon-repair-status; exit 2; }
+  if damaged; then leave; [ "$mode" = check ] && exit 10; else leave; echo fine > /run/velthon-repair-status; exit 0; fi
+fi
+
+status repairing "Looking for VELTHON on this laptop…"
+p=$(find_velthon) || { leave; status none "VELTHON wasn't found"; echo "VELTHON wasn't found on this laptop's disk"; exit 2; }
+status repairing "Found VELTHON on $p"
+for d in dev proc sys run; do mount --bind /$d $m/$d; done
+mountpoint -q /sys/firmware/efi/efivars && mount --bind /sys/firmware/efi/efivars $m/sys/firmware/efi/efivars 2>/dev/null
+chroot $m mount -a 2>/dev/null
+status repairing "Rebuilding the start-up files…"
+if [ -x $m/usr/lib/velthon/velthon-initramfs ]; then chroot $m /usr/lib/velthon/velthon-initramfs all
+else chroot $m update-initramfs -c -k all >/dev/null 2>&1; fi
+chroot $m update-grub >/dev/null 2>&1
+chroot $m grub-editenv /boot/grub/grubenv unset velthon_booting 2>/dev/null
+sync
+if damaged; then leave; status failed "Couldn't rebuild the start-up files"; echo "the start-up files could not be rebuilt"; exit 3; fi
+leave; sync
+status repaired "Done"
+exit 0
