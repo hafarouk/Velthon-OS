@@ -82,6 +82,20 @@ def sh(*cmd):
     return subprocess.run(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
 
 
+def other_system():
+    """The first other system in the start menu (Windows Boot Manager…), or ""."""
+    import re as _re
+    try:
+        cfg = open("/boot/grub/grub.cfg", errors="ignore").read()
+    except OSError:
+        return ""
+    for m in _re.finditer(r"menuentry '([^']+)'", cfg):
+        t = m.group(1)
+        if "VELTHON" not in t and "Debian" not in t and "UEFI Firmware" not in t and "memtest" not in t.lower():
+            return t
+    return ""
+
+
 class Power(Gtk.Window):
     def __init__(self):
         super().__init__()
@@ -152,6 +166,16 @@ class Power(Gtk.Window):
             row.pack_start(b, False, False, 0)
             self.first = self.first or b
         self.shut_btn = b
+
+        # dual start: restart straight into Windows (or the other system) once, without touching the start menu
+        other = other_system()
+        if other and not live_session():
+            ob = Gtk.Button(label=f"Restart into {other.split(' (')[0]}")
+            ob.get_style_context().add_class("pw-link")
+            ob.set_halign(Gtk.Align.CENTER)
+            ob.connect("clicked", lambda *_: (subprocess.Popen(["pkexec", "/usr/lib/velthon/velthon-admin", "reboot-other"]),
+                                              Gtk.main_quit()))
+            col.pack_start(ob, False, False, 4)
 
         # updates waiting: install them, then restart or shut down (like Windows)
         if "available" in str(C.updates_status()).lower() and not live_session():

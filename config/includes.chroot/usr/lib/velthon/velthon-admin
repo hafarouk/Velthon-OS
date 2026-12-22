@@ -175,6 +175,10 @@ case "$1" in
             case "$2" in on) touch /etc/velthon/cros-speakers-on ;; off) unlink /etc/velthon/cros-speakers-on 2>/dev/null ;; *) exit 2 ;; esac
             /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true   # rebuilds the start-up file itself, safely
             ;;
+  reboot-other) # dual start: the next start (only) goes to Windows / the other system, then restart now
+            t=$(grep -o "menuentry '[^']*'" /boot/grub/grub.cfg | sed "s/menuentry '//; s/'$//" | grep -v -e VELTHON -e Debian -e "UEFI Firmware" -i -e memtest | head -1)
+            [ -n "$t" ] || { echo "no other system in the start menu"; exit 2; }
+            grub-reboot "$t" && sync && systemctl reboot ;;
   repair-boot) # from the VELTHON USB: find VELTHON on this laptop's disk and rebuild its start-up files and start menu
             /usr/lib/velthon/velthon-repair ;;
   deluser)  [ "$2" != "$PKEXEC_UID" ] && deluser --remove-home "$2" ;;

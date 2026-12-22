@@ -2,6 +2,13 @@
 # VELTHON: if the last start never finished (it stopped before the desktop service cleared the mark), show the start
 # menu for 10 seconds and choose "VELTHON (safe start)", which uses the last good start-up file. A good start clears
 # the mark again (velthon-boot-ok.service).
+# with Windows or another system on the disk the menu is always shown (default/grub.d/velthon.cfg) and the safe
+# start is one of its entries; no mark then, since a start of the other system would never clear it
+if command -v os-prober >/dev/null 2>&1 && [ -n "$(os-prober 2>/dev/null)" ]; then
+  echo 'set velthon_booting=0'
+  echo 'save_env velthon_booting'
+  exit 0
+fi
 cat <<'G'
 if [ -s $prefix/grubenv ]; then load_env velthon_booting; fi
 if [ "${velthon_booting}" = "1" ]; then

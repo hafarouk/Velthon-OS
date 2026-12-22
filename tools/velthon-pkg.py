@@ -79,7 +79,7 @@ systemctl enable velthon-boot-ok.service >/dev/null 2>&1 || true
 if [ ! -d /run/live/medium ] && [ -x /usr/sbin/update-grub ]; then
   v=$(uname -r); i=/boot/initrd.img-$v
   [ -s "$i" ] && lsinitramfs "$i" >/dev/null 2>&1 && cp -f "$i" "$i.velthon-good" && sync || true
-  update-grub >/dev/null 2>&1 || true
+  update-grub >/dev/null 2>&1 || true     # also brings Windows into the start menu on dual-start PCs
 fi
 sed -i 's/^#\\?\\s*HOME_MODE.*/HOME_MODE\\t0700/' /etc/login.defs 2>/dev/null || true
 grep -q '^HOME_MODE' /etc/login.defs 2>/dev/null || printf 'HOME_MODE\\t0700\\n' >> /etc/login.defs
