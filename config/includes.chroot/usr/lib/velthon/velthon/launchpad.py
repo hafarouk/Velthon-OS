@@ -86,6 +86,8 @@ class AllApps(Gtk.Window):
         root.connect("button-release-event", self.on_bg_click)
         ov = Gtk.Overlay()
         ov.add(root)
+        if HOME:                 # the home grid's apps stop above the Dock; only the wallpaper runs under it
+            root.set_margin_bottom(34)
         self.add(ov)
         # power button, top right: sleep, restart, shut down, firmware setup
         pb = Gtk.Button()
