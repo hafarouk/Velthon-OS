@@ -93,7 +93,16 @@ class Spaces(Gtk.Window):
             l = Gtk.Label(label="No windows are open")
             l.get_style_context().add_class("sp-hint")
             box.pack_start(l, False, False, 20)
-        box.pack_start(flow, False, False, 0)
+        # many open apps: the cards scroll instead of running off the screen
+        try:
+            sh_ = Gdk.Display.get_default().get_monitor(0).get_workarea().height
+        except Exception:
+            sh_ = 700
+        sc = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.AUTOMATIC)
+        sc.set_propagate_natural_height(True)
+        sc.set_max_content_height(int(sh_ * 0.62))
+        sc.add(flow)
+        box.pack_start(sc, False, False, 0)
         if wins:
             allb = Gtk.Button(label="Close all")
             allb.get_style_context().add_class("sp-all")
@@ -113,7 +122,7 @@ class Spaces(Gtk.Window):
         ev = Gtk.EventBox()
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         v.get_style_context().add_class("sp-card")
-        v.set_size_request(300, 220) if self.tablet else v.set_size_request(230, 150)
+        v.set_size_request(250, 180) if self.tablet else v.set_size_request(230, 150)
         top = Gtk.Box()
         x = Gtk.Button(label="×")
         x.get_style_context().add_class("sp-x")

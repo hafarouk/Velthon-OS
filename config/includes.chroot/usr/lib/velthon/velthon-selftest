@@ -778,7 +778,8 @@ python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon impo
 thunar >/dev/null 2>&1 & sleep 4
 shot 70_tablet_home 3
 pgrep -f velthon/edges.py >/dev/null && log "OK tablet mode: edge swipes on" || log "FAIL tablet mode: edge swipes not running"
-wlrctl toplevel list state:maximized 2>/dev/null | grep -qi thunar && log "OK tablet mode: apps open full screen" || log "FAIL tablet mode: a new app didn't open full screen"
+full=""; for i in $(seq 1 10); do wlrctl toplevel list state:maximized 2>/dev/null | grep -qi thunar && { full=1; break; }; sleep 1; done
+[ -n "$full" ] && log "OK tablet mode: apps open full screen" || log "FAIL tablet mode: a new app didn't open full screen ($(wlrctl toplevel list 2>&1 | head -3 | tr '\n' ' '))"
 grep -q 'serverDecoration="no"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && grep -q 'key="C-A-W-F11"' "$HOME/.config/labwc/rc.xml" \
   && log "OK tablet mode: no title bars" || log "FAIL tablet mode: title bar rule missing"
 pkill -x thunar; sleep 1
