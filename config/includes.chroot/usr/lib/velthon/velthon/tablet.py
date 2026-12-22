@@ -222,14 +222,14 @@ def gestures(on):
         subprocess.Popen(["python3", "/usr/lib/velthon/velthon/edges.py"], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         # the Dock starts again after the navigation bar, so it sits above the bar (the bar along the very bottom)
-        subprocess.Popen(["sh", "-c", "sleep 1.5; pkill -f "velthon/(dock|taskbar).py"; sleep 0.4; velthon-dock"],
+        subprocess.Popen(["sh", "-c", "sleep 1.5; pkill -f 'velthon/(dock|taskbar).py'; sleep 0.4; velthon-dock"],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif not on and running:
         subprocess.run(["pkill", "-f", "velthon/edges.py"], capture_output=True)
         for p in ("velthon/shade.py", "velthon/edgepanel.py"):
             subprocess.run(["pkill", "-f", p], capture_output=True)
         pc_look()
-        subprocess.Popen(["sh", "-c", "sleep 0.5; pkill -f "velthon/(dock|taskbar).py"; sleep 0.4; velthon-dock"],
+        subprocess.Popen(["sh", "-c", "sleep 0.5; pkill -f 'velthon/(dock|taskbar).py'; sleep 0.4; velthon-dock"],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     shade(on)
 
