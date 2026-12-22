@@ -354,18 +354,20 @@ def rotate_loop():
 
 
 def watch():
-    """Runs for the whole session: a touchscreen or keyboard driver that loads late is noticed too."""
-    while not capable():
-        time.sleep(5)
+    """Runs for the whole session: a touchscreen or keyboard driver that loads late is noticed too, and a tap on
+    Tablet mode (Settings, Control Center) applies on any PC."""
     s = C.settings()
     if not s.get("device_mode_v2"):
         # before: the Tablet mode switch fixed the mode for good, so taking the keyboard off did nothing
         C.save(device_mode="auto", device_mode_v2=True)
     import threading
-    threading.Thread(target=rotate_loop, daemon=True).start()
+    rot = None
     last = None
     while True:
         try:
+            if rot is None and capable():          # the screen turns with the device (tablets only)
+                rot = threading.Thread(target=rotate_loop, daemon=True)
+                rot.start()
             m = wanted()
             if m != last:
                 apply(m, notify=last is not None)
