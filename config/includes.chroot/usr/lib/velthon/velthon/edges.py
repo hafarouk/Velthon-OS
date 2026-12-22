@@ -240,7 +240,7 @@ class Windows:
     def __init__(self):
         self.seen = set()
         # first pass once the Dock has moved above the navigation bar (tablet.py restarts it), then every 0.7 s
-        GLib.timeout_add(2600, lambda: (self.tick(first=True), GLib.timeout_add(700, self.tick), False)[2])
+        GLib.timeout_add(3600, lambda: (self.tick(first=True), GLib.timeout_add(700, self.tick), False)[2])
 
     def tick(self, first=False):
         now = set(toplevels())

@@ -133,7 +133,10 @@ class Spaces(Gtk.Window):
             return True
         x.connect("clicked", close)
         if self.tablet and not self.split:
-            sp = Gtk.Button(label="\u2AFF")        # split screen with this app on the left
+            sp = Gtk.Button()                       # split screen with this app on the left
+            _im = Gtk.Image.new_from_icon_name("view-dual-symbolic", Gtk.IconSize.BUTTON)
+            _im.set_pixel_size(20)
+            sp.add(_im)
             sp.set_tooltip_text("Split screen")
             sp.get_style_context().add_class("sp-x")
             sp.connect("clicked", lambda *_: self.pick(aid, title, start=True))
