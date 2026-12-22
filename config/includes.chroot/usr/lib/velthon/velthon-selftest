@@ -536,7 +536,7 @@ case "$D" in *Traceback*) log "FAIL screen size: $D" ;; *) log "OK screen size m
 # tablet mode: detection runs (this test PC is not a tablet) and the on-screen keyboard is installed
 T=$(python3 /usr/lib/velthon/velthon/tablet.py --capable 2>&1 | tail -1)
 case "$T" in yes|no) log "OK tablet detection: $T" ;; *) log "FAIL tablet detection: $T" ;; esac
-command -v wvkbd-mobintl >/dev/null && log "OK on-screen keyboard installed" || log "FAIL wvkbd missing"
+[ -f /usr/lib/velthon/velthon/osk.py ] && command -v wtype >/dev/null && log "OK on-screen keyboard installed" || log "FAIL on-screen keyboard missing"
 log "INFO pen: $(python3 /usr/lib/velthon/velthon/tablet.py --pen 2>&1 | tail -1)"
 command -v xournalpp >/dev/null && log "OK pen notes app installed" || log "FAIL xournalpp missing"
 # a damaged start-up file can never leave the laptop unable to start
@@ -800,7 +800,16 @@ python3 /usr/lib/velthon/velthon/edgepanel.py >$O/tablet-edge.log 2>&1 & shot 76
 pgrep -f velthon/edgepanel.py >/dev/null && log "OK edge panel opens" || { log "FAIL edge panel"; tail -5 $O/tablet-edge.log >> $O/report.txt; }
 pkill -f velthon/edgepanel.py; sleep 1
 velthon-settings >/dev/null 2>$O/tablet-settings.log & shot 72_tablet_settings 8
-velthon-keyboard show >/dev/null 2>&1; shot 73_tablet_keyboard 4; velthon-keyboard hide >/dev/null 2>&1; sleep 1
+# the keyboard comes up by itself when Search opens with its text box focused, and types into it
+pkill -f velthon/settings.py; sleep 1
+rm -f "$HOME/.cache/velthon/osk"; velthon-search >/dev/null 2>$O/tablet-search.log & sleep 4
+[ "$(cat "$HOME/.cache/velthon/osk" 2>/dev/null)" = shown ] && log "OK keyboard comes up by itself when you tap Search" || log "FAIL keyboard didn't come up for Search ($(cat "$HOME/.cache/velthon/osk" 2>/dev/null || echo 'not running'))"
+wtype "velthon" 2>/dev/null; shot 73_tablet_keyboard 3
+pkill -f velthon/search.py; sleep 2
+[ "$(cat "$HOME/.cache/velthon/osk" 2>/dev/null)" = hidden ] && log "OK keyboard goes away with Search" || log "INFO keyboard after Search closed: $(cat "$HOME/.cache/velthon/osk" 2>/dev/null)"
+velthon-keyboard hide >/dev/null 2>&1
+python3 /usr/lib/velthon/velthon/tablet.py --keyboards >> $O/report.txt 2>&1
+velthon-settings >/dev/null 2>$O/tablet-settings.log & sleep 6
 velthon-spaces >/dev/null 2>$O/tablet-spaces.log & shot 74_tablet_open_apps 4; pkill -f velthon/spaces.py; sleep 1
 grep -q "velthon-settings" $O/tablet-spaces.log 2>/dev/null; python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); sys.argv=['x']
 from velthon import spaces; ids=[a for a,_t in spaces.windows()]; sys.exit(0 if any('settings' in a for a in ids) else 1)" \

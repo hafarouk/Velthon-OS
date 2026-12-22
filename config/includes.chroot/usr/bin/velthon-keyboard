@@ -1,25 +1,9 @@
 #!/bin/sh
-# Show or hide the on-screen keyboard (the keyboard button on the top bar in tablet mode).
-# velthon-keyboard            toggle
-# velthon-keyboard show|hide  (a text box in a VELTHON app got or lost the focus, in tablet mode)
+# VELTHON on-screen keyboard: velthon-keyboard [show|hide|toggle]   (default: toggle)
+# The keyboard is VELTHON's own (osk.py): it types into the app that has the focus and sits above every panel.
 want="${1:-toggle}"
-if pgrep -x squeekboard >/dev/null; then
-  v=$(busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible 2>/dev/null | awk '{print $2}')
-  case "$want" in show) n=true ;; hide) n=false ;; *) [ "$v" = true ] && n=false || n=true ;; esac
-  [ "$v" = "$n" ] && exit 0
-  exec busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b $n
-fi
-if pgrep -x wvkbd-mobintl >/dev/null; then
-  case "$want" in show) exec pkill -USR2 -x wvkbd-mobintl ;; hide) exec pkill -USR1 -x wvkbd-mobintl ;; esac
-  exec pkill -RTMIN -x wvkbd-mobintl
+if pgrep -f "velthon/osk.py" >/dev/null; then
+  exec python3 /usr/lib/velthon/velthon/osk.py "$want"      # the running keyboard gets the message
 fi
 [ "$want" = hide ] && exit 0
-# none running yet: start one, shown
-if command -v squeekboard >/dev/null; then
-  gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
-  squeekboard >/dev/null 2>&1 &
-  sleep 1.5
-  busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true
-else
-  exec wvkbd-mobintl -L 280 -R 8
-fi
+setsid python3 /usr/lib/velthon/velthon/osk.py show >/dev/null 2>&1 < /dev/null &

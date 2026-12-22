@@ -127,17 +127,31 @@ def has_letters(keymask):
     return all(bits >> k & 1 for k in LETTERS)
 
 
-def keyboard_attached():
-    """A real keyboard (Type Cover, dock, USB or Bluetooth): a device with letter keys. The power and volume buttons,
-    the pen, the touchscreen and the laptop's hotkey devices have no letter keys, so they don't count."""
-    skip = r"button|power|video|lid|sleep|intel hid|consumer|system control|wmi|switch|camera|accel|headset|jack|pen|stylus|touch|ntrg"
+def keyboards():
+    """The real keyboards now attached: devices with letter keys, named with their kind of connection.
+    Not counted: virtual keyboards (the on-screen keyboard, VELTHON's own key presses), and on a detachable tablet
+    such as the Surface (no fold-back switch) the built-in PS/2 controller, which stays listed with nothing on it."""
+    found = []
+    prod = (rd("/sys/class/dmi/id/product_name") + " " + rd("/sys/class/dmi/id/product_family")).lower()
+    detachable = rd("/sys/class/dmi/id/chassis_type") in ("30", "32") or "surface" in prod or not switch_events()
     for n, h, b in devices():
-        if "kbd" not in h or re.search(skip, n, re.I):
+        if "kbd" not in h:
             continue
         m = re.search(r"B: KEY=([0-9a-f ]+)", b)
-        if m and has_letters(m.group(1)):
-            return True
-    return False
+        if not m or not has_letters(m.group(1)):
+            continue
+        bus = (re.search(r"I: Bus=([0-9a-f]{4})", b) or [None, ""])[1]
+        if bus == "0006" or re.search(r"virtual|uinput|wtype|ydotool|velthon", n, re.I):
+            continue
+        if detachable and bus == "0011":          # i8042 (AT keyboard): not a keyboard you can take off
+            continue
+        found.append(f"{n} ({ {'0003': 'USB', '0005': 'Bluetooth', '0018': 'built-in', '0011': 'built-in'}.get(bus, 'connected')})")
+    return found
+
+
+def keyboard_attached():
+    """A real keyboard (Type Cover, dock, USB or Bluetooth) is attached."""
+    return bool(keyboards())
 
 
 def wanted():
@@ -306,22 +320,14 @@ def Gdk_width():
 
 
 def keyboard(on):
-    """The on-screen keyboard in tablet mode: it appears by itself when you tap a text box (squeekboard, through
-    the compositor's input-method support), and the keyboard button on the top bar shows or hides it any time."""
-    sq = subprocess.run(["pgrep", "-x", "squeekboard"], capture_output=True).returncode == 0
-    if on:
-        subprocess.run(["gsettings", "set", "org.gnome.desktop.a11y.applications", "screen-keyboard-enabled", "true"],
-                       capture_output=True)
-        if not sq and subprocess.run(["which", "squeekboard"], capture_output=True).returncode == 0:
-            subprocess.Popen(["squeekboard"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        elif not sq and subprocess.run(["pgrep", "-x", "wvkbd-mobintl"], capture_output=True).returncode != 0:
-            subprocess.Popen(["wvkbd-mobintl", "--hidden", "-L", "280", "-R", "8"], start_new_session=True,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    else:
-        subprocess.run(["gsettings", "set", "org.gnome.desktop.a11y.applications", "screen-keyboard-enabled", "false"],
-                       capture_output=True)
-        subprocess.run(["pkill", "-x", "squeekboard"], capture_output=True)
-        subprocess.run(["pkill", "-x", "wvkbd-mobintl"], capture_output=True)
+    """The on-screen keyboard in tablet mode: VELTHON's own (osk.py), started hidden so it comes up at once when you
+    tap a text box (common.py shows it on focus) or the Keyboard button; gone in PC mode."""
+    running = subprocess.run(["pgrep", "-f", "velthon/osk.py"], capture_output=True).returncode == 0
+    if on and not running:
+        subprocess.Popen(["python3", "/usr/lib/velthon/velthon/osk.py", "hide"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif not on and running:
+        subprocess.run(["pkill", "-f", "velthon/osk.py"], capture_output=True)
 
 
 def rotate_loop():
@@ -348,8 +354,9 @@ def rotate_loop():
 
 
 def watch():
-    if not capable():
-        return
+    """Runs for the whole session: a touchscreen or keyboard driver that loads late is noticed too."""
+    while not capable():
+        time.sleep(5)
     s = C.settings()
     if not s.get("device_mode_v2"):
         # before: the Tablet mode switch fixed the mode for good, so taking the keyboard off did nothing
@@ -358,11 +365,14 @@ def watch():
     threading.Thread(target=rotate_loop, daemon=True).start()
     last = None
     while True:
-        m = wanted()
-        if m != last:
-            apply(m, notify=last is not None)
-            last = m
-        time.sleep(1.5)
+        try:
+            m = wanted()
+            if m != last:
+                apply(m, notify=last is not None)
+                last = m
+        except Exception as e:                   # one bad reading never stops the switching
+            print("tablet:", e, file=sys.stderr)
+        time.sleep(1.2)
 
 
 if __name__ == "__main__":
@@ -379,6 +389,9 @@ if __name__ == "__main__":
         C.save(rotation_lock=sys.argv[-1] == "true")
     elif "--rotation-lock-state" in sys.argv:
         print("true" if C.settings().get("rotation_lock") else "false")
+    elif "--keyboards" in sys.argv:         # what VELTHON sees (Settings › Tablet mode shows it too)
+        print("\n".join(keyboards()) or "no keyboard")
+        print("tablet body:", "yes" if capable() else "no", "· switch:", "on" if switch_on() else "off/none")
     elif "--watch" in sys.argv:
         watch()
     else:

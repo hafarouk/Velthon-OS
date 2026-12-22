@@ -1182,7 +1182,8 @@ def _osk(show):
     return False
 
 
-def _osk_focus(widget, *_a):
+def _osk_focus(*args):
+    widget = args[0] if args else None
     if not settings().get("tablet_active") or not isinstance(widget, Gtk.Entry) or not widget.get_editable():
         return True
     if _OSK["t"]:
@@ -1196,17 +1197,53 @@ def _osk_focus(widget, *_a):
     return True
 
 
-def _osk_hooks():
+def _osk_window_focus(*args):
+    """A window's focus moved (to a text box, or away from one)."""
     try:
-        from gi.repository import GObject
-        GObject.add_emission_hook(Gtk.Entry, "focus-in-event", _osk_focus)
-        GObject.add_emission_hook(Gtk.Entry, "focus-out-event", _osk_focus)
-        GObject.add_emission_hook(Gtk.Entry, "button-release-event", _osk_focus)   # a tap on a box already focused
+        win, widget = args[0], (args[1] if len(args) > 1 else None)
+        if settings().get("tablet_active"):
+            if isinstance(widget, Gtk.Entry) and widget.get_editable():
+                if _OSK["t"]:
+                    GLib.source_remove(_OSK["t"])
+                    _OSK["t"] = 0
+                _osk(True)
+            elif _OSK["t"] == 0:
+                _OSK["t"] = GLib.timeout_add(350, lambda: _osk(False))
     except Exception:
         pass
+    return True
+
+
+def _osk_hooks():
+    from gi.repository import GObject
+    for typ, sig, cb in ((Gtk.Entry, "focus-in-event", _osk_focus), (Gtk.Entry, "focus-out-event", _osk_focus),
+                         (Gtk.Entry, "button-release-event", _osk_focus),     # a tap on a box already focused
+                         (Gtk.Window, "set-focus", _osk_window_focus)):
+        try:
+            GObject.add_emission_hook(typ, sig, cb)
+        except Exception:
+            pass
+
+
+def _osk_shown_window(*args):
+    """A window opening with a text box already focused (Search, All Apps): the keyboard comes up with it."""
+    try:
+        w = args[0]
+        if settings().get("tablet_active") and isinstance(w, Gtk.Window):
+            f = w.get_focus()
+            if isinstance(f, Gtk.Entry) and f.get_editable():
+                GLib.timeout_add(200, lambda: _osk(True))
+    except Exception:
+        pass
+    return True
 
 
 _osk_hooks()
+try:
+    from gi.repository import GObject as _GO
+    _GO.add_emission_hook(Gtk.Window, "map-event", _osk_shown_window)
+except Exception:
+    pass
 
 _ORIG_NEW_FROM_PIXBUF = Gtk.Image.new_from_pixbuf
 _ORIG_SET_FROM_PIXBUF = Gtk.Image.set_from_pixbuf

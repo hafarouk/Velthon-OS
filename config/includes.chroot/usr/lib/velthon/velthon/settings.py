@@ -139,9 +139,28 @@ class Settings(More, Gtk.Window):
             if _tab.capable() or _tab.touchscreen():
                 tb = Gtk.Box(spacing=10)
                 tb.get_style_context().add_class("st-simple")
+                tv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
                 tl = Gtk.Label(label="Tablet mode", xalign=0)
                 tl.get_style_context().add_class("st-txt")
-                tb.pack_start(tl, True, True, 0)
+                tv.pack_start(tl, False, False, 0)
+                # what VELTHON sees right now, so you can tell why it switched (or didn't)
+                ks = Gtk.Label(xalign=0)
+                ks.get_style_context().add_class("st-sub")
+                ks.set_line_wrap(True)
+                ks.set_max_width_chars(30)
+
+                def kb_line():
+                    try:
+                        k = _tab.keyboards()
+                        ks.set_text(("Automatic · keyboard attached: " + k[0].split(" (")[0]) if k else
+                                    "Automatic · no keyboard attached")
+                    except Exception:
+                        ks.set_text("")
+                    return True
+                kb_line()
+                GLib.timeout_add_seconds(2, kb_line)
+                tv.pack_start(ks, False, False, 0)
+                tb.pack_start(tv, True, True, 0)
                 tsw = Gtk.Switch(active=bool(C.settings().get("tablet_active")), valign=Gtk.Align.CENTER)
 
                 def tab_toggle(w, _p):

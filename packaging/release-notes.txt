@@ -2,9 +2,9 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
-Tablet mode like an iPad: an app-grid home screen, Control Center from the top right, notifications from the top left
-Split screen: two apps side by side, chosen from Open apps or Control Center
-Swipes as on the VELTHON launcher: up = Home, long up = Open apps, sides = Back, and the gold edge panel on the right
-Touch works everywhere: every tap acts as a click, so all buttons, switches and menus answer a finger
-Tablet mode switches by itself when you take the keyboard off, and back to PC when you attach it
+New VELTHON on-screen keyboard: comes up by itself when you tap Search or any text box in tablet mode
+Taking the keyboard off now switches to tablet mode by itself, even if the touchscreen starts late
+Settings › Tablet mode shows which keyboard VELTHON sees right now
+Tablet mode like an iPad: app-grid home, Control Center, split screen, swipes as on the VELTHON launcher
+Touch works everywhere: every tap acts as a click
 The USB repairs VELTHON on the laptop by itself if it can't start
