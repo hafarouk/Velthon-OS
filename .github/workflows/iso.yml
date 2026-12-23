@@ -86,6 +86,9 @@ jobs:
           # laptop at them and installs them with Settings' own update step.
           NV="$(sed 's/-/~/' VERSION)+b${GITHUB_RUN_NUMBER}.1"
           cp -r config/includes.chroot upd-src
+          # the keyboard watcher is a compiled program, built like build.sh does (or the update would remove it)
+          sudo apt-get install -y -qq gcc libwayland-dev libwayland-bin >/dev/null 2>&1 || true
+          sh tools/build-imwatch.sh upd-src/usr/lib/velthon/velthon-imwatch && echo "update test: imwatch built" || echo "::warning::update test: imwatch not built"
           python3 tools/velthon-pkg.py debs upd-src upd-debs "$NV"
           python3 tools/velthon-pkg.py repo upd-debs upd-repo
           export GNUPGHOME=$(mktemp -d)

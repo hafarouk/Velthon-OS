@@ -807,7 +807,8 @@ pgrep -f velthon/edges.py >/dev/null && log "OK tablet mode: edge swipes on" || 
 full=""; for i in $(seq 1 10); do wlrctl toplevel list state:maximized 2>/dev/null | grep -qi thunar && { full=1; break; }; sleep 1; done
 # (wlrctl's maximized filter doesn't report labwc's state on every version: the picture 70_tablet_home shows it)
 [ -n "$full" ] && log "OK tablet mode: apps open full screen" || log "INFO tablet mode full screen: see 70_tablet_home ($(wlrctl toplevel find app_id:Thunar state:maximized >/dev/null 2>&1 && echo maximized || echo 'not reported'))"
-grep -q 'key="C-A-W-F11"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && ! grep -q 'serverDecoration="no"' "$HOME/.config/labwc/rc.xml" \
+grep -q 'key="C-A-W-F11"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && grep 'velthon-tablet' "$HOME/.config/labwc/rc.xml" | grep -q Maximize \
+  && ! grep 'velthon-tablet' "$HOME/.config/labwc/rc.xml" | grep -q 'serverDecoration="no"' \
   && log "OK tablet mode: apps full screen with their title bar and ×" || log "FAIL tablet window rule"
 [ -x /usr/lib/velthon/velthon-imwatch ] && log "OK keyboard for every app (input method) installed" || log "FAIL velthon-imwatch missing"
 pgrep -x velthon-imwatch >/dev/null && log "OK keyboard watcher runs in tablet mode" || log "INFO keyboard watcher: $(head -2 "$HOME/.cache/velthon/imwatch.log" 2>/dev/null)"
