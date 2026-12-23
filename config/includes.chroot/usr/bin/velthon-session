@@ -39,7 +39,7 @@ case "$cmd" in
     python3 /usr/lib/velthon/velthon/display.py --apply >/dev/null 2>&1
     # PCs that turn into tablets (Surface Pro, convertibles): PC or tablet layout, following the keyboard
     python3 /usr/lib/velthon/velthon/tablet.py --watch >/dev/null 2>&1 &
-    velthon-intro &              # the logo; its tune starts with it (or plays alone when the intro is off)
+    velthon-intro &              # the logo; its tune plays only while the logo is on screen (no logo, no tune)
     /usr/lib/velthon/velthon-sound-fix >/dev/null 2>&1 &
     # on the VELTHON USB: if VELTHON on this laptop's disk can't start, it is repaired by itself (velthon-repair.service);
     # this shows what's happening and offers the restart
@@ -202,7 +202,8 @@ PY
       notify-send -a VELTHON -i system-software-update "Finishing a system update" "VELTHON will restart or shut down by itself in a moment. Don't switch it off." 2>/dev/null
       flock -s -w 600 /run/velthon-initramfs.lock true 2>/dev/null
     fi
-    case "$1" in poweroff|reboot) velthon-session chime shutdown ;; esac
+    # the logo fades away with the shut-down tune (about 3 s); no logo (intro off, light effects) means no tune either
+    case "$1" in poweroff|reboot) timeout 5 velthon-intro --goodbye >/dev/null 2>&1 ;; esac
     systemctl $a 2>"${XDG_RUNTIME_DIR:-/tmp}/velthon-power.err" || pkexec /usr/lib/velthon/velthon-admin power "$1" ;;
   repair-watch)
     seen=""

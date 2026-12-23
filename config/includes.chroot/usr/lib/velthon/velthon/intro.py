@@ -75,8 +75,10 @@ def seg(t, a, b, e=None):
 
 
 class Intro(Gtk.Window):
-    def __init__(self):
+    def __init__(self, tune="startup", goodbye=False):
         super().__init__()
+        self.tune, self.goodbye = tune, goodbye
+        self.length = GOODBYE if goodbye else SECONDS
         vis = self.get_screen().get_rgba_visual()
         if vis:
             self.set_visual(vis)
@@ -95,15 +97,22 @@ class Intro(Gtk.Window):
         self.add(area)
         self.area = area
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-        self.connect("button-press-event", lambda *_: Gtk.main_quit())
-        self.connect("key-press-event", lambda *_: Gtk.main_quit())
+        if not goodbye:                 # the start-up logo can be clicked away; the goodbye one is short and stays
+            self.connect("button-press-event", lambda *_: Gtk.main_quit())
+            self.connect("key-press-event", lambda *_: Gtk.main_quit())
         self.show_all()
+        try:                                     # no mouse pointer over the logo
+            gw = self.get_window()
+            gw.set_cursor(Gdk.Cursor.new_for_display(gw.get_display(), Gdk.CursorType.BLANK_CURSOR))
+        except Exception:
+            pass
         GLib.timeout_add(16, self.tick)
 
     def tick(self):
         if self.start is None:
             self.start = time.monotonic()
-        if time.monotonic() - self.start > SECONDS:
+            chime(self.tune)            # the tune starts on the logo's first frame, never before it is on screen
+        if time.monotonic() - self.start > self.length:
             Gtk.main_quit()
             return False
         self.area.queue_draw()
@@ -122,8 +131,22 @@ class Intro(Gtk.Window):
     def draw(self, w, cr):
         t = 0.0 if self.start is None else time.monotonic() - self.start
         a = w.get_allocation()
-        self.paint(cr, a.width, a.height, t)
+        if self.goodbye:
+            self.paint_goodbye(cr, a.width, a.height, t)
+        else:
+            self.paint(cr, a.width, a.height, t)
         return False
+
+    def paint_goodbye(self, cr, sw, sh, t):
+        """Shut down / restart: the whole logo fades in on white, rests, and fades away with the shut-down tune."""
+        cr.push_group()
+        self.paint(cr, sw, sh, 4.9)              # the finished logo, before the start-up's dive
+        if t > 1.7:
+            cr.set_source_rgba(1, 1, 1, min(1.0, (t - 1.7) / 1.0))
+            cr.paint()
+        cr.pop_group_to_source()
+        cr.set_operator(cairo.OPERATOR_SOURCE)
+        cr.paint_with_alpha(min(1.0, t / 0.35))
 
     def paint(self, cr, sw, sh, t):
         cr.set_source_rgb(1, 1, 1)
@@ -242,10 +265,26 @@ class Intro(Gtk.Window):
 CHIME = []
 
 
-def chime():
+GOODBYE = 3.0
+
+
+def sound_ready():
+    """Wait (at most 2 s) for the sound server, so the tune and the logo begin together."""
+    import subprocess
+    for _ in range(8):
+        try:
+            if subprocess.run(["pactl", "info"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=2).returncode == 0:
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        time.sleep(0.25)
+
+
+def chime(name="startup"):
     import subprocess
     try:
-        CHIME.append(subprocess.Popen(["velthon-session", "chime", "startup"], start_new_session=True,
+        CHIME.append(subprocess.Popen(["velthon-session", "chime", name], start_new_session=True,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
     except OSError:
         pass
@@ -262,6 +301,15 @@ def stop_chime():
 
 
 def main():
+    if "--goodbye" in sys.argv:              # shut down / restart: the logo with the shut-down tune, then gone
+        sys.path.insert(0, "/usr/lib/velthon")
+        from velthon import common as C
+        if not C.settings().get("intro", True) or C.reduced_effects():
+            return                           # no logo: no tune either
+        Intro("shutdown", goodbye=True)
+        Gtk.main()
+        stop_chime()
+        return
     flag = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "velthon-intro-played")
     if "--force" not in sys.argv:
         sys.path.insert(0, "/usr/lib/velthon")
@@ -272,7 +320,7 @@ def main():
             open(flag, "w").close()
             return               # no logo animation on this laptop: no tune either (it plays only with the logo)
     open(flag, "w").close()      # once per start-up (the runtime folder is emptied at shutdown)
-    chime()                      # the tune is timed to the logo: it starts with the first frame and ends before the dive
+    sound_ready()                # the tune belongs to the logo: both begin on the logo's first frame
     Intro()
     Gtk.main()
     stop_chime()

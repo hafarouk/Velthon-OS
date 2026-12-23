@@ -1,6 +1,6 @@
 [Unit]
-Description=VELTHON: free up space once after installing (installer leftovers, caches)
-ConditionPathExists=!/var/lib/velthon/cleaned
+Description=VELTHON: free up space once after installing, and once more after the Dec 2026 update (installer leftovers, caches)
+ConditionPathExists=!/var/lib/velthon/cleaned-2
 ConditionPathExists=!/run/live/medium
 After=network-online.target
 

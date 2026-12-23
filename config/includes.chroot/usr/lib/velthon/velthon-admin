@@ -4,6 +4,15 @@ set -e
 export DEBIAN_FRONTEND=noninteractive
 # downloads, unpacking and disk copies run at the lowest CPU and disk priority, so the desktop stays smooth on slow
 # laptops (eMMC disks froze the screen for seconds during updates)
+# kept-good start-up files (velthon-initramfs) for kernels that are gone: 60-100 MB each, never used again
+stale_starts() {
+  for g in /boot/initrd.img-*.velthon-good; do
+    [ -f "$g" ] || continue
+    v=${g#/boot/initrd.img-}; v=${v%.velthon-good}
+    [ -f "/boot/vmlinuz-$v" ] || rm -f "$g"
+  done
+}
+
 case "$1" in check|upgrade|install|firmware|apt-install|deb-install|snap-install|sd-adopt|sd-add|write-usb)
   renice -n 15 -p $$ >/dev/null 2>&1 || true; ionice -c 3 -p $$ >/dev/null 2>&1 || true ;; esac
 # installing software can rebuild the start-up file (kernel and driver updates): Restart waits until it's done, and
@@ -217,7 +226,10 @@ case "$1" in
             before=$(df -B1 --output=avail / | tail -1)
             if [ ! -d /run/live/medium ]; then
               # the installer and the USB-only start-up parts are not needed once VELTHON is installed
-              for p in calamares calamares-settings-debian live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools; do
+              # (Qt and its QML parts are there only for the installer's windows: about 150 MB with what they pull in)
+              for p in calamares calamares-settings-debian live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools \
+                       qt6-wayland qtwayland5 qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtqml-workerscript \
+                       squashfs-tools user-setup; do
                 dpkg -s "$p" >/dev/null 2>&1 && P="$P $p"
               done
               [ -n "$P" ] && apt-get -o DPkg::Lock::Timeout=600 purge -y $P >/dev/null 2>&1 || true
@@ -232,7 +244,8 @@ case "$1" in
             journalctl --vacuum-size=60M >/dev/null 2>&1 || true
             rm -rf /var/cache/velthon/update /var/tmp/* 2>/dev/null || true
             for h in /home/*; do rm -rf "$h/.cache/thumbnails" "$h/.cache/mozilla/firefox/"*/cache2 2>/dev/null; done
-            mkdir -p /var/lib/velthon && touch /var/lib/velthon/cleaned
+            stale_starts
+            mkdir -p /var/lib/velthon && touch /var/lib/velthon/cleaned /var/lib/velthon/cleaned-2
             after=$(df -B1 --output=avail / | tail -1)
             echo "FREED $(( (after - before) / 1048576 ))" ;;
   tidy)     # the regular clean-up (velthon-tidy.timer): light, safe, on idle priority; runs only when it is due
@@ -250,6 +263,7 @@ case "$1" in
             find /var/tmp /tmp -xdev -mindepth 1 -mtime +7 -delete 2>/dev/null || true
             find /var/crash /var/lib/systemd/coredump -type f -mtime +7 -delete 2>/dev/null || true
             rm -rf /var/cache/velthon/update 2>/dev/null || true
+            stale_starts
             for h in /home/*; do
               [ -d "$h" ] || continue
               find "$h/.cache/thumbnails" -type f -atime +30 -delete 2>/dev/null

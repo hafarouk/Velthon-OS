@@ -5,6 +5,30 @@ O=/tmp/vt; mkdir -p $O; cd $O
 T0=$(cut -d' ' -f1 /proc/uptime)   # the desktop has just started: seconds since the kernel started
 log() { echo "$(date +%T) $*" >> $O/report.txt; }
 shot() { sleep ${2:-4}; grim "$O/$1.png" && log "SHOT $1" || log "NOSHOT $1"; }
+# how big and how heavy VELTHON is: disk, memory once the desktop is up, the biggest packages and programs,
+# the services running. Written to weight.txt; the headline numbers go in the report (SIZE / RAM lines).
+weigh() {
+  W=$O/weight.txt; sleep 20                     # let start-up settle (intro, preloads)
+  # installed: wait for the one-time clean-up after installing (it starts 90 s after the first start)
+  if [ ! -d /run/live/medium ]; then
+    for i in $(seq 1 60); do [ -f /var/lib/velthon/cleaned-2 ] && break; sleep 5; done
+    [ -f /var/lib/velthon/cleaned-2 ] && log "OK clean-up after installing finished" || log "FAIL clean-up after installing did not finish in 5 minutes"
+  fi
+  { echo "== disk"; df -h / /boot 2>/dev/null; sudo du -xsh /usr /var /boot /opt /var/cache/apt /var/log 2>/dev/null
+    echo "== installer and USB-only packages still here"; dpkg -l calamares 'live-*' 'qml6-*' qt6-wayland qtwayland5 2>/dev/null | awk '/^ii/{print $2}'
+    echo "== biggest packages (MB)"; dpkg-query -W -f='${Installed-Size}\t${Package}\n' | sort -rn | head -30 | awk '{printf "%6.0f  %s\n", $1/1024, $2}'
+    echo "== memory"; free -m
+    echo "== biggest programs (RSS MB)"; ps -eo rss=,args= --sort=-rss | head -25 | awk '{r=$1; $1=""; printf "%6.0f %s\n", r/1024, substr($0,1,110)}'
+    echo "== services running"; systemctl list-units --type=service --state=running --no-legend --plain | awk '{print $1}'
+    echo "== user services running"; systemctl --user list-units --type=service --state=running --no-legend --plain | awk '{print $1}'
+  } > $W 2>&1
+  used=$(df -BM --output=used / | tail -1 | tr -dc 0-9); ram=$(free -m | awk '/^Mem:/{print $3}')
+  py=$(ps -eo rss=,args= | awk '/python3/ && !/awk/ {n++; s+=$1} END {printf "%d programs, %.0f MB", n, s/1024}')
+  log "SIZE system uses $(( used / 1024 )).$(( used % 1024 * 10 / 1024 )) GB on the disk ($(dpkg -l | grep -c '^ii') packages)"
+  log "RAM $ram MB in use with the desktop up; VELTHON's own programs: $py"
+  left=$(dpkg -l calamares qt6-wayland qtwayland5 'live-boot' 2>/dev/null | grep -c '^ii')
+  [ -d /run/live/medium ] || { [ "$left" = 0 ] && log "OK installer leftovers removed" || log "INFO installer leftovers still here ($left packages; the clean-up runs 90 s after the first start)"; }
+}
 # share of processor time in use over $1 seconds, all cores (from /proc/stat)
 cpu_busy() {
   read -r _ a b c d e f g _ < /proc/stat; t1=$((a + b + c + d + e + f + g)); i1=$((d + e))
@@ -177,6 +201,7 @@ if grep -q "velthon.test=boot" /proc/cmdline; then
       sudo /usr/lib/velthon/velthon-admin sd-release >> $O/sd-adopt.log 2>&1 && ! grep -q velthon-sd /etc/fstab \
         && log "OK SD card given back (apps copied back to the laptop)" || { log "FAIL SD card release"; tail -5 $O/sd-adopt.log >> $O/report.txt; }
     else log "INFO no card to test"; fi
+    weigh
   fi
   if [ -d /sys/firmware/efi ]; then
     sb=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | awk '{print $NF}')
@@ -863,5 +888,6 @@ log "== errors"
 for f in $O/*.log; do [ -s "$f" ] && { echo "--- $f"; tail -20 "$f"; } >> $O/report.txt; done
 journalctl -b -p err --no-pager | tail -60 >> $O/report.txt
 journalctl --user -b --no-pager | grep -iE "error|traceback|exception" | tail -60 >> $O/report.txt
+weigh
 log "== done"
 finish

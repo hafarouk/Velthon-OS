@@ -6,5 +6,6 @@ Tablet swipes read straight from the touchscreen: down = Control Center, up = op
 The on-screen keyboard now comes up in every app, Chrome included
 A swipe guide shows the first time tablet mode starts (Settings › Display › Swipe guide shows it again)
 Every window keeps its × to close; VELTHON's own views open full size; split screen holds both halves
-The Side Dock no longer covers windows; text boxes show gold text on dark boxes
-The boot screen shows the logo's own VELTHON lettering after this update
+The Side Dock no longer covers windows; the moving-text bar no longer catches clicks
+Sharper boot logo; the start-up and shut-down tunes play only while the logo shows
+Frees space once: the installer's leftovers and old start-up files are removed
