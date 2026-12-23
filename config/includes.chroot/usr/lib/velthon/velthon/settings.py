@@ -794,9 +794,20 @@ class Settings(More, Gtk.Window):
                  self.switch(s.get("desktop_today", True), lambda v: C.save(desktop_today=v)), "Calendar")
         self.row("Today cards", "Add a month calendar, to-do list, timer, world clock or battery card, hide the ones you "
                  "don't use and change their order.", self.button("Choose…", lambda: __import__("velthon.today", fromlist=["x"]).edit_cards(self)), "Calendar")
-        self.row("Message bar", "Your own words gliding across the top bar, fading in and out at its ends. Click the "
-                 "bar to write (up to 70 words). It shows with the Dock and Side Dock styles.",
+        self.row("Message bar", "Your own words gliding across the top bar, fading in and out at its ends. It shows "
+                 "with the Dock and Side Dock styles (not in tablet mode).",
                  self.switch(s.get("ticker_on", True), lambda v: C.save(ticker_on=v)), "Messages")
+        msg = Gtk.Entry(text=s.get("ticker_text", "") or "", placeholder_text="Write your message (up to 70 words)")
+        msg.set_width_chars(28)
+
+        def save_msg(e, *_):
+            words = e.get_text().split()
+            C.save(ticker_text=" ".join(words[:70]))
+            return False
+        msg.connect("activate", save_msg)
+        msg.connect("focus-out-event", save_msg)
+        self.row("Your message", "What the message bar says. Press Enter to keep it; empty shows the motivation lines.",
+                 msg, "Messages")
         self.row("Motivation in the message bar", "When you haven't written your own message, the bar shows short "
                  "motivation lines for your mode (Student, Business…) — the same ones the screensaver shows.",
                  self.switch(s.get("ticker_quotes", True), lambda v: C.save(ticker_quotes=v)), "Messages")

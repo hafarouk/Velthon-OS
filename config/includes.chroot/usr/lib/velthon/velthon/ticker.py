@@ -1,5 +1,5 @@
 """VELTHON message bar: a line of your own words gliding across the top of the screen, fading in on one side and out
-on the other. Click it to write (up to 70 words); its colour and speed are in Settings › Appearance.
+on the other. Your message (up to 70 words), its colour and speed are in Settings › Appearance.
 
 Light on the laptop: it draws only its own small strip, a little slower on low-power laptops, and stops moving when
 there is nothing to show."""
@@ -62,11 +62,14 @@ class Ticker(Gtk.Window):
         self.set_size_request(self.width, HEIGHT)
         self.area = Gtk.DrawingArea()
         self.area.set_size_request(self.width, HEIGHT)
-        self.area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self.area.connect("draw", self.draw)
-        self.area.connect("button-press-event", lambda *_: self.edit())
-        self.area.set_tooltip_text("Click to write your message")
         self.add(self.area)
+        # the moving text never takes a click or a tap: what's under it (a browser's tabs, the menu bar) gets it.
+        # Your message is written in Settings › Appearance › Moving text.
+        def passthrough(w):
+            import cairo
+            w.input_shape_combine_region(cairo.Region())
+        self.connect("realize", passthrough)
         self.offset = 0.0
         self.text_w = 0
         self.mtime = 0
