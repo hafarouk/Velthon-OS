@@ -234,6 +234,22 @@ case "$1" in
               done
               [ -n "$P" ] && apt-get -o DPkg::Lock::Timeout=600 purge -y $P >/dev/null 2>&1 || true
               apt-get -o DPkg::Lock::Timeout=600 autoremove --purge -y >/dev/null 2>&1 || true
+              # firmware for chips this PC doesn't have (about 340 MB): kept when the chip is found built in or plugged
+              # in by USB (a Wi-Fi or Bluetooth stick bought later needs its firmware package installed again)
+              ids=$( (lspci -n 2>/dev/null | awk '{print $3}'; lsusb 2>/dev/null | awk '{print $6}') | cut -d: -f1 | sort -u)
+              has() { for v in "$@"; do echo "$ids" | grep -qx "$v" && return 0; done; return 1; }
+              F=""
+              has 1002 || F="$F firmware-amd-graphics"                       # AMD / Radeon graphics
+              has 168c 17cb 0cf3 || F="$F firmware-atheros"                  # Qualcomm Atheros Wi-Fi and Bluetooth
+              has 14c3 0e8d || F="$F firmware-mediatek"                      # MediaTek Wi-Fi and Bluetooth
+              lspci -nn 2>/dev/null | grep -i 'network\|wireless' | grep -q '8086:' || lsusb 2>/dev/null | grep -q ' 8087:' \
+                || F="$F firmware-iwlwifi"                                   # Intel Wi-Fi and Bluetooth
+              Q=""; for p in $F; do dpkg -s "$p" >/dev/null 2>&1 && Q="$Q $p"; done
+              [ -n "$Q" ] && apt-get -o DPkg::Lock::Timeout=600 purge -y $Q >/dev/null 2>&1 && echo "firmware removed:$Q" || true
+              # services that only need to run when used: printing starts when you print, Android's container tool
+              # when Android starts
+              systemctl disable cups.service lxc.service lxc-monitord.service >/dev/null 2>&1 || true
+              systemctl enable cups.socket >/dev/null 2>&1 || true
               # ext4 keeps 5% of the disk for the system by default (0.7 GB on a 16 GB eMMC): 1% is plenty here
               dev=$(findmnt -no SOURCE /); [ "$(findmnt -no FSTYPE /)" = ext4 ] && tune2fs -m 1 "$dev" >/dev/null 2>&1 || true
             fi
@@ -245,7 +261,7 @@ case "$1" in
             rm -rf /var/cache/velthon/update /var/tmp/* 2>/dev/null || true
             for h in /home/*; do rm -rf "$h/.cache/thumbnails" "$h/.cache/mozilla/firefox/"*/cache2 2>/dev/null; done
             stale_starts
-            mkdir -p /var/lib/velthon && touch /var/lib/velthon/cleaned /var/lib/velthon/cleaned-2
+            mkdir -p /var/lib/velthon && touch /var/lib/velthon/cleaned /var/lib/velthon/cleaned-2 /var/lib/velthon/cleaned-3
             after=$(df -B1 --output=avail / | tail -1)
             echo "FREED $(( (after - before) / 1048576 ))" ;;
   tidy)     # the regular clean-up (velthon-tidy.timer): light, safe, on idle priority; runs only when it is due

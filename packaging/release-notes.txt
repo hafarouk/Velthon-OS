@@ -7,4 +7,4 @@ The on-screen keyboard now comes up in every app, Chrome included
 A swipe guide shows the first time tablet mode starts (Settings › Display › Swipe guide shows it again)
 Every window keeps its ×; split screen holds; the Side Dock and moving-text bar no longer get in the way
 Sharper boot logo; the start-up and shut-down tunes play only while the logo shows
-Frees space once: the installer's leftovers and old start-up files are removed
+Lighter: installer leftovers and firmware for chips this PC lacks are removed; less memory in use

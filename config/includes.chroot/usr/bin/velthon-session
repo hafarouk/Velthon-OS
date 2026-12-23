@@ -50,7 +50,8 @@ case "$cmd" in
     # My Desktop AI comes back if it was open when you signed out
     (sleep 4; velthon-desktop-ai --restore) >/dev/null 2>&1 &
     # Start (Windows 11 look) loaded in the background, so the VELTHON button opens it at once
-    (sleep 8; nice -n 5 python3 /usr/lib/velthon/velthon/startmenu.py --preload) >/dev/null 2>&1 &
+    # the Start menu kept ready in memory (opens at once) only where memory allows: 3 GB and more
+    (sleep 8; awk '/MemTotal/ {exit !($2 >= 3000000)}' /proc/meminfo && nice -n 5 python3 /usr/lib/velthon/velthon/startmenu.py --preload) >/dev/null 2>&1 &
     # Settings, also loaded in the background (8 GB laptops and up), so Settings and Software updates open at once
     (sleep 40; awk '/MemTotal/ {exit !($2 >= 7000000)}' /proc/meminfo && python3 /usr/lib/velthon/velthon/settings.py --preload) >/dev/null 2>&1 &
     top_bar && waybar -c "$([ -f "$CONF/waybar.jsonc" ] && echo "$CONF/waybar.jsonc" || echo /etc/velthon/waybar/config.jsonc)" -s "$CONF/waybar.css" &

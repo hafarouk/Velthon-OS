@@ -11,8 +11,8 @@ weigh() {
   W=$O/weight.txt; sleep 20                     # let start-up settle (intro, preloads)
   # installed: wait for the one-time clean-up after installing (it starts 90 s after the first start)
   if [ ! -d /run/live/medium ]; then
-    for i in $(seq 1 60); do [ -f /var/lib/velthon/cleaned-2 ] && break; sleep 5; done
-    [ -f /var/lib/velthon/cleaned-2 ] && log "OK clean-up after installing finished" || log "FAIL clean-up after installing did not finish in 5 minutes"
+    for i in $(seq 1 60); do [ -f /var/lib/velthon/cleaned-3 ] && break; sleep 5; done
+    [ -f /var/lib/velthon/cleaned-3 ] && log "OK clean-up after installing finished" || log "FAIL clean-up after installing did not finish in 5 minutes"
   fi
   { echo "== disk"; df -h / /boot 2>/dev/null; sudo du -xsh /usr /var /boot /opt /var/cache/apt /var/log 2>/dev/null
     echo "== installer and USB-only packages still here"; dpkg -l calamares 'live-*' 'qml6-*' qt6-wayland qtwayland5 2>/dev/null | awk '/^ii/{print $2}'
@@ -26,6 +26,7 @@ weigh() {
   py=$(ps -eo rss=,args= | awk '/python3/ && !/awk/ {n++; s+=$1} END {printf "%d programs, %.0f MB", n, s/1024}')
   log "SIZE system uses $(( used / 1024 )).$(( used % 1024 * 10 / 1024 )) GB on the disk ($(dpkg -l | grep -c '^ii') packages)"
   log "RAM $ram MB in use with the desktop up; VELTHON's own programs: $py"
+  log "INFO firmware kept: $(dpkg -l 'firmware-*' 2>/dev/null | awk '/^ii/{printf "%s ", $2}')"
   left=$(dpkg -l calamares qt6-wayland qtwayland5 'live-boot' 2>/dev/null | grep -c '^ii')
   [ -d /run/live/medium ] || { [ "$left" = 0 ] && log "OK installer leftovers removed" || log "INFO installer leftovers still here ($left packages; the clean-up runs 90 s after the first start)"; }
 }

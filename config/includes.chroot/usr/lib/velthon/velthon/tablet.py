@@ -372,7 +372,15 @@ def watch():
     import threading
     rot = None
     last = None
+    t0 = time.monotonic()
     while True:
+        # a PC that can't become a tablet (no touchscreen, no detachable keyboard) doesn't need this running: after
+        # a minute (time for a late driver) it stops and frees its memory. Tapping Tablet mode still works there
+        # (tablet.py --set applies it straight away).
+        if time.monotonic() - t0 > 60 and rot is None and last == "pc" and not capable():
+            s = C.settings()
+            if s.get("device_mode", "auto") == "auto" and not s.get("tablet_override"):
+                return
         try:
             if rot is None and capable():          # the screen turns with the device (tablets only)
                 rot = threading.Thread(target=rotate_loop, daemon=True)
