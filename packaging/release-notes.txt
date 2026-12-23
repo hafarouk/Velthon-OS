@@ -2,9 +2,9 @@
 # Keep each line short (what was added or fixed, a few words). The update shows them as a short list.
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
-Tablet mode keeps your VELTHON home page; swipe up for Home, up and hold for Open apps, in from a side for Back
-Swipe down from the top always opens Control Center, with your notifications inside
-No cursor in tablet mode, and touch goes straight to apps for smoother taps and scrolling
-Updates install without asking for a password
-The VELTHON wordmark under the logo is the logo's own again, everywhere
-Dual start: pick Windows in a 5-second start menu, or Restart into Windows from the power menu
+Tablet swipes read straight from the touchscreen: down = Control Center, up = open apps, sides = back, tap the bar = home
+The on-screen keyboard now comes up in every app, Chrome included
+A swipe guide shows the first time tablet mode starts (Settings › Display › Swipe guide shows it again)
+Every window keeps its × to close; VELTHON's own views open full size; split screen holds both halves
+The Side Dock no longer covers windows; text boxes show gold text on dark boxes
+The boot screen shows the logo's own VELTHON lettering after this update

@@ -15,6 +15,15 @@ V=$(cat /w/VERSION)
 PV="$(echo "$V" | sed 's/-/~/')+b${GITHUB_RUN_NUMBER:-0}"
 [ -f /w/packaging/repo.conf ] && . /w/packaging/repo.conf   # REPO_URL=... once VELTHON publishes its update repository
 KEYS=""; [ -n "$REPO_URL" ] && [ -s /w/packaging/velthon-archive-keyring.pgp ] && KEYS="--repo-url $REPO_URL --keyring /w/packaging/velthon-archive-keyring.pgp"
+# the on-screen keyboard for every app: a tiny Wayland input method that shows VELTHON's keyboard when any app's
+# text box is focused (tools/velthon-imwatch.c, built here against the input-method-v2 protocol)
+apt-get install -y -qq gcc libc6-dev libwayland-dev libwayland-bin >/dev/null 2>&1 || true
+if curl -fsSL -o /tmp/im.xml https://gitlab.freedesktop.org/wlroots/wlroots/-/raw/0.18/protocol/input-method-unstable-v2.xml \
+   && wayland-scanner client-header /tmp/im.xml /tmp/input-method-unstable-v2-client-protocol.h \
+   && wayland-scanner private-code /tmp/im.xml /tmp/input-method-unstable-v2-protocol.c \
+   && gcc -O2 -s -I/tmp -o /w/work/config/includes.chroot/usr/lib/velthon/velthon-imwatch /w/tools/velthon-imwatch.c \
+        /tmp/input-method-unstable-v2-protocol.c -lwayland-client; then echo "VELTHON imwatch built"
+else echo "VELTHON imwatch: not built"; fi
 python3 /w/tools/velthon-pkg.py debs /w/work/config/includes.chroot /w/work/config/packages.chroot "$PV" --strip $KEYS
 echo velthon-os > /w/work/config/package-lists/velthon-packages.list.chroot
 rm -rf /w/velthon-debs && mkdir -p /w/velthon-debs && cp /w/work/config/packages.chroot/*.deb /w/velthon-debs/

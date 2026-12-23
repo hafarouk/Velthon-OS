@@ -508,6 +508,15 @@ def reset_css():
     _PROVIDERS.clear()
 
 
+def _is_dark(t):
+    """The theme's own background is dark (its text is light)."""
+    try:
+        r, g, b = rgb01(t["bg"])[:3]
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 0.45
+    except Exception:
+        return True
+
+
 def ink_on_accent(css, t):
     """Once for all: any style rule that paints a box in the theme colour (gold) gets readable text on it, for the
     box and every label inside it: dark grey on gold, white only on deep colours. Rules written later can't
@@ -553,6 +562,9 @@ def apply_css(extra=""):
     progressbar trough {{ background: alpha({t['muted']}, 0.25); }}
     progressbar progress {{ background: {t['accent']}; }}
     link, *:link {{ color: {t['accent']}; }}
+    /* what you type in a text box: gold on a dark box, dark grey on a gold box (dark themes) */
+    entry, entry text {{ color: {t['accent'] if _is_dark(t) else t['text']}; caret-color: {t['accent']}; }}
+    entry text placeholder {{ color: {t['muted']}; }}
     selection {{ background-color: alpha({t['accent']}, 0.30); color: {t['text']}; }}
     .v-glass {{ background: {t['glass']}; border: 1px solid {t['edge']}; border-radius: 22px; }}
     .v-card {{ background: {t['card']}; border: 1px solid {t['edge']}; border-radius: 16px; }}

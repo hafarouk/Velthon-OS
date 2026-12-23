@@ -204,6 +204,9 @@ def apply(mode=None, notify=True):
     subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], capture_output=True)       # menu bar reloads its look
     keyboard(mode == "tablet")
     gestures(mode == "tablet")
+    if mode == "tablet" and not C.settings().get("tablet_guide_seen"):     # the first time: the swipe guide
+        subprocess.Popen(["sh", "-c", "sleep 4; python3 /usr/lib/velthon/velthon/guide.py"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if mode == "tablet":           # no cursor on a tablet (it comes back when a mouse is moved)
         subprocess.Popen(["sh", "-c", "sleep 1.5; wtype -M ctrl -M alt -M logo -k F7 -m logo -m alt -m ctrl"],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -326,6 +329,14 @@ def keyboard(on):
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif not on and running:
         subprocess.run(["pkill", "-f", "velthon/osk.py"], capture_output=True)
+    # every other app (Chrome, Firefox, Files…): the desktop reports their text boxes to velthon-imwatch
+    w = subprocess.run(["pgrep", "-x", "velthon-imwatch"], capture_output=True).returncode == 0
+    if on and not w and os.path.exists("/usr/lib/velthon/velthon-imwatch"):
+        os.makedirs(os.path.expanduser("~/.cache/velthon"), exist_ok=True)
+        subprocess.Popen(["/usr/lib/velthon/velthon-imwatch"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=open(os.path.expanduser("~/.cache/velthon/imwatch.log"), "w"))
+    elif not on and w:
+        subprocess.run(["pkill", "-x", "velthon-imwatch"], capture_output=True)
 
 
 def rotate_loop():

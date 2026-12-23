@@ -103,6 +103,15 @@ class Spaces(Gtk.Window):
         sc.set_max_content_height(int(sh_ * 0.52))
         sc.add(flow)
         box.pack_start(sc, False, False, 0)
+        if self.tablet and not self.split:
+            row = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+            hb = Gtk.Button(label="Home page")
+            hb.get_style_context().add_class("sp-all")
+            hb.connect("clicked", lambda *_: (
+                [subprocess.run(["wlrctl", "toplevel", "minimize", f"app_id:{a}", f"title:{t}"]) for a, t in wins],
+                Gtk.main_quit()))
+            row.pack_start(hb, False, False, 0)
+            box.pack_start(row, False, False, 0)
         if wins and not self.split:
             allb = Gtk.Button(label="Close all")
             allb.get_style_context().add_class("sp-all")

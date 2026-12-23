@@ -92,12 +92,41 @@ def recents():
         run("velthon-spaces")
 
 
+HISTORY = []          # the apps you used, most recent last (app_id, title)
+LAST = {"t": 0.0}
+
+
 def back():
-    """Back: close what's open on top (the notification panel, All Apps, the open-apps view), else Alt+Left."""
+    """Back (swipe in from a side): close what's open on top; else the app you were in before; else Home."""
     run("swaync-client", "-cp")
     if close_overlays():
         return
-    run("wtype", "-M", "alt", "-k", "Left", "-m", "alt")
+    open_now = toplevels()
+    for w in reversed(HISTORY[:-1]):
+        if w in open_now:
+            m = [f"app_id:{w[0]}"] + ([f"title:{w[1]}"] if w[1] else [])
+            subprocess.run(["wlrctl", "toplevel", "focus", *m], capture_output=True, timeout=3)
+            return
+    home()
+
+
+def act(side):
+    """One swipe, one action: the touchscreen watcher and the edge strips may both see the same swipe."""
+    now = time.monotonic()
+    if now - LAST["t"] < 0.7:
+        return False
+    LAST["t"] = now
+    if side == "top":
+        run("swaync-client", "-cp")
+        if subprocess.run(["pgrep", "-f", "velthon/shade.py"], capture_output=True).returncode != 0:
+            run("python3", "/usr/lib/velthon/velthon/shade.py")
+    elif side == "bottom":
+        recents()            # swipe up from the bottom: every open app, to pick one (as on a tablet)
+    elif side == "home":
+        home()
+    else:
+        back()
+    return False
 
 
 class Strip(Gtk.Window):
@@ -170,47 +199,25 @@ class Strip(Gtk.Window):
         self.track = self.track[-40:]
         if abs(x - self.anchor[0]) > STILL or abs(y - self.anchor[1]) > STILL:
             self.anchor, self.anchor_t = (x, y), now
-        if self.side == "top" and self.travel(x, y) > PULL:
-            self.done = True                       # opens at once, as on a tablet
-            self.top_panel()
+        if self.travel(x, y) > PULL:
+            self.done = True                       # acts at once, as on a tablet
+            act(self.side)
 
     def watch_hold(self):
-        """Bottom edge: the finger resting half-way up opens the open apps."""
-        if self.start is None or self.done:
-            return False
-        x, y = self.anchor
-        if self.travel(x, y) > PULL * 1.5 and time.monotonic() - self.anchor_t >= HOLD:
-            self.done = True
-            run("velthon-spaces")
-            return False
-        return True
+        return False
 
     def end(self, x, y, cancel=False):
         if self.start is None:
             return
         d = self.travel(x, y)
-        st = self.start
+        moved = max(abs(x - self.start[0]), abs(y - self.start[1]))
         done, self.start = self.done, None
-        if done or cancel or d < PULL:
+        if done or cancel:
             return
-        if self.side == "top":
-            self.start = st
-            self.top_panel()
-            self.start = None
-        elif self.side == "bottom":
-            # as the VELTHON launcher: swipe up = Home, a long swipe up = open apps (resting half-way does it too)
-            if d > LONG:
-                recents()
-            else:
-                home()
-        else:
-            back()
-
-    def top_panel(self):
-        """Swipe down from the top, anywhere: the Control Center (notifications are inside it)."""
-        run("swaync-client", "-cp")
-        if subprocess.run(["pgrep", "-f", "velthon/shade.py"], capture_output=True).returncode != 0:
-            run("python3", "/usr/lib/velthon/velthon/shade.py")
+        if d >= PULL:
+            act(self.side)
+        elif moved < 12 and self.side == "bottom":
+            act("home")                            # a tap on the home bar: Home
 
 
 class Windows:
@@ -221,7 +228,7 @@ class Windows:
         self.count = None
         # first pass once the Dock has moved above the navigation bar (tablet.py restarts it), then every 1.5 s
         self.busy = False
-        GLib.timeout_add(3600, lambda: (self.kick(), GLib.timeout_add(1500, self.kick), False)[2])
+        GLib.timeout_add(3600, lambda: (self.kick(), GLib.timeout_add(800, self.kick), False)[2])
 
     def kick(self):
         """Off the screen's thread, so swipes and taps never wait for it."""
@@ -239,6 +246,19 @@ class Windows:
 
     def tick(self):
         from collections import Counter
+        try:                                       # the app in front, for Back
+            a = subprocess.run(["wlrctl", "toplevel", "list", "state:active"], capture_output=True, text=True,
+                               timeout=2).stdout.splitlines()
+            if a:
+                aid, _s, title = a[0].partition(": ")
+                w = (aid.strip(), title.strip())
+                if w[0] and (not HISTORY or HISTORY[-1] != w):
+                    if w in HISTORY:
+                        HISTORY.remove(w)
+                    HISTORY.append(w)
+                    del HISTORY[:-20]
+        except Exception:
+            pass
         wins = [w for w in toplevels() if not w[0].startswith("velthon-edges")]
         now = Counter(aid for aid, _t in wins)
         if self.count is None:
@@ -400,6 +420,12 @@ def main():
         Pill()
     Tab()
     Windows()
+    # the swipes read straight from the touchscreen as well (they work whatever the app underneath does)
+    try:
+        from velthon import touchgest
+        touchgest.Watcher(lambda side: GLib.idle_add(act, side)).start()
+    except Exception as e:
+        print("edges: touchscreen watcher:", e, file=sys.stderr)
     # tablet mode ended (tablet.py stops this with a signal; this is the fallback)
     def check():
         if not C.settings().get("tablet_active"):

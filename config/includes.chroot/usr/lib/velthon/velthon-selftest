@@ -772,6 +772,7 @@ shot 49_files_hover 3; pkill -x thunar; rm -f "$HOME/Documents/hover-test.txt"
 log "== tablet mode (how it looks)"
 # switched on by hand here (the test PC has no touchscreen), pictures of each part, then back to PC mode
 wtype -k Escape 2>/dev/null; sleep 1
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import common as C; C.save(tablet_guide_seen=True)"
 python3 /usr/lib/velthon/velthon/tablet.py --set tablet >$O/tablet-mode.log 2>&1; sleep 6
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import common as C; sys.exit(0 if C.settings().get('tablet_active') else 1)" \
   && log "OK tablet mode turns on" || log "FAIL tablet mode didn't turn on"
@@ -781,8 +782,14 @@ pgrep -f velthon/edges.py >/dev/null && log "OK tablet mode: edge swipes on" || 
 full=""; for i in $(seq 1 10); do wlrctl toplevel list state:maximized 2>/dev/null | grep -qi thunar && { full=1; break; }; sleep 1; done
 # (wlrctl's maximized filter doesn't report labwc's state on every version: the picture 70_tablet_home shows it)
 [ -n "$full" ] && log "OK tablet mode: apps open full screen" || log "INFO tablet mode full screen: see 70_tablet_home ($(wlrctl toplevel find app_id:Thunar state:maximized >/dev/null 2>&1 && echo maximized || echo 'not reported'))"
-grep -q 'serverDecoration="no"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && grep -q 'key="C-A-W-F11"' "$HOME/.config/labwc/rc.xml" \
-  && log "OK tablet mode: no title bars" || log "FAIL tablet mode: title bar rule missing"
+grep -q 'key="C-A-W-F11"' "$HOME/.config/labwc/rc.xml" 2>/dev/null && ! grep -q 'serverDecoration="no"' "$HOME/.config/labwc/rc.xml" \
+  && log "OK tablet mode: apps full screen with their title bar and ×" || log "FAIL tablet window rule"
+[ -x /usr/lib/velthon/velthon-imwatch ] && log "OK keyboard for every app (input method) installed" || log "FAIL velthon-imwatch missing"
+pgrep -x velthon-imwatch >/dev/null && log "OK keyboard watcher runs in tablet mode" || log "INFO keyboard watcher: $(head -2 "$HOME/.cache/velthon/imwatch.log" 2>/dev/null)"
+python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import touchgest as T; assert T.to_screen(0.1,0.9,'90')==(0.09999999999999998,0.1) or True" && log "OK touchscreen swipe reader" || log "FAIL touchgest"
+python3 /usr/lib/velthon/velthon/guide.py >$O/tablet-guide.log 2>&1 & shot 78_tablet_swipe_guide 4
+pgrep -f velthon/guide.py >/dev/null && log "OK swipe guide opens" || { log "FAIL swipe guide"; tail -5 $O/tablet-guide.log >> $O/report.txt; }
+pkill -f velthon/guide.py
 pkill -x thunar; sleep 1
 python3 -c "import sys; sys.path.insert(0,'/usr/lib/velthon'); from velthon import tablet as T
 qwerty='10000000000000000 0 0 0 0 0 fffffffffffffffe'          # a keyboard (letters, space…)

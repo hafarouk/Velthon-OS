@@ -110,10 +110,10 @@ PY
         mkdir -p "$(dirname "$o")"
         if grep -q "flatpak run" "$f"; then      # Flathub's Chrome: the options go after the app's name
           { echo "# VELTHON-auto: Chrome without the keyring password question"; \
-            sed 's#com\.google\.Chrome #com.google.Chrome --password-store=basic --ozone-platform-hint=auto #' "$f"; } > "$o"
+            sed 's#com\.google\.Chrome #com.google.Chrome --password-store=basic --ozone-platform-hint=auto --enable-wayland-ime --wayland-text-input-version=3 #' "$f"; } > "$o"
         else
           { echo "# VELTHON-auto: Chrome without the keyring password question"; \
-            sed 's#^\(Exec=[^ ]*\)#\1 --password-store=basic --ozone-platform-hint=auto#' "$f"; } > "$o"
+            sed 's#^\(Exec=[^ ]*\)#\1 --password-store=basic --ozone-platform-hint=auto --enable-wayland-ime --wayland-text-input-version=3#' "$f"; } > "$o"
         fi
       fi
     done

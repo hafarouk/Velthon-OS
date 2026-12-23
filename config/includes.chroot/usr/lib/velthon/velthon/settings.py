@@ -100,7 +100,7 @@ class Settings(More, Gtk.Window):
         self.set_size_request(min(640, sw - 40), min(420, sh_ - 120))
         self.set_icon_name("preferences-system")
         # opens the way you left it: maximized stays maximized
-        if C.settings().get("settings_maximized"):
+        if C.settings().get("settings_maximized", True):     # opens full size unless you made it smaller
             self.maximize()
         self.connect("window-state-event", lambda _w, e: (e.changed_mask & Gdk.WindowState.MAXIMIZED) and C.save(
             settings_maximized=bool(e.new_window_state & Gdk.WindowState.MAXIMIZED)) and False)
@@ -167,7 +167,16 @@ class Settings(More, Gtk.Window):
                     _tab.override("tablet" if w.get_active() else "pc")
                     subprocess.Popen(["python3", "/usr/lib/velthon/velthon/tablet.py", "--apply"])
                     GLib.timeout_add(2500, lambda: self.relook() and False)
-                tsw.connect("notify::active", tab_toggle)
+                tsw._hid = tsw.connect("notify::active", tab_toggle)
+
+                def follow_mode():          # the switch shows the real mode, also when it changed by itself
+                    on = bool(C.settings().get("tablet_active"))
+                    if tsw.get_active() != on:
+                        tsw.handler_block(tsw._hid)
+                        tsw.set_active(on)
+                        tsw.handler_unblock(tsw._hid)
+                    return True
+                GLib.timeout_add_seconds(1, follow_mode)
                 tb.pack_end(tsw, False, False, 0)
                 tb.set_margin_start(10); tb.set_margin_end(10); tb.set_margin_top(6)
                 side.pack_start(tb, False, False, 0)
@@ -553,8 +562,15 @@ class Settings(More, Gtk.Window):
                 subprocess.run(["pkill", "-f", "velthon/edges.py"])
                 subprocess.Popen(["python3", "/usr/lib/velthon/velthon/edges.py"], start_new_session=True)
         nav.connect("notify::active", nav_set)
+        gb = Gtk.Button(label="Show")
+        gb.get_style_context().add_class("st-btn2")
+        gb.set_valign(Gtk.Align.CENTER)
+        gb.connect("clicked", lambda *_: subprocess.Popen(["python3", "/usr/lib/velthon/velthon/guide.py"],
+                                                          start_new_session=True))
+        self.row("Swipe guide", "How to use VELTHON as a tablet: the four swipes, shown with a moving finger.",
+                 gb, "input-tablet")
         self.row("Navigation buttons", "In tablet mode: Back, Home and Open apps buttons along the bottom, instead of "
-                 "swiping (swipe up for Home, swipe up and hold for Open apps, swipe in from a side for Back).",
+                 "swiping (swipe up for Open apps, swipe in from a side for Back, tap the bottom bar for Home).",
                  nav, "input-tablet")
 
     def scale_row(self):

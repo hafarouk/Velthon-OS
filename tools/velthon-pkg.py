@@ -95,8 +95,19 @@ systemctl enable velthon-hwdetect.service >/dev/null 2>&1 || true
 # set this PC up now (sound drivers, model fixes) instead of waiting for the next start
 [ -d /run/live/medium ] || /usr/lib/velthon/velthon-hwdetect --apply >/dev/null 2>&1 || true
 """,
-    # velthon-branding has no script: choosing the boot screen rewrites plymouth's own settings file, which made
-    # dpkg stop and ask about it while the image was built; the image's hook sets the boot screen instead.
+    # velthon-branding doesn't choose the boot screen (plymouth's own settings file made dpkg ask while the image was
+    # built; the image's hook does that). It only brings a changed boot screen to the next start: the boot screen
+    # lives inside the start-up file, which is rebuilt (checked, with the last good copy kept) when it changed.
+    "velthon-branding": """#!/bin/sh
+set -e
+[ -d /run/live/medium ] && exit 0
+f=/usr/share/plymouth/themes/velthon/logo.png; rec=/var/lib/velthon/bootscreen.sha
+[ -f "$f" ] && [ -x /usr/lib/velthon/velthon-initramfs ] || exit 0
+new=$(cat /usr/share/plymouth/themes/velthon/* 2>/dev/null | sha256sum | cut -c1-64)
+[ "$(cat "$rec" 2>/dev/null)" = "$new" ] && exit 0
+mkdir -p /var/lib/velthon
+/usr/lib/velthon/velthon-initramfs >/dev/null 2>&1 && echo "$new" > "$rec" || true
+""",
 }
 POSTRM = {
     "velthon-desktop": """#!/bin/sh

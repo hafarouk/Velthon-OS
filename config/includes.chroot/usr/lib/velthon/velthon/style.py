@@ -213,18 +213,19 @@ if os.path.exists(rc):
     if 'key="C-A-W-F12"' not in x and "<keyboard>" in x:
         x = x.replace("<keyboard>", '<keyboard>\n    <keybind key="C-A-W-F12"><action name="ToggleMaximize"/></keybind>', 1)
     # keys only VELTHON presses: tablet look (no title bar, full screen) and PC look (title bar back) for a window
-    for k, acts in (("C-A-W-F11", '<action name="SetDecorations" decorations="none"/><action name="Maximize"/>'),
+    x = re.sub(r'\s*<keybind key="C-A-W-F(?:7|8|9|10|11)">.*?</keybind>', '', x, flags=re.S)   # always the current ones
+    for k, acts in (("C-A-W-F11", '<action name="Maximize"/>'),
                     ("C-A-W-F10", '<action name="SetDecorations" decorations="full"/>'),
                     ("C-A-W-F7", '<action name="HideCursor"/>'),          # tablet mode: no cursor on screen
-                    ("C-A-W-F8", '<action name="SnapToEdge" direction="left"/>'),     # split screen: left half
-                    ("C-A-W-F9", '<action name="SnapToEdge" direction="right"/>')):   # split screen: right half
+                    ("C-A-W-F8", '<action name="UnMaximize"/><action name="SnapToEdge" direction="left"/>'),     # split screen: left half
+                    ("C-A-W-F9", '<action name="UnMaximize"/><action name="SnapToEdge" direction="right"/>')):   # split screen: right half
         if f'key="{k}"' not in x and "<keyboard>" in x:
             x = x.replace("<keyboard>", f'<keyboard>\n    <keybind key="{k}">{acts}</keybind>', 1)
     # tablet mode: every app opens full screen (a rule VELTHON adds and takes away again)
     # and without title bars, as on an Android tablet (apps are switched and closed in the open-apps view)
     old_rule = '<windowRule identifier="*" type="normal"><action name="Maximize"/></windowRule><!--velthon-tablet-->'
-    tab_rule = ('<windowRule identifier="*" type="normal" serverDecoration="no"><action name="Maximize"/>'
-                '</windowRule><!--velthon-tablet-->')
+    tab_rule = ('<windowRule identifier="*" type="normal"><action name="Maximize"/>'
+                '</windowRule><!--velthon-tablet-->')   # full screen, with its title bar and × to close it
     x = x.replace(old_rule, "").replace(tab_rule, "")
     if C.settings().get("tablet_active") and "<windowRules>" in x:
         x = x.replace("<windowRules>", "<windowRules>\n    " + tab_rule, 1)

@@ -428,6 +428,15 @@ class Bar(Gtk.Window):
         self.add(bar)
         self.extras = []
         self.show_all()
+        if self.vertical:
+            # windows start where the Side Dock really ends (its tiles are wider than the bare icons)
+            def fit():
+                w = self.get_allocated_width()
+                if w > 1:
+                    GtkLayerShell.set_exclusive_zone(self, w + 4)
+                return False
+            GLib.timeout_add(300, fit)
+            GLib.timeout_add(1500, fit)
         self.tick()
         self.poll()
 
