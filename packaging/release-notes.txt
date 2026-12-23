@@ -5,7 +5,6 @@
 Tablet swipes read straight from the touchscreen: down = Control Center, up = open apps, sides = back, tap the bar = home
 The on-screen keyboard now comes up in every app, Chrome included
 A swipe guide shows the first time tablet mode starts (Settings › Display › Swipe guide shows it again)
-Every window keeps its × to close; VELTHON's own views open full size; split screen holds both halves
-The Side Dock no longer covers windows; the moving-text bar no longer catches clicks
+Every window keeps its ×; split screen holds; the Side Dock and moving-text bar no longer get in the way
 Sharper boot logo; the start-up and shut-down tunes play only while the logo shows
 Frees space once: the installer's leftovers and old start-up files are removed
