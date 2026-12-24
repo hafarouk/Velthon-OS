@@ -1,0 +1,32 @@
+20:27:30 == VELTHON self-test
+Linux velthon-x8664 6.12.122+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.122-1 (2026-12-15) x86_64 GNU/Linux
+20:27:37 OK running: labwc
+20:27:38 OK running: waybar
+20:27:38 OK running: swaync
+20:27:38 OK running: velthon/dock.py
+20:27:38 OK running: velthon/home.py
+20:27:38 OK running: lxpolkit
+20:27:38 OK hardware detected: QEMU Standard PC (Q35 + ICH9, 2009) 1.9 GB light
+20:27:38 OK keyboard map left alone
+20:27:38 OK hardware report
+20:27:38 OK flatpak present
+20:27:38 OK handler velthon-appimage
+20:27:38 OK handler velthon-apk
+20:27:38 OK handler velthon-exe
+20:27:40 SHOT 01_first_login
+20:27:40 PERF desktop ready 10 s after the kernel started (virtual laptop, 2 cores)
+20:27:40 OK started from the installed disk: /dev/vda2
+20:27:40 OK running: velthon/dock.py
+20:27:40 OK running: velthon/home.py
+20:27:43 SHOT 31_installed_desktop
+20:27:45 OK SD card used for apps (/dev/sda): 7.8G 7.8G
+20:27:52 SHOT 60b_settings_storage_sd_in_use
+20:27:52 OK SD card given back (apps copied back to the laptop)
+20:28:47 OK clean-up after installing finished
+20:28:49 SIZE system uses 3.3 GB on the disk (1086 packages)
+20:28:49 RAM 698 MB in use with the desktop up; VELTHON's own programs: 5 programs, 288 MB
+20:28:49 INFO firmware kept: firmware-brcm80211 firmware-cirrus firmware-intel-graphics firmware-intel-sound firmware-libertas firmware-linux-free firmware-misc-nonfree firmware-realtek firmware-sof-signed firmware-ti-connectivity 
+20:28:49 OK installer leftovers removed
+20:28:49 OK boot mode: UEFI secure boot off
+20:28:49 == done
+20:28:49 results disk /dev/vdb
