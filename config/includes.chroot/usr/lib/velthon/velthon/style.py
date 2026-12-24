@@ -252,8 +252,16 @@ try:
         # tablet mode: a keyboard button on the top bar shows and hides the on-screen keyboard; the bar is taller
         wb = wb.replace('"custom/search",', '"custom/keyboard",\n    "custom/search",', 1)
         wb = wb.replace('"height": 28,', '"height": 36,', 1)
-        # the control button opens the VELTHON Control Center (as the swipe down from the top right)
-        wb = wb.replace('"on-click": "swaync-client -t -sw",', '"on-click": "python3 /usr/lib/velthon/velthon/shade.py",', 1)
+        # the top bar is a status bar, as on a tablet: a finger landing anywhere on it (often the start of the swipe
+        # down) opens the Control Center, never the item under the finger (it opened notifications on the right).
+        # The VELTHON mark (menu) and the keyboard button keep their own action.
+        import re as _re
+        shade = "python3 /usr/lib/velthon/velthon/shade.py --open"
+        for cmd in ("swaync-client -t -sw", "velthon-settings bluetooth", "velthon-settings wifi", "velthon-settings sound",
+                    "velthon-settings battery", "velthon-search", "velthon-settings", "velthon-android stop"):
+            wb = wb.replace(f'"on-click": "{cmd}"', f'"on-click": "{shade}"')
+        wb = _re.sub(r'"on-click-(right|middle)": "[^"]*"', lambda m: f'"on-click-{m.group(1)}": "{shade}"', wb)
+        wb = wb.replace('"on-scroll-up"', '"x-scroll-up"').replace('"on-scroll-down"', '"x-scroll-down"')
         wb = wb.rstrip().rstrip("}").rstrip() + (',\n  "custom/keyboard": {"format": "⌨", "tooltip-format": "On-screen keyboard", '
                                                  '"on-click": "velthon-keyboard"}\n}\n')
     # the VELTHON mark is always the official one (black and gold); on dark bars it sits on its own light tile

@@ -13,8 +13,8 @@ terminal-font: "Velthon Regular 14"
 }
 
 + boot_menu {
-        left = 50%-220
-        width = 440
+        left = 50%-280
+        width = 560
         top = 56%
         height = 30%
         item_color = "#8A8A8A"

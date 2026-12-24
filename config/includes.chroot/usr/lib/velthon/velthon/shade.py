@@ -350,11 +350,14 @@ class Shade(Gtk.Window):
 
 
 def main():
-    sock = C.single_instance("shade")
-    if sock is None:          # already open: the running one closes
+    # --open (the swipe down and the top bar in tablet mode) only opens: a swipe that also lands on the bar must
+    # not open and close it again. Without it (a tile, a key), a second call closes the open Control Center.
+    opening = "--open" in sys.argv
+    sock = C.single_instance("shade", "open" if opening else "toggle")
+    if sock is None:
         return
     Shade()
-    C.on_message(sock, lambda _m: Gtk.main_quit())
+    C.on_message(sock, lambda m: None if (m or "").strip() == "open" else Gtk.main_quit())
     Gtk.main()
 
 

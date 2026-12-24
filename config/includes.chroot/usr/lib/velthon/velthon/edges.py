@@ -119,7 +119,7 @@ def act(side):
     if side == "top":
         run("swaync-client", "-cp")
         if subprocess.run(["pgrep", "-f", "velthon/shade.py"], capture_output=True).returncode != 0:
-            run("python3", "/usr/lib/velthon/velthon/shade.py")
+            run("python3", "/usr/lib/velthon/velthon/shade.py", "--open")
     elif side == "bottom":
         recents()            # swipe up from the bottom: every open app, to pick one (as on a tablet)
     elif side == "home":

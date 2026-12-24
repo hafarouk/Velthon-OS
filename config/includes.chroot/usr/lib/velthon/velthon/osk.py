@@ -8,6 +8,7 @@ you're typing in stays in view.
   python3 osk.py [show|hide|toggle]       (velthon-keyboard runs this)
 © 2026 VELTHON.
 """
+import os
 import subprocess
 import sys
 
@@ -110,6 +111,13 @@ class Keyboard(Gtk.Window):
         self.box.show_all()
 
     def press(self, _b, action, label):
+        # every key press is noted: when an app briefly drops and takes back its text box focus (Chrome does as the
+        # address bar shows suggestions, e.g. after a "."), the keyboard stays up instead of closing under the finger
+        try:
+            open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "velthon-osk-press"), "w").close()
+        except OSError:
+            pass
+        self.stop_repeat()
         if action == "#BackSpace":
             send("-k", "BackSpace")
             self.repeat = GLib.timeout_add(450, self.start_repeat)
@@ -137,13 +145,26 @@ class Keyboard(Gtk.Window):
                 GLib.idle_add(lambda: (self.build(), False)[1])
 
     def start_repeat(self):
-        self.repeat = GLib.timeout_add(70, lambda: (send("-k", "BackSpace"), True)[1])
+        # held Backspace repeats, for at most 4 s, and only while the finger is still on the key
+        self.repeat_n = 0
+
+        def again():
+            self.repeat_n += 1
+            if self.repeat_n > 57 or not self.get_visible():
+                self.repeat = 0
+                return False
+            send("-k", "BackSpace")
+            return True
+        self.repeat = GLib.timeout_add(70, again)
         return False
 
-    def release(self, _b):
+    def stop_repeat(self):
         if self.repeat:
             GLib.source_remove(self.repeat)
             self.repeat = 0
+
+    def release(self, _b):
+        self.stop_repeat()
 
     def on_message(self, msg):
         msg = (msg or "toggle").strip()
@@ -154,6 +175,7 @@ class Keyboard(Gtk.Window):
         self.state()
 
     def hide(self):
+        self.stop_repeat()                      # a held key never keeps typing once the keyboard is gone
         super().hide()
         self.state()
 

@@ -841,6 +841,9 @@ pkill -f velthon/settings.py; sleep 1
 rm -f "$HOME/.cache/velthon/osk"; velthon-search >/dev/null 2>$O/tablet-search.log & sleep 4
 [ "$(cat "$HOME/.cache/velthon/osk" 2>/dev/null)" = shown ] && log "OK keyboard comes up by itself when you tap Search" || { log "FAIL keyboard didn't come up for Search ($(cat "$HOME/.cache/velthon/osk" 2>/dev/null || echo 'not running'))"; tail -6 "$HOME/.cache/velthon/osk-calls.log" >> $O/report.txt 2>/dev/null; }
 wtype "velthon" 2>/dev/null; shot 73_tablet_keyboard 3
+# the top bar in tablet mode: a finger on any item opens the Control Center (never notifications or another view)
+if grep -q 'swaync-client -t\|"on-click": "velthon-settings' "$HOME/.config/velthon/waybar.jsonc" 2>/dev/null; then log "FAIL tablet top bar still opens other views on touch"
+else log "OK tablet top bar: a touch anywhere opens the Control Center"; fi
 pkill -f velthon/search.py; sleep 2
 [ "$(cat "$HOME/.cache/velthon/osk" 2>/dev/null)" = hidden ] && log "OK keyboard goes away with Search" || log "INFO keyboard after Search closed: $(cat "$HOME/.cache/velthon/osk" 2>/dev/null)"
 velthon-keyboard hide >/dev/null 2>&1

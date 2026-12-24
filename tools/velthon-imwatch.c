@@ -38,11 +38,14 @@ static void on_done(void *d, struct zwp_input_method_v2 *im) {
     (void)d; (void)im;
     if (pending == active) return;
     active = pending;
-    /* a text box left: hide a moment later, unless another one took the focus in between */
+    /* a text box left: hide a second later, unless a text box took the focus again in between (apps such as
+     * Chrome drop and take it back while you type, e.g. when the address bar opens its suggestions), or a key on
+     * VELTHON's keyboard was pressed in the last 2 seconds (then the finger is still typing) */
     if (active)
         system("touch \"$XDG_RUNTIME_DIR/velthon-im-active\"; velthon-keyboard show >/dev/null 2>&1 &");
     else
-        system("rm -f \"$XDG_RUNTIME_DIR/velthon-im-active\"; (sleep 0.35; [ -e \"$XDG_RUNTIME_DIR/velthon-im-active\" ]"
+        system("rm -f \"$XDG_RUNTIME_DIR/velthon-im-active\"; (sleep 1; [ -e \"$XDG_RUNTIME_DIR/velthon-im-active\" ]"
+               " || [ -n \"$(find \"$XDG_RUNTIME_DIR/velthon-osk-press\" -newermt '-2 seconds' 2>/dev/null)\" ]"
                " || velthon-keyboard hide) >/dev/null 2>&1 &");
 }
 static void on_unavailable(void *d, struct zwp_input_method_v2 *im) {

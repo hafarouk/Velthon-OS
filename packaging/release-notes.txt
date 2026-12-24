@@ -3,8 +3,8 @@
 # Keep it short: at most 6 lines, the changes people notice. Start a fresh list after each published update.
 # Lines starting with # are skipped; only the first 8 lines are used.
 Tablet swipes read straight from the touchscreen: down = Control Center, up = open apps, sides = back, tap the bar = home
-The on-screen keyboard now comes up in every app, Chrome included
-A swipe guide shows the first time tablet mode starts (Settings › Display › Swipe guide shows it again)
+On-screen keyboard: stays up while you type in Chrome; a held ⌫ never keeps deleting
+Swipe down from anywhere on the top bar opens the Control Center (the right side opened notifications)
 Every window keeps its ×; split screen holds; the Side Dock and moving-text bar no longer get in the way
-Sharper boot logo; the start-up and shut-down tunes play only while the logo shows
+The boot menu (shown with Windows) has the VELTHON look; sharper boot logo; tunes only with the logo
 Lighter: installer leftovers and firmware for chips this PC lacks are removed; less memory in use

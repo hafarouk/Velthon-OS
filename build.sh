@@ -9,6 +9,10 @@ for w in Regular:14 Medium:18 Bold:18; do
   f=$(fc-list 2>/dev/null | grep -i "/Inter-${w%%:*}\." | cut -d: -f1 | head -1); [ -n "$f" ] || f=$(find /usr/share/fonts -iname "Inter-${w%%:*}.*tf" | head -1)
   [ -n "$f" ] && grub-mkfont -n Velthon -s ${w##*:} -o /w/work/config/velthon-boot/velthon-${w%%:*}-${w##*:}.pf2 "$f" && echo "font $f -> ${w}" || echo "no Inter ${w}"
 done
+# the same boot menu on installed PCs (shown for 5 s when another system such as Windows is on the computer)
+T=/w/work/config/includes.chroot/usr/share/grub/themes/velthon; mkdir -p $T
+cp /w/work/config/velthon-boot/theme.txt /w/work/config/velthon-boot/logo.png /w/work/config/velthon-boot/sel_*.png $T/
+for f in /w/work/config/velthon-boot/velthon-Regular-14.pf2 /w/work/config/velthon-boot/velthon-Medium-18.pf2; do [ -f $f ] && cp $f $T/; done
 # VELTHON's own files go into the image as Debian packages, so installed PCs update them like any other
 # package (issue #5). Version: VERSION with "-" as "~" (sorts before the final release) plus the build number.
 V=$(cat /w/VERSION)

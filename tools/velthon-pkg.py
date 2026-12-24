@@ -21,7 +21,7 @@ HOMEPAGE = "https://velthon.tech"
 # Order matters: a file goes to the first package with a matching prefix; velthon-desktop takes the rest.
 PACKAGES = [
     ("velthon-branding",
-     ["usr/share/themes/", "usr/share/plymouth/", "usr/share/fonts/", "usr/share/velthon/brand/",
+     ["usr/share/themes/", "usr/share/plymouth/", "usr/share/grub/", "usr/share/fonts/", "usr/share/velthon/brand/",
       "usr/share/velthon/sky/", "usr/share/velthon/wallpapers/", "etc/calamares/branding/"],
      "", "VELTHON OS look: themes, wallpapers, boot screen and fonts",
      "Window and greeter themes, the VELTHON wallpapers and living sky, the boot screen,\n"
@@ -101,11 +101,16 @@ systemctl enable velthon-hwdetect.service >/dev/null 2>&1 || true
     "velthon-branding": """#!/bin/sh
 set -e
 [ -d /run/live/medium ] && exit 0
+mkdir -p /var/lib/velthon
+# the boot menu's look (shown when another system is on the computer): the menu file is rebuilt when it changed
+g=$(cat /usr/share/grub/themes/velthon/* 2>/dev/null | sha256sum | cut -c1-64)
+if [ "$(cat /var/lib/velthon/bootmenu.sha 2>/dev/null)" != "$g" ] && command -v update-grub >/dev/null && [ -d /boot/grub ]; then
+  update-grub >/dev/null 2>&1 && echo "$g" > /var/lib/velthon/bootmenu.sha || true
+fi
 f=/usr/share/plymouth/themes/velthon/logo.png; rec=/var/lib/velthon/bootscreen.sha
 [ -f "$f" ] && [ -x /usr/lib/velthon/velthon-initramfs ] || exit 0
 new=$(cat /usr/share/plymouth/themes/velthon/* 2>/dev/null | sha256sum | cut -c1-64)
 [ "$(cat "$rec" 2>/dev/null)" = "$new" ] && exit 0
-mkdir -p /var/lib/velthon
 /usr/lib/velthon/velthon-initramfs >/dev/null 2>&1 && echo "$new" > "$rec" || true
 """,
 }
