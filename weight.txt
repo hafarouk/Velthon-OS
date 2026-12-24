@@ -1,0 +1,125 @@
+== disk
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         1.7G  280M  1.4G  17% /
+overlay         1.7G  280M  1.4G  17% /
+0	/usr
+0	/var
+0	/boot
+0	/opt
+== installer and USB-only packages still here
+calamares
+live-boot
+live-boot-initramfs-tools
+live-config
+live-config-systemd
+qml6-module-qtqml:amd64
+qml6-module-qtqml-models:amd64
+qml6-module-qtqml-workerscript:amd64
+qml6-module-qtquick:amd64
+qml6-module-qtquick-window:amd64
+qt6-wayland:amd64
+qtwayland5:amd64
+== biggest packages (MB)
+   294  firefox-esr
+   183  papirus-icon-theme
+   124  libllvm19
+   111  firmware-iwlwifi
+   107  linux-image-6.12.122+deb13-amd64
+    95  libwebkit2gtk-4.1-0
+    95  firmware-atheros
+    91  rclone
+    90  firmware-amd-graphics
+    79  mesa-vulkan-drivers
+    66  elementary-xfce-icon-theme
+    48  numix-icon-theme
+    45  firmware-mediatek
+    42  fonts-noto-core
+    41  mesa-libgallium
+    36  libicu76
+    34  firmware-sof-signed
+    32  libjavascriptcoregtk-4.1-0
+    30  libgtk-3-common
+    29  libperl5.40
+    28  firmware-intel-graphics
+    28  speech-dispatcher
+    27  libflite1
+    27  libz3-4
+    25  samba-libs
+    23  espeak-ng-data
+    23  numix-icon-theme-circle
+    23  iso-codes
+    22  libgs10
+    22  intel-microcode
+== memory
+               total        used        free      shared  buff/cache   available
+Mem:            3409        1345         378         346        2315        2063
+Swap:           3409           5        3404
+== biggest programs (RSS MB)
+   195  labwc
+   105  python3 /usr/lib/velthon/velthon/startmenu.py --preload
+   100  /usr/bin/python3 /usr/lib/velthon/velthon/home.py
+    93  python3 /usr/lib/velthon/velthon/dock.py
+    84  /usr/bin/Thunar --daemon
+    70  swaync -c /etc/velthon/swaync/config.json -s /home/velthon/.config/velthon/swaync.css
+    58  /usr/libexec/xdg-desktop-portal-wlr
+    36  /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+    35  /usr/lib/x86_64-linux-gnu/tumbler-1/tumblerd
+    24  /usr/libexec/xdg-desktop-portal-gtk
+    22  lxpolkit
+    20  /usr/libexec/xdg-desktop-portal
+    20  /usr/sbin/NetworkManager --no-daemon
+    15  /sbin/init components splash
+    14  /usr/libexec/udisks2/udisksd
+    14  /usr/bin/wireplumber
+    13  /usr/lib/systemd/systemd --user
+    12  /usr/bin/pipewire
+    11  /usr/libexec/gvfs-udisks2-volume-monitor
+    11  /usr/bin/pipewire-pulse
+    10  /usr/lib/systemd/systemd-journald
+    10  /usr/lib/systemd/systemd-udevd
+     9  /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+     9  /usr/libexec/gvfsd-trash --spawner :1.15 /org/gtk/gvfs/exec_spaw/0
+     9  /usr/lib/systemd/systemd-logind
+== services running
+cron.service
+cups.service
+dbus.service
+earlyoom.service
+getty@tty1.service
+keyd.service
+lightdm.service
+NetworkManager.service
+polkit.service
+rtkit-daemon.service
+systemd-journald.service
+systemd-logind.service
+systemd-timesyncd.service
+systemd-udevd.service
+udisks2.service
+unattended-upgrades.service
+user@1000.service
+wpa_supplicant.service
+== user services running
+at-spi-dbus-bus.service
+dbus.service
+dconf.service
+filter-chain.service
+gvfs-afc-volume-monitor.service
+gvfs-daemon.service
+gvfs-goa-volume-monitor.service
+gvfs-gphoto2-volume-monitor.service
+gvfs-metadata.service
+gvfs-mtp-volume-monitor.service
+gvfs-udisks2-volume-monitor.service
+mpris-proxy.service
+pipewire-pulse.service
+pipewire.service
+thunar.service
+tumblerd.service
+wireplumber.service
+xdg-desktop-portal-gtk.service
+xdg-desktop-portal-wlr.service
+xdg-desktop-portal.service
+xdg-document-portal.service
+xdg-permission-store.service
+xfconfd.service

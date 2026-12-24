@@ -1,0 +1,102 @@
+Checking that no-one is using this disk right now ... OK
+
+Disk /dev/mmcblk0: 16 GiB, 17179869184 bytes, 33554432 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: gpt
+Disk identifier: 7E857940-BD6E-42DE-96D9-30B709A738CD
+
+Old situation:
+
+Device            Start      End  Sectors  Size Type
+/dev/mmcblk0p1     2048   133119   131072   64M ChromeOS kernel
+/dev/mmcblk0p2   133120  2230271  2097152    1G ChromeOS root fs
+/dev/mmcblk0p3  2230272  2361343   131072   64M ChromeOS kernel
+/dev/mmcblk0p4  2361344  4458495  2097152    1G ChromeOS root fs
+/dev/mmcblk0p5  4458496  4458496        1  512B ChromeOS kernel
+/dev/mmcblk0p6  4460544  4460544        1  512B ChromeOS root fs
+/dev/mmcblk0p7  4462592  4495359    32768   16M Linux filesystem
+/dev/mmcblk0p8  4495360  4495360        1  512B ChromeOS reserved
+/dev/mmcblk0p9  4497408  4497408        1  512B ChromeOS reserved
+/dev/mmcblk0p10 4499456  4499456        1  512B ChromeOS firmware
+/dev/mmcblk0p11 4501504  4632575   131072   64M EFI System
+/dev/mmcblk0p12 4632576 33552383 28919808 13.8G Linux filesystem
+
+>>> Script header accepted.
+>>> Created a new GPT disklabel (GUID: 41541C10-3935-4CA8-9F86-F1A7F1A41A8D).
+
+New situation:
+Disklabel type: gpt
+Disk identifier: 41541C10-3935-4CA8-9F86-F1A7F1A41A8D
+
+The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Syncing disks.
+Checking that no-one is using this disk right now ... OK
+
+Disk /dev/mmcblk0: 16 GiB, 17179869184 bytes, 33554432 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: gpt
+Disk identifier: 41541C10-3935-4CA8-9F86-F1A7F1A41A8D
+
+Old situation:
+
+/dev/mmcblk0p2: Created a new partition 1 of type 'Linux filesystem' and of size 300 MiB.
+/dev/mmcblk0p2: 
+New situation:
+Disklabel type: gpt
+Disk identifier: 41541C10-3935-4CA8-9F86-F1A7F1A41A8D
+
+Device         Start    End Sectors  Size Type
+/dev/mmcblk0p1  2048 616447  614400  300M Linux filesystem
+
+The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Syncing disks.
+Checking that no-one is using this disk right now ... OK
+
+Disk /dev/mmcblk0: 16 GiB, 17179869184 bytes, 33554432 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: gpt
+Disk identifier: 41541C10-3935-4CA8-9F86-F1A7F1A41A8D
+
+Old situation:
+
+Device         Start    End Sectors  Size Type
+/dev/mmcblk0p1  2048 616447  614400  300M Linux filesystem
+
+/dev/mmcblk0p2: Created a new partition 2 of type 'Linux filesystem' and of size 8 GiB.
+/dev/mmcblk0p3: 
+New situation:
+Disklabel type: gpt
+Disk identifier: 41541C10-3935-4CA8-9F86-F1A7F1A41A8D
+
+Device          Start      End  Sectors  Size Type
+/dev/mmcblk0p1   2048   616447   614400  300M Linux filesystem
+/dev/mmcblk0p2 616448 17393663 16777216    8G Linux filesystem
+
+The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Syncing disks.
+
+The partition table has been altered.
+Calling ioctl() to re-read partition table.
+Re-reading the partition table failed.: Device or resource busy
+The kernel still uses the old table. The new table will be used at the next reboot or after you run partprobe(8) or partx(8).
+Syncing disks.
+Disk /dev/mmcblk0: 16 GiB, 17179869184 bytes, 33554432 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+Disklabel type: gpt
+Disk identifier: 41541C10-3935-4CA8-9F86-F1A7F1A41A8D
+
+Device         UUID
+/dev/mmcblk0p1 75F4D43F-B1D4-49D2-8308-E98FC3C90E26
+/dev/mmcblk0p2 002CD79C-A98B-4574-B170-8A0DAED52638
+mkfs.fat 4.2 (2021-01-31)

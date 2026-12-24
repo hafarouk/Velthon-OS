@@ -1,0 +1,12 @@
+
+(velthon-shade:78370): Gtk-WARNING **: 01:27:13.861: GtkEventBox 0x117f8b10 adjusted size vertical min 630 natural 630 must not decrease below min 660 natural 660
+
+(velthon-shade:78370): Gtk-WARNING **: 01:27:13.861: GtkEventBox 0x117f8b10 attempted to adjust its size allocation from 0,0 1280x800 to 690,-30 578x690. adjust_size_allocation must keep allocation inside original bounds
+
+(velthon-shade:78370): Gtk-WARNING **: 01:27:14.193: GtkEventBox 0x117f8b10 adjusted size vertical min 710 natural 710 must not decrease below min 732 natural 732
+
+(velthon-shade:78370): Gtk-WARNING **: 01:27:14.197: GtkEventBox 0x117f8b10 attempted to adjust its size allocation from 0,0 1280x800 to 690,-22 578x754. adjust_size_allocation must keep allocation inside original bounds
+
+(velthon-shade:78370): Gtk-WARNING **: 01:27:14.217: GtkEventBox 0x117f8b10 adjusted size vertical min 718 natural 718 must not decrease below min 732 natural 732
+
+(velthon-shade:78370): Gtk-WARNING **: 01:27:14.217: GtkEventBox 0x117f8b10 attempted to adjust its size allocation from 0,0 1280x800 to 690,-14 578x746. adjust_size_allocation must keep allocation inside original bounds

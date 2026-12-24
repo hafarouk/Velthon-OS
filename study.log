@@ -1,0 +1,3 @@
+/usr/lib/velthon/velthon/common.py:17: PyGIWarning: Gdk was imported without specifying a version first. Use gi.require_version('Gdk', '3.0') before import to ensure that the right version gets loaded.
+  from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
+classes 15 sessions 11
