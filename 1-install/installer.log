@@ -1,0 +1,17 @@
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: egl: failed to create dri2 screen
+Authorization required, but no authorization protocol specified
+
+Cannot open display ":0"
+chcon: failed to get security context of '/': No data available
+chcon: failed to get security context of '/boot/efi': No such file or directory
+chcon: failed to get security context of '/dev': No data available
+chcon: failed to get security context of '/dev/pts': Operation not supported
+chcon: failed to get security context of '/proc': Operation not supported
+chcon: failed to get security context of '/run': No data available
+chcon: failed to get security context of '/run/udev': No data available
+chcon: failed to get security context of '/sys': No data available
+chcon: failed to get security context of '/sys/firmware/efi/efivars': Operation not supported
+/usr/lib/x86_64-linux-gnu/calamares/modules/bootloader/main.py:392: SyntaxWarning: invalid escape sequence '\$'
+  prefix, generator_name = re.match("(.*)\${([^}]*)}$", name).groups()
+Terminated
