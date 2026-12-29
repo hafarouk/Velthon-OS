@@ -358,7 +358,7 @@ private fun VSettings() {
             }
         }
         item {
-            Text("VELTHON Home 0.1 · ${Build.MANUFACTURER} ${Build.MODEL}\nDesigned by Hany Salama", color = V.Dim, fontFamily = V.Sans, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 26.dp))
+            Text("VELTHON Home 0.1 · ${Build.MANUFACTURER} ${Build.MODEL}\n© 2026 VELTHON Design & Development", color = V.Dim, fontFamily = V.Sans, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 26.dp))
         }
     }
 }

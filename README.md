@@ -24,4 +24,4 @@ To go back: Settings → Default apps → Home app → System launcher.
 ## Build
 Pushing to GitHub builds the APK automatically (`.github/workflows/build.yml`). Locally: open the folder in Android Studio and run.
 
-Designed by Hany Salama · VELTHON Design & Development
+© 2026 VELTHON Design & Development
