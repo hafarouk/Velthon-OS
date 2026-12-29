@@ -306,7 +306,7 @@ class Home(Gtk.Window):
         self.vc_greet.set_halign(Gtk.Align.START)
         self.vc_greet.get_style_context().add_class("vc-greet")
         box.pack_start(self.vc_greet, False, False, 0)
-        box.reorder_child(self.vc_greet, 0)          # "Hi, Hany · Good afternoon" above the clock
+        box.reorder_child(self.vc_greet, 0)          # "Hi, name · Good afternoon" above the clock
         self.vc_greet.set_margin_bottom(6)
         self.vc_greet.get_style_context().add_class("vc-hi")
         self.vc_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)  # the search pill and setup button move here

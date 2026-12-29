@@ -51,7 +51,7 @@ them, so an installed PC gets VELTHON's fixes through Settings › Software upda
 build also tests that update from one build to the next. Turning it on for real PCs needs a signing key and a
 place to publish the repository: see [docs/updates.md](docs/updates.md).
 
-Designed by Hany Salama · velthon.tech
+© 2026 VELTHON Design & Development · velthon.tech
 
 ## Copyright
 
