@@ -20,4 +20,4 @@ kernel), ARM laptops and Apple Silicon Macs.
 - Drivers: Intel Wi-Fi/Bluetooth, Bay Trail graphics and video, audio, Chromebook top-row keys, touchpad
 - Installer: VELTHON-branded Calamares
 
-Designed by Hany Salama · velthon.tech
+© 2026 VELTHON Design & Development · velthon.tech
