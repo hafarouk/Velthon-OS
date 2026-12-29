@@ -10,4 +10,4 @@ A light, Mac-style VELTHON OS for older laptops and Chromebooks, first built for
 - Drivers: Intel Wi-Fi/Bluetooth, Bay Trail graphics and video, audio, Chromebook top-row keys, touchpad
 - Installer: VELTHON-branded Calamares
 
-Designed by Hany Salama · velthon.tech
+© 2026 VELTHON Design & Development · velthon.tech
